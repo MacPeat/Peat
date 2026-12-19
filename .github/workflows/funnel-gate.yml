@@ -48,6 +48,8 @@ jobs:
           Sources/HighballKit/DownloadResume.swift
           spike/engine-manifest.json
           spike/engines/
+          DataSources.json
+          Scripts/prepare-data.py
           Scripts/e2e-install.sh
           Scripts/make-app.sh
           .github/workflows/funnel-gate.yml

@@ -35,10 +35,13 @@ find "$HIGHBALL_HOME" -mindepth 1 -maxdepth 1 ! -name downloads ! -name xdg-cach
 
 step "build app bundle (debug, ad-hoc signed) — users install from ITS manifest, not the repo's"
 Scripts/make-app.sh debug 0.0.0-e2e
-MANIFEST=dist/Highball.app/Contents/Resources/engine-manifest.json
-for f in "$MANIFEST" dist/Highball.app/Contents/Resources/vcrun2022.json dist/Highball.app/Contents/Resources/dotnet48.json; do
+RESOURCES=dist/Highball.app/Contents/Resources
+MANIFEST="$RESOURCES/engine-manifest.json"
+for f in "$MANIFEST" "$RESOURCES/vcrun2022.json" "$RESOURCES/dotnet48.json"; do
   test -f "$f" || { echo "bundle resource missing: $f"; exit 1; }
 done
+TWEAKS="$RESOURCES"
+if [ -n "$DB" ]; then TWEAKS="$DB/recipes/tweaks"; fi
 
 step "build CLI (release configuration, like shipped code)"
 swift build -c release --product highball
@@ -96,9 +99,8 @@ if echo "$out" | grep -qi 'Library not loaded'; then echo "broken engine/lib run
 [ "$st" -eq 0 ] || { echo "wine smoke exited $st"; exit 1; }
 echo "wine smoke ok"
 
-step "vcrun2022 recipe from the prepared data"
-DB="${DB:-.build/peat-data}"
-"$HB" recipe apply e2e "$DB/recipes/tweaks/vcrun2022.json"
+step "vcrun2022 recipe from $TWEAKS"
+"$HB" recipe apply e2e "$TWEAKS/vcrun2022.json"
 test -f "$B/drive_c/windows/system32/vcruntime140.dll" || { echo "vcruntime140 (x64) missing"; exit 1; }
 test -f "$B/drive_c/windows/syswow64/vcruntime140.dll" || { echo "vcruntime140 (x86) missing"; exit 1; }
 # NOTE: 'highball run' exits with the status Wine reports for the program, and reg query exits 1
@@ -110,7 +112,7 @@ echo "vcrun2022 ok"
 
 if [ "$WITH_DOTNET" -eq 1 ]; then
   step "dotnet48 recipe (winetricks through bash — the #16 chain; 5-40 min depending on cache)"
-  "$HB" recipe apply e2e "$DB/recipes/tweaks/dotnet48.json"
+  "$HB" recipe apply e2e "$TWEAKS/dotnet48.json"
   # 0x80eb1 = 528049 = .NET Framework 4.8's release id (update if the recipe ever targets a newer 4.x).
   out=$("$HB" run e2e reg --verbose -- query 'HKLM\SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full' /v Release) || true
   echo "$out" | grep -qi '0x80eb1' || { echo ".NET 4.8 marker (528049) missing:"; echo "$out"; exit 1; }
