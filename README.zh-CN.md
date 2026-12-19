@@ -1,3 +1,5 @@
+> 此仓库是 Peat 的开发分支。以下是上游 Highball 的原始说明，下载链接和发布信息均指向 Highball。有关 Peat 的构建步骤，请参阅 [Peat README](README.md)。
+
 <p align="center"><img src=".github/assets/logo.png" width="140" alt="Highball：一杯加冰的高球杯"></p>
 <h1 align="center">Highball</h1>
 <p align="center"><b>在 Apple 芯片的 Mac 上运行 Windows 游戏。免费、开源，不绑定任何一个 Wine 版本。</b></p>

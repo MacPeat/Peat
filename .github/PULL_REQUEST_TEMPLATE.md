@@ -9,4 +9,4 @@
 <!-- What you actually ran. For code: `swift test` passing, plus anything you checked by hand. -->
 
 - [ ] `swift build` and `swift test` pass locally
-- [ ] Game results and recipes go to [highball-db](https://github.com/gauthierpiarrette/highball-db), not this repo
+- [ ] Game results and recipes go to [Peat Compatibility](https://github.com/MacPeat/peat-compatibility)

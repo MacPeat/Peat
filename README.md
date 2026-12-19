@@ -1,3 +1,47 @@
+# Peat
+
+Peat is a native macOS launcher for Windows games on Apple silicon, built from [Highball](https://github.com/gauthierpiarrette/highball). The SwiftUI app and command-line tool share one core. Package versions and game-specific configuration live in separate repositories.
+
+**Development status.** This fork still uses Highball's product names, bundle identity, update configuration and default data directory. Use an isolated `HIGHBALL_HOME` for development. Peat has no published app release yet.
+
+## Project repositories
+
+| Repository | What belongs there |
+| --- | --- |
+| [Peat](https://github.com/MacPeat/Peat) | SwiftUI application, CLI, shared Swift code, schemas and integration tests |
+| [peat-compatibility](https://github.com/MacPeat/peat-compatibility) | Game and launcher recipes, compatibility evidence and [play reports](https://github.com/MacPeat/peat-compatibility/issues/new?template=report.yml) |
+| [peat-catalog](https://github.com/MacPeat/peat-catalog) | Package sources, checksums and runtime profiles |
+| [peat-runtimes](https://github.com/MacPeat/peat-runtimes) | Wine and renderer build workflows, patches and source pins |
+
+## Build from a single checkout
+
+On macOS with Xcode, Git and Python 3 installed, run the following from Terminal.
+
+```sh
+git clone https://github.com/MacPeat/Peat.git
+cd Peat
+export HIGHBALL_HOME="$PWD/.build/peat-home"
+python3 Scripts/prepare-data.py
+swift build
+swift test
+.build/debug/highball recipe show steam
+```
+
+The last command shows the Steam setup steps without running them. `Scripts/make-app.sh debug` builds an ad-hoc signed debug bundle at `dist/Highball.app`. Building the app does not require compiling Wine.
+
+[DataSources.json](DataSources.json) pins the two data repositories to full Git commit IDs. The build reuses local Git objects or fetches those exact revisions into `.build/sources`. It reads JSON from the selected commits, including when a neighboring checkout has uncommitted changes. No Git submodules are required.
+
+For example, the Steam recipe selects the `steam` installer. The catalog supplies its URL. Peat resolves those references into `.build/peat-data` and checks each runtime profile against the [engine manifests](docs/engine-manifest.md) used by the app and CLI. An invalid reference or a changed profile stops the build before packaging.
+
+See [Contributing](CONTRIBUTING.md) to test local data edits and update the pinned revisions. The code uses [GPL-3.0](LICENSE). See the [compatibility data licenses](https://github.com/MacPeat/peat-compatibility#data-licenses) and [runtime notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md) for the terms that apply to those components.
+
+## Upstream
+
+Thanks to the Highball contributors for the launcher, engine packaging, data and tests. The original documentation below describes Highball. Its downloads and release instructions apply to the upstream project.
+
+<details>
+<summary>Original Highball README</summary>
+
 <p align="center"><img src=".github/assets/logo.png" width="140" alt="Highball — a highball glass with ice"></p>
 <h1 align="center">Highball</h1>
 <p align="center"><b>Run Windows games on Apple Silicon. Free, open, and never locked to one Wine build.</b></p>
@@ -191,3 +235,5 @@ the Wine 11 engine is built from) · [3Shain's DXMT](https://github.com/3Shain/d
 [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) · Apple's Game Porting Toolkit ·
 [Whisky](https://github.com/Whisky-App/Whisky), whose honesty about its own limits shaped
 this design.
+
+</details>
