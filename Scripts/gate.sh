@@ -50,7 +50,7 @@ run() {
 }
 echo "gate: required checks"
 # The unit tests first: a beta once shipped over a failing suite because only the smokes ran
-# here (2026-09-17). Ten seconds, and it covers the db checkout next to the repo too.
+# here (2026-09-17). make-app.sh has already prepared the data the tests will read.
 run unit swift test
 run upgrade Scripts/upgrade-smoke.sh --screen
 run firstrun Scripts/firstrun-smoke.sh --screen

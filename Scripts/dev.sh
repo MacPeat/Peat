@@ -1,6 +1,6 @@
 #!/bin/zsh
-# Rebuild dist/Highball.app and reopen it when Sources change. A change in the sibling
-# highball-db checkout reopens the app without a compile. Steam and Wine stay up.
+# Rebuild dist/Highball.app and reopen it when Sources change. Edits in local Peat data checkouts
+# rebuild the bundle with refreshed resources. Steam and Wine stay up.
 # Stop with Ctrl+C. Run from the repository: Scripts/dev.sh
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -8,7 +8,11 @@ cd "$ROOT"
 
 APP="$ROOT/dist/Highball.app"
 BIN="$APP/Contents/MacOS/Highball"
-DB="$ROOT/../highball-db"
+DB="$ROOT/../peat-compatibility"
+CATALOG="$ROOT/../peat-catalog"
+if [[ -d "$DB/recipes" && -f "$CATALOG/catalog.json" ]]; then
+  export PEAT_LOCAL_DATA=1
+fi
 STAMP="$ROOT/.build/dev-make-app.stamp"
 pid=""
 
@@ -32,8 +36,11 @@ code_stamp() {
 }
 
 data_stamp() {
-  [[ -d "$DB/db" ]] || { echo none; return; }
-  find "$DB/db" "$DB/recipes" -type f -name '*.json' \
+  local sources=(DataSources.json Scripts/prepare-data.py)
+  if [[ "${PEAT_LOCAL_DATA:-0}" == 1 ]]; then
+    sources+=("$DB/db/games" "$DB/recipes" "$CATALOG/packages" "$CATALOG/profiles" "$CATALOG/catalog.json")
+  fi
+  find "${sources[@]}" -type f \
       -exec stat -f '%m %N' {} + 2>/dev/null | sort | shasum | awk '{print $1}'
 }
 
@@ -91,14 +98,9 @@ launch() {
   pid=$!
 }
 
-# full | swift | relaunch
+# full | swift
 start_app() {
   local mode="$1"
-  if [[ "$mode" == relaunch ]]; then
-    stop_app
-    launch
-    return 0
-  fi
   if [[ "$mode" == swift ]] && needs_full_assemble; then
     mode=full
   fi
@@ -129,14 +131,10 @@ start_app() {
 
 trap 'stop_app; exit 0' INT TERM
 
-if [[ -x "$BIN" ]]; then
-  start_app swift
-else
-  start_app full
-fi
+start_app full
 stamp="$(combined_stamp)"
-code_at_launch="${stamp%% *}"
-echo "Watching Sources and ../highball-db. Ctrl+C stops the app. Steam keeps running."
+data_at_launch="${stamp#* }"
+echo "Watching Sources and Peat data. Ctrl+C stops the app. Steam keeps running."
 while true; do
   sleep 1
   now="$(combined_stamp)"
@@ -144,17 +142,13 @@ while true; do
     echo "Files changed. Waiting 10s for edits to settle…"
     sleep 10
     stamp="$(wait_until_stable)"
-    code_now="${stamp%% *}"
     data_now="${stamp#* }"
-    # code_stamp is the first field. A database-only edit relaunches the same binary:
-    # the debug app reads the sibling highball-db checkout at launch.
-    if [[ "$code_now" != "$code_at_launch" ]]; then
-      start_app swift
+    if [[ "$data_now" != "$data_at_launch" ]]; then
+      start_app full
     else
-      echo "Database files changed. Relaunching."
-      start_app relaunch
+      start_app swift
     fi
-    code_at_launch="$code_now"
+    data_at_launch="$data_now"
   fi
   if [[ -n "$pid" ]] && ! kill -0 "$pid" 2>/dev/null; then
     echo "The app exited. Waiting for the next file change."

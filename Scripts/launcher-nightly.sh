@@ -11,10 +11,13 @@
 # without Screen Recording access "no-screen-access", never a verdict), and the process-environment
 # invariant (`highball bottle ps --expect`). Writes private/launcher-nightly/latest.json and one
 # line per launcher on stdout. Scheduled by Scripts/install-nightly.sh, which runs it from a clone
-# under ~/.highball-nightly. Usage: Scripts/launcher-nightly.sh [--only <id>...]
+# under ~/.peat-nightly. Usage: Scripts/launcher-nightly.sh [--only <id>...]
 set -u
 HB=${HB:-.build/debug/highball}
-DB=${DB:-../highball-db/recipes/launchers}
+if [ -z "${DB:-}" ]; then
+  python3 Scripts/prepare-data.py || exit 1
+  DB=.build/peat-data/recipes/launchers
+fi
 OUT=private/launcher-nightly; mkdir -p "$OUT"
 only=(); [ "${1:-}" = "--only" ] && { shift; only=("$@"); }
 locked=$(ioreg -n Root -d1 2>/dev/null | grep -q 'CGSSessionScreenIsLocked"=Yes' && echo true || echo false)

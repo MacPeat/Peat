@@ -1,14 +1,21 @@
 #!/bin/zsh
 # Assemble dist/Highball.app from the SwiftPM build.
 # Usage: Scripts/make-app.sh [debug|release] [version]
-# Signs with Developer ID when available (hardened runtime); notarizes + staples when a
-# notarytool keychain profile named "highball" exists.
+# Debug builds use ad-hoc signing. Release builds use Developer ID when available
+# and require the "highball" notarytool keychain profile.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 CONFIG="${1:-release}"
 VERSION="${2:-0.0.0-dev}"
 FEED_URL="https://raw.githubusercontent.com/gauthierpiarrette/highball/main/appcast.xml"
 ED_PUBLIC_KEY="lntI8A+HC5Wo6xb4dZNQ6IYteI771cNybU8XNXmvMd8="
+
+# Use the locked sources even with sibling checkouts. Local overrides are debug-only.
+if [[ "$CONFIG" == debug && "${PEAT_LOCAL_DATA:-0}" == 1 ]]; then
+  python3 Scripts/prepare-data.py --local
+else
+  python3 Scripts/prepare-data.py
+fi
 
 # Check each dictionary separately, including formatting and newline integrity.
 python3 Scripts/audit-localization.py
@@ -107,7 +114,7 @@ cat > dist/wineloader.entitlements <<'ENTITLEMENTS'
 </dict></plist>
 ENTITLEMENTS
 
-# Resources: engine manifest, GPTK license, recipes and DB entries (from highball-db).
+# Resources: engine manifest, GPTK license, resolved recipes and game entries.
 cp spike/engine-manifest.json "$APP/Contents/Resources/engine-manifest.json"
 # Other engines the app can offer (previous ones for rollback, candidates for Advanced).
 if ls spike/engines/*.json >/dev/null 2>&1; then mkdir -p "$APP/Contents/Resources/engines"; cp spike/engines/*.json "$APP/Contents/Resources/engines/"; fi
@@ -135,27 +142,9 @@ elif [ "$CONFIG" = release ]; then
 else
   echo "note: no mingw-w64, the Epic stand-in and Discord pipe bridge are not bundled (debug build)"
 fi
-RECIPES="../highball-db/recipes"
-if [ ! -d "$RECIPES" ]; then
-  # Without a sibling checkout the build keeps its own clone in .build, and that clone must be the
-  # database as published now: 0.10.6 shipped from a clone left at an earlier build's commit and
-  # lacked the night's rows and the Bloody Spell recipe its notes announced (2026-10-05). The cache
-  # is ours and never edited, so it is reset to origin's main on every build; a release build
-  # refuses to go on when that fails.
-  RECIPES=".build/highball-db/recipes"
-  if [ -d .build/highball-db/.git ]; then
-    if ! { git -C .build/highball-db fetch -q --depth 1 origin main && git -C .build/highball-db reset -q --hard FETCH_HEAD; }; then
-      if [ "$CONFIG" = release ]; then echo "error: could not update .build/highball-db to origin/main; a release must bundle the current database" >&2; exit 1; fi
-      echo "note: .build/highball-db could not be updated, bundling it as it is"
-    fi
-  else
-    git clone -q --depth 1 https://github.com/gauthierpiarrette/highball-db.git .build/highball-db
-  fi
-fi
-echo "database: $(git -C "$(dirname "$RECIPES")" log -1 --format='%h %cs %s' 2>/dev/null | cut -c1-80)"
-for f in "$RECIPES"/launchers/*.json "$RECIPES"/games/*.json "$RECIPES"/tweaks/*.json; do cp "$f" "$APP/Contents/Resources/"; done
-DBDIR="$(dirname "$RECIPES")/db/games"
-if [ -d "$DBDIR" ]; then mkdir -p "$APP/Contents/Resources/db-games"; cp "$DBDIR"/*.json "$APP/Contents/Resources/db-games/"; fi
+RECIPES=".build/peat-data/recipes"
+for f in "$RECIPES"/{launchers,games,tweaks}/*.json; do cp "$f" "$APP/Contents/Resources/"; done
+cp -R .build/peat-data/db/games "$APP/Contents/Resources/db-games"
 
 # App icon: Resources/AppIcon.icon is the icon in Icon Composer's format. actool compiles it into
 # Assets.car (CFBundleIconName), which holds the Liquid Glass icon macOS 26 and later draw and flat
@@ -238,7 +227,11 @@ cat > dist/entitlements.plist <<'ENTITLEMENTS'
 </dict></plist>
 ENTITLEMENTS
 
-IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/{print $2; exit}')
+# Local debug and CI bundles use ad-hoc signing even on a developer's Mac.
+IDENTITY=""
+if [ "$CONFIG" = release ]; then
+  IDENTITY=$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Developer ID Application/{print $2; exit}')
+fi
 if [ -n "$IDENTITY" ]; then
   # The XPC services exist on every Sparkle 2 build; a signing failure here must stop the build.
   # With the errors swallowed, one transient failure left Installer.xpc ad-hoc signed and the

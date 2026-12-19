@@ -134,7 +134,8 @@ esac
 # Every recipe the app will bundle must decode with this very build of the CLI. A recipe the app
 # cannot decode is dropped silently at load, so Play never applies it: 0.9.8 shipped the Metaphor
 # recipe with a bare-date lastVerified and the engine it asks for never reached anyone (2026-09-12).
-RECIPES_DIR="../highball-db/recipes"; [ -d "$RECIPES_DIR" ] || RECIPES_DIR=".build/highball-db/recipes"
+python3 Scripts/prepare-data.py
+RECIPES_DIR=".build/peat-data/recipes"
 if [ -d "$RECIPES_DIR" ]; then
   swift build -c debug --product highball >/dev/null 2>&1 || { echo "release: debug CLI build failed" >&2; exit 1; }
   for f in "$RECIPES_DIR"/launchers/*.json "$RECIPES_DIR"/games/*.json "$RECIPES_DIR"/tweaks/*.json; do

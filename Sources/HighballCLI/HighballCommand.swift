@@ -663,17 +663,15 @@ struct Report: AsyncParsableCommand {
 
 func loadRecipe(_ idOrPath: String) throws -> HighballKit.Recipe {
     if idOrPath.hasSuffix(".json") { return try HighballKit.Recipe.load(from: URL(fileURLWithPath: idOrPath)) }
-    // Recipes live in the highball-db repo; search a sibling checkout and the legacy in-repo path.
-    let roots = ["../highball-db/recipes", "recipes"]
+    // Installer package references have been resolved in the prepared recipes.
+    let roots = [".build/peat-data/recipes", "recipes"]
     let candidates = roots.flatMap { root in
         ["launchers", "games", "tweaks"].map { URL(fileURLWithPath: "\(root)/\($0)/\(idOrPath).json") }
     }
     for c in candidates where FileManager.default.fileExists(atPath: c.path) { return try HighballKit.Recipe.load(from: c) }
     throw HighballError.missing("""
-        recipe '\(idOrPath)'. Recipes live in the highball-db repo (CC0). Either:
-          git clone https://github.com/gauthierpiarrette/highball-db ../highball-db
-        and re-run from this directory, or pass a path to a recipe .json directly.
-        (The Highball app bundles the recipes — this only affects CLI builds from source.)
+        recipe '\(idOrPath)'. Run python3 Scripts/prepare-data.py from the Peat checkout,
+        then try again or pass the path to a resolved recipe JSON file.
         """)
 }
 

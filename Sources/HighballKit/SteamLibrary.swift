@@ -214,9 +214,9 @@ public enum SteamLibrary {
     }
 }
 
-// MARK: - Compatibility database (db/games entries from highball-db)
+// MARK: - Compatibility database (db/games entries from Peat Compatibility)
 
-/// One entry of the open compatibility database, as published in highball-db `db/games/*.json`.
+/// One entry of the open compatibility database, as published in peat-compatibility `db/games/*.json`.
 public struct GameDBEntry: Codable, Sendable {
     public struct AnticheatInfo: Codable, Sendable {
         public var names: [String]
@@ -314,9 +314,9 @@ public struct GameDB: Sendable {
     /// after the file, "HogwartsLegacy", not "Hogwarts Legacy" (highball-db#48).
     public let byCompactTitle: [String: GameDBEntry]
 
-    /// Default lookup locations for a CLI/dev context: a sibling highball-db checkout, or ./db/games.
+    /// Default lookup locations for a CLI/dev context: the prepared Peat data, or ./db/games.
     public static func defaultDirectories() -> [URL] {
-        ["../highball-db/db/games", "db/games"].map { URL(fileURLWithPath: $0) }
+        [".build/peat-data/db/games", "db/games"].map { URL(fileURLWithPath: $0) }
     }
 
     public init(directories: [URL]) {

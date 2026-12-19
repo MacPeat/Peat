@@ -1407,7 +1407,7 @@ final class AppState {
             var dirs: [URL] = []
             if let res = Bundle.main.resourceURL { dirs.append(res.appending(path: "db-games")) }
             if let root = Self.repoRoot {
-                dirs.append(root.deletingLastPathComponent().appending(path: "highball-db/db/games"))
+                dirs.append(root.appending(path: ".build/peat-data/db/games"))
             }
             gameDB = GameDB(directories: dirs)
         }
@@ -2891,7 +2891,7 @@ final class AppState {
     /// crash, and the early-exit alert already covers that). The strip asks once; Not now clears it.
     var postPlay: SessionRecord?
 
-    /// Opens highball-db's report form prefilled from the session. The rating is theirs to give.
+    /// Opens the Peat compatibility report form prefilled from the session. The rating is theirs to give.
     func reportPlay(_ record: SessionRecord) {
         let bottle = bottles.first { $0.name == record.bottle }
         let engine = bottle?.settings.engineID ?? "?"
@@ -6145,7 +6145,7 @@ final class AppState {
     static func tweakRecipes() -> [HighballKit.Recipe] {
         var dirs: [URL] = []
         if let res = Bundle.main.resourceURL { dirs.append(res) }
-        if let root = repoRoot { dirs.append(root.deletingLastPathComponent().appending(path: "highball-db/recipes/tweaks")) }
+        if let root = repoRoot { dirs.append(root.appending(path: ".build/peat-data/recipes/tweaks")) }
         var out: [String: HighballKit.Recipe] = [:]
         for dir in dirs {
             for url in (try? FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []
@@ -6156,13 +6156,13 @@ final class AppState {
         return out.values.sorted { $0.title < $1.title }
     }
 
-    /// Reads a recipe from the bundle or a sibling checkout. Nonisolated because recipe
+    /// Reads a recipe from the bundle or the prepared data. Nonisolated because recipe
     /// application resolves dependencies off the main actor: it touches no app state.
     nonisolated static func recipe(_ id: String) -> HighballKit.Recipe? {
         if let url = Bundle.main.url(forResource: id, withExtension: "json"),
            let r = try? HighballKit.Recipe.load(from: url) { return r }
         guard let root = repoRoot else { return nil }
-        for base in [root.appending(path: "recipes"), root.deletingLastPathComponent().appending(path: "highball-db/recipes")] {
+        for base in [root.appending(path: ".build/peat-data/recipes"), root.appending(path: "recipes")] {
             for sub in ["launchers", "games", "tweaks"] {
                 let url = base.appending(path: "\(sub)/\(id).json")
                 if let r = try? HighballKit.Recipe.load(from: url) { return r }

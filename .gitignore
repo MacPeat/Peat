@@ -27,3 +27,5 @@ spike/tools/cabextract
 spike/tools/cabextract.LICENSE
 spike/*/*.exe
 spike/*/*.dll
+
+__pycache__/

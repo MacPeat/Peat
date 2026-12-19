@@ -135,9 +135,11 @@ final class RecipeEngineTests: XCTestCase {
         var known = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
             .filter { $0.pathExtension == "json" }.map { try EngineManifest.load(from: $0) }
         known.append(try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json")))
+        // The default argument runs sw_vers. Read it once for the whole catalog.
+        let macOS = Machine.macOSVersion()
         for current in known {
             for wanted in known where wanted.id != current.id {
-                guard let offered = try recipe(engine: wanted.id).engineToOffer(current: current, known: known),
+                guard let offered = try recipe(engine: wanted.id).engineToOffer(current: current, known: known, macOS: macOS),
                       EngineManifest.line(of: offered.id) == EngineManifest.line(of: current.id),
                       Set(offered.components.keys).isSubset(of: current.components.keys) else { continue }
                 XCTAssertGreaterThan(EngineManifest.revision(of: offered.id) ?? 0, EngineManifest.revision(of: current.id) ?? 0,
@@ -172,13 +174,13 @@ final class RecipeEngineTests: XCTestCase {
         XCTAssertNotNil(wine11.components["d3dmetal-tsshim"], "the timestamp shim rides along on every engine with D3DMetal")
     }
 
-    /// The EA recipe in the sibling database checkout names the bundled Wine 11 engine at the top
+    /// The EA recipe in the prepared data names the bundled Wine 11 engine at the top
     /// level (a `lastVerified.engine` alone is provenance, not a requirement: that is exactly what
     /// let the first screen check install straight onto Wine 10).
     func testTheEARecipeInTheDatabaseNamesTheBundledWine11Engine() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let recipeURL = root.deletingLastPathComponent().appending(path: "highball-db/recipes/launchers/ea-app.json")
-        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no highball-db checkout beside the repo") }
+        let recipeURL = root.appending(path: ".build/peat-data/recipes/launchers/ea-app.json")
+        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("Run python3 Scripts/prepare-data.py to test the pinned Peat data") }
         let ea = try Recipe.load(from: recipeURL)
         let def = try EngineManifest.load(from: root.appending(path: "spike/engine-manifest.json"))
         // Whichever revision the recipe asks for (r4 at first, r15 since 2026-10-05, when the
@@ -196,8 +198,8 @@ final class RecipeEngineTests: XCTestCase {
     /// revision without D3DMetal 4 never passes for it.
     func testTheForzaHorizon6RecipeNamesTheBundledWine11EngineWithD3DMetal4() throws {
         let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-        let recipeURL = root.deletingLastPathComponent().appending(path: "highball-db/recipes/games/forza-horizon-6.json")
-        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("no forza-horizon-6 recipe in the highball-db checkout") }
+        let recipeURL = root.appending(path: ".build/peat-data/recipes/games/forza-horizon-6.json")
+        guard FileManager.default.fileExists(atPath: recipeURL.path) else { throw XCTSkip("Run python3 Scripts/prepare-data.py to test the pinned Peat data") }
         let fh6 = try Recipe.load(from: recipeURL)
         let named = try XCTUnwrap(fh6.engine, "the Forza Horizon 6 recipe names no engine")
         let pinned = try EngineManifest.load(from: root.appending(path: "spike/engines/\(named).json"))
