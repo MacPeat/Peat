@@ -473,6 +473,7 @@ extension RegressionTests {
 
         let url = BugReport.url(version: "0.7.17", paths: paths, samplingLiveGames: false)
         XCTAssertLessThanOrEqual(url.absoluteString.count, BugReport.maxURLCharacters)
+        XCTAssertEqual(url.path, "/MacPeat/Peat/issues/new")
         XCTAssertTrue(url.absoluteString.contains("template=bug.yml"))
     }
 }

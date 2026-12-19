@@ -19,7 +19,7 @@ final class FunnelLogTests: XCTestCase {
         ]
         let text = FunnelLog.aggregate(r, appVersion: "0.7.23", macos: "26.6.2", chip: "Apple M1 Pro")
         XCTAssertEqual(text, """
-        Highball 0.7.23, macOS 26.6.2, Apple M1 Pro
+        Peat 0.7.23, macOS 26.6.2, Apple M1 Pro
 
         \(FunnelLog.preamble)
 
@@ -38,7 +38,7 @@ final class FunnelLogTests: XCTestCase {
         let clean = FunnelLog.aggregate([.init(event: .installStarted), .init(event: .installCompleted),
                                          .init(event: .firstLaunch), .init(event: .sessionEnded, detail: "540 s")],
                                         appVersion: "0.9.28", macos: "26.5.2", chip: "Apple M2")
-        XCTAssertTrue(clean.contains("not a"), clean)
+        XCTAssertTrue(clean.contains("not asking for support"), clean)
         XCTAssertTrue(clean.contains("needs no reply"), clean)
         XCTAssertTrue(clean.hasSuffix("Nothing failed on this Mac."), clean)
 
@@ -50,6 +50,7 @@ final class FunnelLogTests: XCTestCase {
 
     func testIssueURLCarriesTheAggregate() throws {
         let url = FunnelLog.url(aggregate: "install-started: 2")
+        XCTAssertEqual(url.path, "/MacPeat/Peat/issues/new")
         let q = Dictionary(uniqueKeysWithValues: (URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []).map { ($0.name, $0.value ?? "") })
         XCTAssertEqual(q["title"], "Install statistics")
         XCTAssertEqual(q["body"], "install-started: 2")

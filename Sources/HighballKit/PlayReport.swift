@@ -14,13 +14,13 @@ public enum Machine {
     public static var memoryMB: Int { Int(ProcessInfo.processInfo.physicalMemory / 1_048_576) }
 }
 
-/// A compatibility report for highball-db, prefilled from a finished session so "how did it go"
+/// A compatibility report for Peat Compatibility, prefilled from a finished session so "how did it go"
 /// costs one click and a rating (UX plan §3.5: Highball asks when you finish, never before).
 /// The rating is the player's to give; nothing here invents one.
 public enum PlayReport {
     public static let template = "report.yml"
 
-    /// The issue URL for highball-db's report form, its fields prefilled by id. Query items use
+    /// The issue URL for Peat Compatibility's report form, its fields prefilled by id. Query items use
     /// the form's field ids, which GitHub reads into the matching inputs. The session line goes to
     /// the form's own Session field, not Notes, so the reporter's words in Notes stay theirs
     /// (highball#347: a prefilled Notes snapped back to the line when edited). The game's name goes
@@ -30,7 +30,7 @@ public enum PlayReport {
     /// MagnusPladsen, highball-db#629).
     public static func url(title: String, appid: Int?, renderer: String?, chip: String, macos: String,
                            engine: String, minutes: Int, version: String? = nil, settings: String? = nil) -> URL {
-        var comps = URLComponents(string: "https://github.com/gauthierpiarrette/highball-db/issues/new")!
+        var comps = URLComponents(string: "https://github.com/\(reportRepo)/issues/new")!
         var items = [URLQueryItem(name: "template", value: template),
                      URLQueryItem(name: "title", value: title),
                      URLQueryItem(name: "game", value: title)]
@@ -41,7 +41,7 @@ public enum PlayReport {
         items += [URLQueryItem(name: "chip", value: chip),
                   URLQueryItem(name: "macos", value: macos),
                   URLQueryItem(name: "engine", value: engine),
-                  URLQueryItem(name: "session", value: "Played for \(minutes) min through Highball.")]
+                  URLQueryItem(name: "session", value: "Played for \(minutes) min through Peat.")]
         comps.queryItems = items
         return comps.url!
     }
