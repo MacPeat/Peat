@@ -386,7 +386,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertNotEqual(dxmt.sha256, base.components["dxmt"]?.sha256, "\(current) must not carry \(baseID)'s v0.80 DXMT")
 
             // The driver file is three byte edits to the Wine archive's own winemac.so
-            // (Scripts/build-winemac-focus.sh checks every byte it touches), so it is only valid
+            // (peat-runtimes/components/Scripts/build-winemac-focus.sh checks every edit), so it is only valid
             // over that exact archive, and only if it lands after it and on that one file.
             let winemac = try XCTUnwrap(r.components["winemac"])
             XCTAssertEqual(r.components["wine"]?.sha256, "9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2",
@@ -397,8 +397,8 @@ final class BundledEngineTests: XCTestCase {
                           "\(current)'s driver must come from Highball's own release page: \(winemac.url)")
 
             // The msync fix is byte edits to the same archive's wineserver and ntdll.so
-            // (Scripts/build-wine10-msync.sh), one archive behind two single-file components. r21's
-            // archive (Scripts/build-wine10-dep.sh) carries those edits plus the DEP one.
+            // (build-wine10-msync.sh in peat-runtimes), one archive behind two single-file components.
+            // The r21 archive (build-wine10-dep.sh) carries those edits plus the DEP one.
             let archive = ["x64-sikarugir10.0_6-r21", "x64-sikarugir10.0_6-r22", "x64-sikarugir10.0_6-r24", "x64-sikarugir10.0_6-r26",
                            "x64-sikarugir10.0_6-r28", "x64-sikarugir10.0_6-r30"].contains(current) ? "wine10-dep-" : "wine10-msync-"
             for (name, into) in [("wineserver", "engine/bin/wineserver"), ("ntdll-unix", "engine/lib/wine/x86_64-unix/ntdll.so")] {

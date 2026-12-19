@@ -7,6 +7,8 @@
 - Send new package sources and versioned runtime profiles to [peat-catalog](https://github.com/MacPeat/peat-catalog). Send Wine and renderer patches to [peat-runtimes](https://github.com/MacPeat/peat-runtimes).
 - Work on Swift, the engine contract and the build integration here. Follow the [code of conduct](CODE_OF_CONDUCT.md). The code is GPL-3.0 and curated compatibility data is CC0.
 
+The standalone Wine 10 fixes, x86_64 MoltenVK build, audio library and graphics shims are in [peat-runtimes/components](https://github.com/MacPeat/peat-runtimes/tree/main/components). Older profile notes refer to paths in that directory. The Wine loader, app helpers and engine smoke tests stay in Peat because they ship with or test the application.
+
 ## Work with data
 
 Start with the [single-checkout build](README.md#build-from-a-single-checkout). To test unpublished changes, clone both data repositories next to this checkout and run these commands from the Peat directory.
