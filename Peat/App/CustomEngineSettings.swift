@@ -5,8 +5,13 @@ import UniformTypeIdentifiers
 struct CustomEngineSettings: View {
     @Environment(AppState.self) private var state
     @State private var showWarning = false
-    @State private var showImport = false
-    @State private var file: URL?
+    @State private var source: Source?
+
+    private enum Source: Hashable, Identifiable {
+        case file(URL)
+        case web
+        var id: Self { self }
+    }
 
     var body: some View {
         let imports = state.customEngineImport
@@ -17,7 +22,7 @@ struct CustomEngineSettings: View {
                     set: { enabled in
                         if enabled { showWarning = true }
                         else {
-                            showImport = false
+                            source = nil
                             state.disableCustomEngineImports()
                         }
                     }
@@ -36,12 +41,10 @@ struct CustomEngineSettings: View {
                             panel.message = L("Choose an engine manifest JSON file.")
                             panel.prompt = L("Review")
                             guard panel.runModal() == .OK, let url = panel.url, imports.isEnabled else { return }
-                            file = url
-                            showImport = true
+                            source = .file(url)
                         }
                         Button(L("Install from URL…")) {
-                            file = nil
-                            showImport = true
+                            source = .web
                         }
                     }
                     .disabled(state.busy)
@@ -56,8 +59,13 @@ struct CustomEngineSettings: View {
         } message: {
             Text(L("A custom engine runs native code with access to your Mac and files. Peat does not verify its publisher or provide Gatekeeper’s usual downloaded-app check. A matching SHA-256 checksum only confirms that the files match the manifest. Continue only if you trust the source."))
         }
-        .sheet(isPresented: $showImport) {
-            if imports.isEnabled { CustomEngineReview(file: file) }
+        .sheet(item: $source) { selected in
+            if imports.isEnabled {
+                switch selected {
+                case .file(let url): CustomEngineReview(file: url)
+                case .web: CustomEngineReview(file: nil)
+                }
+            }
         }
     }
 }
