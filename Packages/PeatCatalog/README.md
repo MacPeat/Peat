@@ -1,0 +1,63 @@
+# Peat Catalog
+
+[Peat](../../README.md) uses this local Swift package to assemble Wine engines and resolve installer downloads. A **package** describes a component or installer. A **profile** selects a set of components and defines how they work together.
+
+| Where | What belongs here |
+| --- | --- |
+| [catalog.json](catalog.json) | Engine families, default profile, built-in graphics versions, shared renderer releases and format |
+| [packages/](packages/) | Wine, renderers, runtime libraries, patches and tools |
+| [packages/installers.json](packages/installers.json) | Installer sources referenced by compatibility recipes |
+| [profiles/](profiles/) | Versioned engine configurations for Intel and Apple silicon |
+
+For game settings, recipes and play reports, see [Peat Compatibility](https://github.com/MacPeat/peat-compatibility). Build sources and patches live in [Peat Runtimes](https://github.com/MacPeat/peat-runtimes).
+
+## Engine selection
+
+`engineFamilies` in [catalog.json](catalog.json) defines the ordered list for setup and switching. Each family offers one current profile per CPU architecture. The first is preferred for creation. Peat applies the profile's channel and macOS requirements before displaying it. The standalone FEX build remains a preview. MetalSharp offers FEX and Rosetta within one entry.
+
+For a new Wine build, update the family's `profiles`, `version` and `builtInGraphics` together. Keep the earlier profile files for existing installations and recipes. Peat recognizes earlier revisions of a current profile line automatically. List retired lines under `legacyLines` to associate them with their successor.
+
+Built-in graphics names describe the referenced profiles only. MetalSharp 17.0 uses [its pinned Mullion commit](https://github.com/metalsharp/MetalSharp-Wine/tree/v17.0/src), [MetalVulkan and DXVK](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/FEATURES.md), [D3DMetal 4.0 beta 4 on macOS 27 and WineMetalGL 4.9.1](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/CHANGES.md). A short commit identifies builds without a numbered release.
+
+## Wine and graphics
+
+In catalog format 2, profiles select Wine, support libraries, patches and tools. Graphics packages in [the index](catalog.json) name the Wine archives and architecture they support. Each package can be downloaded independently and shared across environments. A standard package is the preferred version of its mode. A game or environment chooses the mode separately.
+
+| Runtime | Graphics |
+| --- | --- |
+| [Sikarugir Wine 10 r32](profiles/x64-sikarugir10.0_6-r32.json), the default | Shared DXMT, DXVK and D3DMetal 4. Optional Mullion, MetalVulkan and WineMetalGL |
+| [CrossOver Wine 11 r38](profiles/x64-crossover26.3-r38.json) | Same graphics options, with the [Wine and x87sidecar release](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) |
+| [MetalSharp Wine 17 FEX](profiles/arm64-metalsharp17.0-r1.json) and [Rosetta](profiles/x64-metalsharp17.0-r1.json) | The signed [upstream applications](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) include Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineD3D |
+| Existing Highball profiles without a runtime family | Original engine-local layout, including D3DMetal 3 where specified |
+
+Sikarugir and CrossOver use **D3DMetal 4.0 beta 4** by default for the Apple backend. [Apple’s GPTK redistributable](https://developer.apple.com/games/game-porting-toolkit/) comes from a [standalone mirror by SELCORE](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). The x86_64 Direct3D 12 export names and ordinals match the existing timestamp shim. Beta 3 remains available for pinned environments and historical profiles.
+
+The separate [MetalVulkan 14.0](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) package combines five upstream archives for x86_64 Wine. Peat can also install [Mullion 0.5.1](https://github.com/dttdrv/mullion/releases/tag/v0.5.1) and [WineMetalGL 4.9.1](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) independently. These three overlays are experimental. A package entry declares compatibility for selection and does not imply a verified game result.
+
+For a new renderer build, add checksummed components and a new renderer package ID. Change the standard flag for the compatible Wine builds. Keep older version IDs addressable for pinned environments. No Wine revision is required.
+
+## How a profile works
+
+For example, [Wine 11 r35](profiles/x64-crossover26.3-r35.json) selects the key `ee1609f037b7` in [packages/wine.json](packages/wine.json). Each entry in the profile's `packages` map selects a record in the file named after that component. The full SHA-256 inside the record verifies the archive. The first 12 characters give it a short key within that file. A numeric suffix distinguishes records with different metadata for identical bytes.
+
+Peat expands the references into the `components` field of a [v0 engine manifest](../../docs/engine-manifest.md). An existing engine ID can appear in a bottle or a saved report. Publish a new profile ID when the assembly changes and keep old records available for rollback.
+
+Installer keys are stable names such as `steam` and `vcrun2022-x64`. Six inherited vendor installers have mutable URLs with no published pin in the source recipes. They are explicitly marked `rolling` and have a null checksum. Review their origins separately. A fixed download with a checksum is preferred for new packages. Engine components always require a checksum.
+
+## Check a change
+
+Peat Catalog is a Swift package. The `PeatCatalog` library exposes the catalog index, packages and profiles via `CatalogResources`. SwiftPM copies the JSON directories into the resource bundle and preserves their names. The launcher resolves references in Swift, so consuming this package requires neither Python nor a Wine build.
+
+From the Peat repository root, run the package checks offline on macOS 27 or later with Xcode 27. The package uses Swift 6 language mode with full concurrency checking.
+
+```sh
+swift test --package-path Packages/PeatCatalog
+```
+
+Run the Peat scheme to check the app and CLI against the edited files. The app commit selects the catalog. Only remote dependencies appear in Xcode’s `Package.resolved`.
+
+## Sources and licenses
+
+The initial profiles and component records were extracted from [Highball at ed0b0a0](https://github.com/gauthierpiarrette/highball/tree/ed0b0a0d21efb53666861749161e22e09cd916dc/spike) and retain the original authors' notes, credits and license information. The installer records come from the [CC0 recipes at f224eb4](https://github.com/gauthierpiarrette/highball-db/tree/f224eb465bd09e966343715e84edc2fb2f8ebe49/recipes).
+
+This package includes the catalog data from version 3.3.0 (commit `9789bcc082a8c62cb770d184ed8d7b35916964f6`). See [LICENSE](../../LICENSE) for GPL-3.0. The downloads described here retain their own licenses.

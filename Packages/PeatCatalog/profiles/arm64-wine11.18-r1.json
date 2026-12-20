@@ -1,0 +1,36 @@
+{
+  "id": "arm64-wine11.18-r1",
+  "displayName": "Wine 11.18 native arm64 (preview) r1",
+  "arch": "arm64",
+  "minMacOS": "26.5",
+  "requires": [],
+  "channel": "preview",
+  "direct3D9": "wined3d",
+  "notes": [
+    "r1 (2026-10-15): the first build of Highball's native arm64 line, shown only to installs with the preview key (defaults write app.highball.Highball previewEngines -bool true). Wine 11.18 from WineHQ's development release, built for Apple silicon as ARM64X images with Highball's patches-arm64 0001 to 0038; x86 and x86-64 programs run through FEX 2610 (fex/patches 0001 to 0018) inside Wine instead of Rosetta, and the loader is Highball's signed helper. Made for Microsoft Flight Simulator 2024, which the Intel engines cannot start, and meant to carry every game once macOS 28 retires most of Rosetta.",
+    "Direct3D 12, 11 and 10 go through vkd3d-proton and DXVK on MoltenVK 1.4.2 with Highball's patches 0001 to 0012 (renderer vkd3d or dxvk; no DXMT and no D3DMetal on this line, Direct3D 9 is Wine's own). Game videos play through GStreamer with VideoToolbox decoding.",
+    "A second start of a game compiles no shader again: MoltenVK keeps a pipeline cache per game and device on disk (patch 0012), each game has its own Metal shader cache folder (patch 0038), and MoltenVK compresses the MSL it keeps (MVK_CONFIG_SHADER_SOURCE_COMPRESSION_ALGORITHM in baseEnv). Microsoft Flight Simulator 2024 reaches its start screen in about six minutes on a base M4 after the first start (about nine before), with the time left in its own package activation.",
+    "Measured on a base M4 (32 GB, macOS 27.0): Microsoft Flight Simulator 2024 at the Medium preset in 1080p flies at 19 to 20 fps parked and 15 to 18 fps on the take-off roll, steady over a 25-minute park at 17 to 18 GB of memory, no GPU errors. Known: the main menu's globe shows pale wedge-shaped slabs over the oceans; a small black diamond flashes at the left of the windscreen at camera changes; motion blur is best off in the game's settings (it smears the picture at these frame rates).",
+    "Environments on this engine are new ones: an environment never moves between an Intel engine and this line. The engine's renderers are the vkd3d and dxvk folders of the renderers component, loaded through WINEDLLPATH as on the Intel line."
+  ],
+  "baseEnv": {
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "MVK_CONFIG_SHADER_SOURCE_COMPRESSION_ALGORITHM": "1",
+    "MVK_CONFIG_RESUME_LOST_DEVICE": "1",
+    "DXVK_RELAX_FEATURES": "1"
+  },
+  "verified": {
+    "date": "2026-10-15",
+    "macos": "27.0",
+    "chip": "Apple M4",
+    "result": "The engine archive, MoltenVK and renderers of these exact releases flew Microsoft Flight Simulator 2024 on the M4 through Highball's test harness (not yet through the app's installer): boot to the cockpit at Gibraltar, 30 s park and take-off roll. The app install from this manifest is still to be done."
+  },
+  "licenses": {},
+  "packages": {
+    "wine": "01dd2f619367",
+    "frameworks": "01dd2f619367",
+    "moltenvk": "feaab38ab4a9",
+    "renderers": "9476a69f2b4f"
+  }
+}

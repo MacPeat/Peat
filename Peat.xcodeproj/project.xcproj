@@ -17,6 +17,9 @@
       "kind": "local",
       "path": "Packages/PeatKit",
     }, {
+      "kind": "local",
+      "path": "Packages/PeatCatalog",
+    }, {
       "kind": "remote",
       "repository": "https://github.com/sparkle-project/Sparkle",
       "version": {
@@ -47,6 +50,7 @@
       ],
     },
     { "path": "Packages/PeatKit" },
+    { "path": "Packages/PeatCatalog" },
     {
       "kind": "group",
       "path": "Config",

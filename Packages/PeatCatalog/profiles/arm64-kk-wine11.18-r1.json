@@ -1,0 +1,42 @@
+{
+  "id": "arm64-kk-wine11.18-r1",
+  "displayName": "Wine 11.18 native arm64 (preview, KosmicKrisp) r1",
+  "arch": "arm64",
+  "minMacOS": "27.0",
+  "requires": [],
+  "channel": "preview",
+  "direct3D9": "wined3d",
+  "notes": [
+    "r1 (2026-11-01): Forza Horizon 6's native route. Wine 11.18 with patches-arm64 through 0052, FEX 2610 with fex/patches through 0033, vkd3d-proton with renderers-arm64 through 0010, and KosmicKrisp (Mesa's Vulkan driver on Metal 4) with steamac's patches and kosmickrisp-arm64/highball in place of MoltenVK. A line of its own: Microsoft Flight Simulator 2024's engine and its offers do not move until a flight has run on these patches.",
+    "The Khronos loader is engine/lib/libMoltenVK.dylib, the name winevulkan opens, and VK_DRIVER_FILES points it at the driver in renderers/kosmickrisp. Steam's browser runs without Chromium's sandbox (appDefaults): with the game's emulator switches its renderer dies at once inside the sandbox and is relaunched for good, so the sign-in window never comes (measured 2026-11-01).",
+    "Known: a burst of stalls of several seconds in all, about half a minute into the first drive of a session on a warm shader cache, cause open. Measured only on a base M4 with 32 GB."
+  ],
+  "appDefaults": {
+    "steamwebhelper.exe": {
+      "CommandLineAppend": "--no-sandbox --disable-gpu-sandbox"
+    }
+  },
+  "baseEnv": {
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "DXVK_RELAX_FEATURES": "1",
+    "VK_DRIVER_FILES": "${renderers}/kosmickrisp/kosmickrisp_icd.json",
+    "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+    "MESA_SHADER_CACHE_DIR": "${environment}/.highball-mesa-cache",
+    "MESA_SHADER_CACHE_MAX_SIZE": "4G"
+  },
+  "licenses": {},
+  "verified": {
+    "date": "2026-11-01",
+    "macos": "27.0",
+    "chip": "Apple M4",
+    "result": "The archives of these runs on a Mac mini M4 with 32 GB, installed by the app's own store, with the signed loader. Forza Horizon 6 through steam -applaunch: 30.2 fps, 7554 of 7713 frames at 2 vsyncs over 255 s of Auto Drive at 1080p, Very Low, FSR Quality, cap 30. A new environment made by the app from Play, game cloned, Steam's sign-in window drawn. No other Mac tested, and no sign-in carried out in a fresh environment."
+  },
+  "packages": {
+    "wine": "a7682f767130",
+    "frameworks": "a7682f767130",
+    "vulkan": "a83fb4fd74ed",
+    "kosmickrisp": "a83fb4fd74ed",
+    "renderers": "1b101d93ad23"
+  }
+}

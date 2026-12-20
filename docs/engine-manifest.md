@@ -2,7 +2,7 @@
 
 An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
-The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.3.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
+The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](../Packages/PeatCatalog/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
 
 | Family | Layout and selection |
 | --- | --- |
@@ -27,7 +27,7 @@ describes the format. `$schema` in a manifest is an optional editor annotation;
 Peat does not fetch it or require a format-version field. Both the app and CLI
 enforce `EngineManifest.validate()` before any installation side effects. JSON
 decoding itself remains permissive so older installed manifests stay readable.
-CI resolves the pinned profiles from [peat-catalog](https://github.com/MacPeat/peat-catalog) and runs the same Swift validation on each resulting manifest and on the [contract examples](../Tests/Fixtures/engine-manifest-validation.json). The schema is a reference for editors. The existing v0 schema identifier remains stable for compatibility.
+CI resolves the [local profiles](../Packages/PeatCatalog/profiles) and runs the same Swift validation on each resulting manifest and on the [contract examples](../Tests/Fixtures/engine-manifest-validation.json). The schema is a reference for editors. The existing v0 schema identifier remains stable for compatibility.
 
 Required fields are `id`, `displayName`, `arch`, `minMacOS` and `components`:
 

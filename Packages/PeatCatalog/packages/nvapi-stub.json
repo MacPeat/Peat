@@ -1,0 +1,17 @@
+{
+  "cbda8aeee87e": {
+    "extract": {
+      "into": "engine/lib/wine/i386-windows/nvapi.dll",
+      "subpath": "nvapi.dll"
+    },
+    "kind": "runtime",
+    "license": "MIT (Highball)",
+    "order": 1,
+    "note": "A 32-bit nvapi.dll stub (spike/nvapi-stub, 40 lines of C) placed in the engine's i386 DLL directory with Wine's builtin marker. Games that see an NVIDIA adapter insist on NVIDIA's driver library and load it from the system directory only, so a stub beside the game does nothing; this one answers NvAPI_Initialize with OK and everything else with 'not implemented'. It only matters for a bottle or application given an NVIDIA identity (Highball's default is AMD), which is what lets legacy CS:GO pass its shadow-map check on wined3d.",
+    "sha256": "cbda8aeee87e84ecf98c06759d2123b073dc99a7aa1c639480fade33383d18a2",
+    "size": 1759,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/nvapi-stub-2-i386.tar.gz",
+    "version": "2",
+    "refreshesPrefix": true
+  }
+}

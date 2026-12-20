@@ -1,0 +1,44 @@
+{
+  "7fe4d482dbe1": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261101T180026Z-push/kosmickrisp-arm64-20261101T180026Z-push.tar.gz",
+    "size": 2544058,
+    "sha256": "7fe4d482dbe154f372a9bc91051337e9fea0a0a7e619c7277fce61e7b712761f",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "Khronos Vulkan loader 1.4.363",
+    "note": "The name Wine's winevulkan opens on this line, replacing the engine's own MoltenVK (so it installs after the wine component). VK_DRIVER_FILES in baseEnv points it at KosmicKrisp. build-kosmickrisp-arm64 run 41333821997."
+  },
+  "a83fb4fd74ed": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261031T230748Z-push/kosmickrisp-arm64-20261031T230748Z-push.tar.gz",
+    "size": 2543543,
+    "sha256": "a83fb4fd74ed6b871c2798f77cf6bc9ca937a47c3755fac3a405f1985e7bd8c0",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "Khronos Vulkan loader 1.4.363",
+    "note": "The name Wine's winevulkan opens on this line, replacing the engine's own MoltenVK (so it installs after the wine component). VK_DRIVER_FILES in baseEnv points it at KosmicKrisp. build-kosmickrisp-arm64 run 41250881744."
+  },
+  "c88f10678025": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261104T165852Z-push/kosmickrisp-arm64-20261104T165852Z-push.tar.gz",
+    "size": 2544432,
+    "sha256": "c88f1067802569b6db055b83884d62bd178c11b778977501a545ed724520ecae",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "Khronos Vulkan loader 1.4.363 with MoltenVK's vkGetMTLDeviceMVK added",
+    "note": "The name Wine's winevulkan opens on this line, replacing the engine's own MoltenVK (so it installs after the wine component). VK_DRIVER_FILES in baseEnv points it at KosmicKrisp. build-kosmickrisp-arm64 run 41866377298 (KosmicKrisp with highball patches through 0008)."
+  }
+}

@@ -1,0 +1,106 @@
+{
+  "01dd2f619367": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261015T181931Z-arm64-r1/engine-arm64-wine-11.18-20261015T181931Z-arm64-r1.tar.gz",
+    "size": 402747183,
+    "sha256": "01dd2f619367968bfdd38d41042a24704c99811be5c08fc219f87c63fdb19fb0",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "49aca95de524": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261103T154050Z-fh6-native-r3-fex0034/engine-arm64-wine-11.18-20261103T154050Z-fh6-native-r3-fex0034.tar.gz",
+    "size": 402952624,
+    "sha256": "49aca95de5241aef08842feed6235cd92c9d62226b3433c4d9af332a90cdf100",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "625ddf78d29d": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261020T101157Z-sdl3-link-r6/engine-arm64-wine-11.18-20261020T101157Z-sdl3-link-r6.tar.gz",
+    "size": 402870000,
+    "sha256": "625ddf78d29dd0fc91483497ea2c8531a0fc892504931772debf08ea8065e01e",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "6721b1f4ee26": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261108T132317Z-spatial-0056-0057/engine-arm64-wine-11.18-20261108T132317Z-spatial-0056-0057.tar.gz",
+    "size": 402959865,
+    "sha256": "6721b1f4ee2665283f7c16e4e0b3cf5737c454399fac3d74657fde181d148f33",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "689b4e4daa88": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261017T020850Z-r3b/engine-arm64-wine-11.18-20261017T020850Z-r3b.tar.gz",
+    "size": 402845905,
+    "sha256": "689b4e4daa88b6506f55ee8583ab9ad38d8ffa0e6fc61b5580da575a4f2e1324",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "97a95cd26f1e": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261019T070308Z-skip-same-0023/engine-arm64-wine-11.18-20261019T070308Z-skip-same-0023.tar.gz",
+    "size": 402873163,
+    "sha256": "97a95cd26f1e0d301508b9485b3dfc8f7f594095f6a48d7f95d84149b0f909bf",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "a4c16fbb2e1e": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261104T130327Z-arm64-games-0053-0054/engine-arm64-wine-11.18-20261104T130327Z-arm64-games-0053-0054.tar.gz",
+    "size": 402959763,
+    "sha256": "a4c16fbb2e1e527a2b0cc543a3e92bb1b7135ad5eacc0da1f863f625a6b38a39",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "a7682f767130": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261031T235818Z-fh6-native-r1/engine-arm64-wine-11.18-20261031T235818Z-fh6-native-r1.tar.gz",
+    "size": 402932759,
+    "sha256": "a7682f76713089c0a2f4b7cd8c2ab2f45c73d95be5be91eab1d9bd9c092039d7",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    },
+    "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
+    "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
+    "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  }
+}

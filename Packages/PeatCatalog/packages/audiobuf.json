@@ -1,0 +1,58 @@
+{
+  "037da88d5da0": {
+    "kind": "runtime",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261001/audiobuf-20261001.tar.xz",
+    "sha256": "037da88d5da0226b3e06778a2038a40d13bb278b8ff859b07eb0261b63a6f268",
+    "size": 2232,
+    "license": "MIT (Highball's own, source spike/audiobuf/audiobuf.c)",
+    "version": "20261001",
+    "order": 1,
+    "extract": {
+      "subpath": "libhbaudiobuf.dylib",
+      "into": "frameworks/libhbaudiobuf.dylib"
+    },
+    "note": "Highball's audio buffer library, built by Scripts/build-audiobuf.sh. Bottle.environment inserts it into Wine's processes with DYLD_INSERT_LIBRARIES, and it caps an output audio unit's I/O buffer at 5 ms before Wine starts it, so a game that keeps one 10 ms period queued no longer drops audio at 48 kHz (highball#127). HB_AUDIOBUF=0 in an environment's variables leaves it out."
+  },
+  "617b8feb3651": {
+    "kind": "runtime",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261103/audiobuf-20261103.tar.xz",
+    "sha256": "617b8feb3651227c9c27419e4dc58835e8ca471ef7ce3b13b0ddaea7c067454f",
+    "size": 8124,
+    "license": "MIT (Highball's own, source spike/audiobuf/audiobuf.c)",
+    "version": "20261103",
+    "order": 1,
+    "extract": {
+      "subpath": "libhbaudiobuf.dylib",
+      "into": "frameworks/libhbaudiobuf.dylib"
+    },
+    "note": "Highball's audio library, built by Scripts/build-audiobuf.sh. Bottle.environment inserts it into Wine's processes with DYLD_INSERT_LIBRARIES. It caps an output audio unit's I/O buffer at 5 ms before Wine starts it, so a game that keeps one 10 ms period queued no longer drops audio at 48 kHz (highball#127), and a microphone's too, so Wine no longer drops 32 frames of it nearly every period (highball#350). It limits float output like the last stage of Windows' audio engine, so a game whose mix goes over full scale is turned down instead of clipped at the speakers (highball-db#349). It runs the clock Wine starts for each audio stream under a real-time policy, so a busy Mac wakes the game's audio on time (highball#444), and it moves output on Wine's default device to the Mac's new output when that changes (highball#460). HB_AUDIOBUF=0 in an environment's variables leaves the library out, HB_AUDIOLIMIT=0 keeps it without the limiter, HB_AUDIORT=0 without the real-time clock, HB_AUDIOFOLLOW=0 without following the output."
+  },
+  "617b8feb3651-2": {
+    "kind": "runtime",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261103/audiobuf-20261103.tar.xz",
+    "sha256": "617b8feb3651227c9c27419e4dc58835e8ca471ef7ce3b13b0ddaea7c067454f",
+    "size": 8124,
+    "license": "MIT (Highball's own, source spike/audiobuf/audiobuf.c)",
+    "version": "20261103",
+    "order": 1,
+    "extract": {
+      "subpath": "libhbaudiobuf.dylib",
+      "into": "frameworks/libhbaudiobuf.dylib"
+    },
+    "note": "Highball's audio library, built by Scripts/build-audiobuf.sh. Bottle.environment inserts it into Wine's processes with DYLD_INSERT_LIBRARIES. It caps an output audio unit's I/O buffer at 5 ms before Wine starts it, so a game that keeps one 10 ms period queued no longer drops audio at 48 kHz (highball#127), and it limits float output like the last stage of Windows' audio engine, so a game whose mix goes over full scale is turned down instead of clipped at the speakers (highball-db#349). HB_AUDIOBUF=0 in an environment's variables leaves the library out, HB_AUDIOLIMIT=0 keeps it without the limiter."
+  },
+  "8b84fa43f739": {
+    "kind": "runtime",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-20261008/audiobuf-20261008.tar.xz",
+    "sha256": "8b84fa43f7394a3865eef99f4afc97875f155872930cc9f69438ee4a918f17e5",
+    "size": 5700,
+    "license": "MIT (Highball's own, source spike/audiobuf/audiobuf.c)",
+    "version": "20261008",
+    "order": 1,
+    "extract": {
+      "subpath": "libhbaudiobuf.dylib",
+      "into": "frameworks/libhbaudiobuf.dylib"
+    },
+    "note": "Highball's audio library, built by Scripts/build-audiobuf.sh. Bottle.environment inserts it into Wine's processes with DYLD_INSERT_LIBRARIES. It caps an output audio unit's I/O buffer at 5 ms before Wine starts it, so a game that keeps one 10 ms period queued no longer drops audio at 48 kHz (highball#127), and it limits float output like the last stage of Windows' audio engine, so a game whose mix goes over full scale is turned down instead of clipped at the speakers (highball-db#349). HB_AUDIOBUF=0 in an environment's variables leaves the library out, HB_AUDIOLIMIT=0 keeps it without the limiter."
+  }
+}

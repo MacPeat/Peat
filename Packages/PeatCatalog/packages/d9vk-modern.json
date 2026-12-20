@@ -1,0 +1,34 @@
+{
+  "0fabdffde07e": {
+    "kind": "renderer",
+    "order": 1,
+    "version": "dxvk-macos-3.1-20260916",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d9vk-dxvk-macos-3.1-20260916/d9vk-dxvk-macos-3.1-20260916.tar.xz",
+    "sha256": "0fabdffde07ef1ef041e95181ca1507db96919cf70acfa91a15c159718ad7611",
+    "size": 9766808,
+    "license": "zlib",
+    "extract": {
+      "subpath": "renderers/d9vk/wine",
+      "into": "renderers/d9vk-modern/wine"
+    },
+    "layout": [
+      "x86_64-windows/d3d9.dll",
+      "i386-windows/d3d9.dll"
+    ],
+    "note": "The metalsharp DXVK-MacOS v3.1-macos1.0 Direct3D 9 (DXVK 3.1 with the Gcenx MoltenVK work), both architectures, stamped as Wine builtins. Not on any launch's search path: the template's DXVK-Kegworks 1.10.4 d9vk stays the Direct3D 9 every game gets. A game's recipe copies this one beside the game's executable with a per-program native override when the row says the newer layer is the one that runs it (RaceRoom, highball-db#60). It rendered RaceRoom for one reporter and drew it in grayscale for another, and froze Five Nights at Freddy's, when the r4 candidate put it on every launch's path, which is why it is opt-in per game."
+  },
+  "0fabdffde07e-2": {
+    "extract": {
+      "into": "renderers/d9vk-modern/wine",
+      "subpath": "renderers/d9vk/wine"
+    },
+    "kind": "renderer",
+    "license": "zlib",
+    "note": "The metalsharp DXVK-MacOS v3.1-macos1.0 Direct3D 9 (DXVK 3.1 with the Gcenx MoltenVK work), both architectures, stamped as Wine builtins. Not on any launch's search path: the template's DXVK-Kegworks 1.10.4 d9vk stays the Direct3D 9 every game gets. A game's recipe copies this one beside the game's executable with a per-program native override when the row says the newer layer is the one that runs it (RaceRoom, highball-db#60). It rendered RaceRoom for one reporter and drew it in grayscale for another, and froze Five Nights at Freddy's, when the r4 candidate put it on every launch's path, which is why it is opt-in per game.",
+    "order": 1,
+    "sha256": "0fabdffde07ef1ef041e95181ca1507db96919cf70acfa91a15c159718ad7611",
+    "size": 9766808,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d9vk-dxvk-macos-3.1-20260916/d9vk-dxvk-macos-3.1-20260916.tar.xz",
+    "version": "dxvk-macos-3.1-20260916"
+  }
+}

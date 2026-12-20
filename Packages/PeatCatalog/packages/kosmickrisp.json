@@ -1,0 +1,44 @@
+{
+  "7fe4d482dbe1": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261101T180026Z-push/kosmickrisp-arm64-20261101T180026Z-push.tar.gz",
+    "size": 2544058,
+    "sha256": "7fe4d482dbe154f372a9bc91051337e9fea0a0a7e619c7277fce61e7b712761f",
+    "extract": {
+      "into": "renderers/kosmickrisp",
+      "subpath": "renderers/kosmickrisp"
+    },
+    "license": "MIT (Mesa), Apache-2.0 (steamac)",
+    "version": "Mesa at ce576c29 with steamac's 49 KosmicKrisp patches and kosmickrisp-arm64/highball 0001-0007",
+    "note": "The same archive as the vulkan component; its licences and NOTICE are inside."
+  },
+  "a83fb4fd74ed": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261031T230748Z-push/kosmickrisp-arm64-20261031T230748Z-push.tar.gz",
+    "size": 2543543,
+    "sha256": "a83fb4fd74ed6b871c2798f77cf6bc9ca937a47c3755fac3a405f1985e7bd8c0",
+    "extract": {
+      "into": "renderers/kosmickrisp",
+      "subpath": "renderers/kosmickrisp"
+    },
+    "license": "MIT (Mesa), Apache-2.0 (steamac)",
+    "version": "Mesa at ce576c29 with steamac's 49 KosmicKrisp patches and kosmickrisp-arm64/highball 0001-0006",
+    "note": "The same archive as the vulkan component; its licences and NOTICE are inside."
+  },
+  "c88f10678025": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/kosmickrisp-arm64-20261104T165852Z-push/kosmickrisp-arm64-20261104T165852Z-push.tar.gz",
+    "size": 2544432,
+    "sha256": "c88f1067802569b6db055b83884d62bd178c11b778977501a545ed724520ecae",
+    "extract": {
+      "into": "renderers/kosmickrisp",
+      "subpath": "renderers/kosmickrisp"
+    },
+    "license": "MIT (Mesa), Apache-2.0 (steamac)",
+    "version": "Mesa at ce576c29 with steamac's 49 KosmicKrisp patches and kosmickrisp-arm64/highball 0001-0007",
+    "note": "The same archive as the vulkan component; its licences and NOTICE are inside."
+  }
+}

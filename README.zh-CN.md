@@ -37,6 +37,6 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 ## 数据和贡献
 
-[兼容性仓库](https://github.com/MacPeat/peat-compatibility) 维护游戏测试结果和安装配方。[目录仓库](https://github.com/MacPeat/peat-catalog) 提供软件包、校验值和引擎配置。[运行时仓库](https://github.com/MacPeat/peat-runtimes) 维护构建流程及补丁。
+[兼容性仓库](https://github.com/MacPeat/peat-compatibility) 维护游戏测试结果和安装配方。本仓库的 [PeatCatalog 本地 Swift 包](Packages/PeatCatalog) 提供软件包、校验值和引擎配置。[运行时仓库](https://github.com/MacPeat/peat-runtimes) 维护构建流程及补丁。
 
 详见 [贡献指南](CONTRIBUTING.md) 和 [本地化说明](docs/Localization.md)。应用及命令行工具采用 [GPL-3.0](LICENSE)。本地归档仅供测试。维护者可通过 GitHub Actions [发布经 Apple 公证的版本](CONTRIBUTING.md#publish-a-notarized-release)。

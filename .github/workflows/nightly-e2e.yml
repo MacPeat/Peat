@@ -36,7 +36,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .build/e2e-cache
-          key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/PeatCatalog/**/*.json') }}
       - name: Install an engine and run the Windows installer checks
         env:
           DOTNET: ${{ inputs.dotnet48 || github.event.schedule == '23 9 * * 6' }}

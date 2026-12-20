@@ -1,0 +1,35 @@
+{
+  "id": "arm64-wine11.18-r3",
+  "displayName": "Wine 11.18 native arm64 (preview) r3",
+  "arch": "arm64",
+  "minMacOS": "26.5",
+  "requires": [],
+  "channel": "preview",
+  "direct3D9": "wined3d",
+  "notes": [
+    "r3 (2026-10-17): the first engine of the arm64 line that flies Microsoft Flight Simulator 2024 without GPU hangs. The in-flight hangs (a one to two second freeze a few times a flight, the device resumed) came from a Metal blit on a 3840x2160 BGRA8 image the game uploads and copies every frame while it is lossless-compressed; MoltenVK patch 0016 keeps compression off when HB_MVK_NO_LOSSLESS=1 is set, which the game's recipe does on its environment (the switch costs other games bandwidth, so it is not engine-wide), and four flights including a 20-minute parked run flew with none, against nine hangs in four flights without it. Wine 11.18 with patches-arm64 0001 to 0040, FEX 2610 with fex/patches 0001 to 0018, MoltenVK 1.4.2 with patches 0001 to 0016; the renderers component is r1's.",
+    "Also new since r1: the game's memory counters (patch 0039: Wine on macOS reported the Mach virtual size, 450 GB under the emulator, as the process's page file usage, and the game budgeted on it), the intro-video freeze (patch 0040: Wine's media engine called the game's event callback under its own lock, which deadlocked against the game's lock), MoltenVK's descriptor pool guard room (0013), the compressed-copy edge fix (0014) and pipeline variants against the live render pass (0015), and Highball opens its own host libraries before the GStreamer framework's.",
+    "Measured on a base M4 (32 GB, macOS 27.0), Medium preset with FSR Balanced at 1080p: at night 24 to 25 fps parked and 20 on the take-off roll, a p99 frame time of 63 ms over a 20-minute park, no GPU hang in five flights; in daylight 22 to 23 fps parked and 17 to 18 rolling, and one flight in four still showed two short GPU stalls (the device resumes in a second or two), against two to four in every flight without the switch. Known: about one boot in fifteen ends in a crash during the world load (the game's allocator reads an address in its own high range that is not mapped; under study); the launch takes about seven minutes to the start screen and four more from Start to the cockpit on warm caches; far map tiles on the Free Flight page stay coarse away from the departure airport; lights drawn as point sprites and some line effects are missing (geometry-shader pipelines Metal cannot run); the main menu's globe shows pale wedges over the oceans; motion blur is best off in the game's settings. A 16 GB Mac is unlikely to hold the game's 25 GB footprint.",
+    "Environments on this engine are new ones: an environment never moves between an Intel engine and this line. The engine's renderers are the vkd3d and dxvk folders of the renderers component, loaded through WINEDLLPATH as on the Intel line."
+  ],
+  "baseEnv": {
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "MVK_CONFIG_SHADER_SOURCE_COMPRESSION_ALGORITHM": "1",
+    "MVK_CONFIG_RESUME_LOST_DEVICE": "1",
+    "DXVK_RELAX_FEATURES": "1"
+  },
+  "verified": {
+    "date": "2026-10-17",
+    "macos": "27.0",
+    "chip": "Apple M4",
+    "result": "The engine archive and MoltenVK of these exact releases, with r1's renderers, flew Microsoft Flight Simulator 2024 on the M4 through Highball's test harness: boot to the cockpit at Gibraltar, 2-minute park and 1-minute take-off roll, four daylight flights (2026-10-17 08:30 to 10:00), three without a GPU stall and one with two; 33 boot cycles overnight, 31 to the start screen."
+  },
+  "licenses": {},
+  "packages": {
+    "wine": "689b4e4daa88",
+    "frameworks": "689b4e4daa88",
+    "moltenvk": "98403baf8ffd",
+    "renderers": "9476a69f2b4f"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "9fa15479e7ff": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz",
+    "sha256": "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a",
+    "size": 84533420,
+    "license": "mixed (LGPL-2.1 GStreamer, Apache-2.0 MoltenVK, LGPL gnutls, ...)",
+    "extract": {
+      "subpath": "Template-1.0.11.app/Contents/Frameworks",
+      "into": "frameworks"
+    },
+    "provides": [
+      "GStreamer.framework 1.0",
+      "libMoltenVK.dylib",
+      "renderer/dxmt v0.74",
+      "renderer/d3dmetal 3.0",
+      "renderer/dxvk 1.10.3-async",
+      "renderer/d9vk 1.10.4-async",
+      "renderer/cnc-ddraw 7.1.0.0"
+    ]
+  },
+  "9fa15479e7ff-2": {
+    "extract": {
+      "into": "frameworks",
+      "subpath": "Template-1.0.11.app/Contents/Frameworks"
+    },
+    "kind": "frameworks",
+    "license": "mixed (LGPL-2.1 GStreamer, Apache-2.0 MoltenVK, LGPL gnutls, ...)",
+    "sha256": "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a",
+    "size": 84533420,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz"
+  },
+  "9fa15479e7ff-3": {
+    "kind": "frameworks",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz",
+    "sha256": "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a",
+    "size": 84533420,
+    "license": "mixed (LGPL-2.1 GStreamer, Apache-2.0 MoltenVK, LGPL gnutls, ...)",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "Template-1.0.11.app/Contents/Frameworks"
+    },
+    "note": "Wine support libraries only. Peat omits the Template renderer directory during extraction."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "12dd02f17f32": {
+    "kind": "runtime",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/x87sidecar-v1.9.0-20261103T004206Z/x87sidecar-v1.9.0-20261103T004206Z.tar.xz",
+    "sha256": "12dd02f17f32e212b9cfa1d321922cf883cbcbf64155bea01c1342f93c5b64d8",
+    "size": 182212,
+    "license": "MIT (athei, github.com/athei/x87sidecar)",
+    "version": "1.9.0 (0b7c5e5)",
+    "extract": {
+      "into": "x87sidecar",
+      "subpath": "x87sidecar"
+    },
+    "note": "athei's x87sidecar, built from source by highball-engine's build-x87sidecar workflow (run 41554641821). Wine re-executes a 32-bit program through it when ROSETTA_X87_PATH names it (patch 0012), which Highball sets only for games whose recipe asks with HB_X87SIDECAR=1."
+  },
+  "fb439f6eeeb8": {
+    "kind": "runtime",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-wine-11.0-20261216T055418Z/x87sidecar-052944f-20261127T133131Z.tar.xz",
+    "sha256": "fb439f6eeeb820d1c923965206beaec0acb91900fb61409706edbb1513298839",
+    "size": 195056,
+    "license": "MIT (athei, github.com/athei/x87sidecar)",
+    "version": "052944fc with Highball patch 0003",
+    "extract": {
+      "into": "x87sidecar",
+      "subpath": "x87sidecar"
+    },
+    "note": "Shared arm64 helper built from the pinned upstream commit. The AoE IV decoder and FBLD correction require HB_AOE4=1 and Wine’s verified-launch handoff."
+  }
+}

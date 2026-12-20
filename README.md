@@ -39,7 +39,7 @@ To switch engines, choose **Change…** in the environment’s settings or on a 
 
 For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. When several compatible versions of a renderer are installed, you can pin one in the environment’s graphics settings.
 
-D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](https://github.com/MacPeat/peat-catalog/blob/3.3.0/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
+D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](Packages/PeatCatalog/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
 
 The optional **Age of Empires IV** fix names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
 
@@ -88,12 +88,11 @@ Use `"$products/peat" engine install --profile arm64-metalsharp17.0-r1` to downl
 
 | Repository | Contents |
 | --- | --- |
-| [Peat](https://github.com/MacPeat/Peat) | Xcode project, SwiftUI app, CLI, shared PeatKit package and tests |
+| [Peat](https://github.com/MacPeat/Peat) | SwiftUI app, CLI, PeatKit, [local catalog](Packages/PeatCatalog) and tests |
 | [peat-compatibility](https://github.com/MacPeat/peat-compatibility) | Game, launcher and tweak recipes, compatibility evidence and play reports |
-| [peat-catalog](https://github.com/MacPeat/peat-catalog) | Package URLs, checksums and runtime profiles |
 | [peat-runtimes](https://github.com/MacPeat/peat-runtimes) | Runtime builders, patches, renderer workflows and Windows helper sources |
 
-The shared [package](Packages/PeatKit/Package.swift) resolves recipes and profiles from SwiftPM resources. The [Xcode lockfile](Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) records the exact revisions. Use [the contributor guide](CONTRIBUTING.md) for local overrides, advancing dependencies, running integration checks and archiving.
+[PeatKit](Packages/PeatKit/Package.swift) resolves recipes against the installer sources, checksums and runtime profiles in `Packages/PeatCatalog`. The [Xcode lockfile](Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins external dependencies, including the compatibility data. Use [the contributor guide](CONTRIBUTING.md) for local overrides, advancing dependencies, running integration checks and archiving.
 
 ## Distribution and credits
 

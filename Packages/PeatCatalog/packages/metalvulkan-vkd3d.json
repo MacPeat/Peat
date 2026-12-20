@@ -1,0 +1,13 @@
+{
+  "05f917bfe562": {
+    "kind": "renderer",
+    "version": "14.0",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.0/vkd3d-proton-v14.0-x86_64.tar.zst",
+    "size": 4081529,
+    "sha256": "05f917bfe56244015368f50c3a9a07db2e738429db4fb1d0e527592b546d75b9",
+    "extract": {
+      "subpath": "vkd3d-proton-v14.0-x86_64",
+      "into": "sources/vkd3d"
+    }
+  }
+}

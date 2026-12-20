@@ -9,16 +9,19 @@ Swift targets build in Swift 6 language mode with complete concurrency checking.
 ## Where to make changes
 
 - `Peat/App` contains the SwiftUI views. Edit the ruby palette in `Peat/Resources/Assets.xcassets` and `Peat/App/PeatTheme.swift`. The layered icon lives in `AppIcon.icon`. The PNG is the in-app image.
+- [`Packages/PeatCatalog`](Packages/PeatCatalog) holds installer sources, checksums, renderer releases and engine profiles. Edit it directly in Peat.
 - `Packages/PeatKit` contains reusable Swift code and CLI commands. Use [the string catalog](docs/Localization.md) for translations.
 - `Config` holds shared Debug and Release settings. Peat Dev and Peat have separate identifiers, preferences, data directories, URL handlers and CLI links.
 - `WineLoader` and `Vendor/cabextract` build as native helper targets. Xcode embeds them in `Contents/Helpers`. See [helper provenance](Vendor/README.md).
-- [peat-compatibility](https://github.com/MacPeat/peat-compatibility) owns game results and recipes. [peat-catalog](https://github.com/MacPeat/peat-catalog) owns installer packages and engine profiles. [peat-runtimes](https://github.com/MacPeat/peat-runtimes) owns runtime and Windows helper builds.
+- [peat-compatibility](https://github.com/MacPeat/peat-compatibility) owns game results and recipes. [peat-runtimes](https://github.com/MacPeat/peat-runtimes) owns runtime and Windows helper builds.
 
 ## Try a data change
 
-To test unpublished changes, clone only the package you need. Drag its local folder into the Xcode project navigator as a [local package override](https://developer.apple.com/documentation/xcode/editing-a-package-dependency-as-a-local-package). Keep the original folder name. Remove the local reference after testing and leave its files on disk. Keep personal paths out of the project and lockfile.
+For a catalog change, edit `Packages/PeatCatalog/catalog.json`, `packages/` or `profiles/`. Run `swift test --package-path Packages/PeatCatalog` and build Peat. The app and its catalog ship together. Keep old package and profile IDs available for existing environments.
 
-To publish a coordinated change, release new catalog IDs first, then the compatibility package referencing them. In Xcode update the affected dependency versions, review the shared `Package.resolved` diff, and run both tests and the bundle checks below. Update the version requirements in `Packages/PeatKit/Package.swift` when the minimum compatible release changes. Leave previous IDs available for older clients.
+For unpublished compatibility changes, clone `peat-compatibility` and drag it into the Xcode project navigator as a [local package override](https://developer.apple.com/documentation/xcode/editing-a-package-dependency-as-a-local-package). Keep the original folder name. Remove the local reference after testing and leave its files on disk. Keep personal paths out of the project and lockfile.
+
+If a recipe needs a new package or profile ID, land the catalog change in Peat first. Then release the compatibility package, update its minimum in `Packages/PeatKit/Package.swift` as needed and review the shared `Package.resolved` diff. Run the tests and bundle checks below.
 
 SwiftPM copies the resource directories. `BundledData` joins profile components and installer steps in memory, checks active and preview routes, and retains descriptive history. Export the same JSON the app consumes with `peat engine manifest [profile]` and `peat recipe show --json <id>`. Use `peat recipe list --kind launcher` to see launcher IDs. See [the engine manifest contract](docs/engine-manifest.md).
 

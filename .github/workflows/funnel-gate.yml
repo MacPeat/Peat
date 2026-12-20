@@ -42,7 +42,7 @@ jobs:
           cat > /tmp/funnel-paths <<'EOF'
           Peat.xcodeproj/
           Config/
-          Packages/PeatKit/
+          Packages/
           Peat/
           WineLoader/
           Vendor/
@@ -87,7 +87,7 @@ jobs:
       - uses: actions/cache@v6
         with:
           path: .build/e2e-cache
-          key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved') }}
+          key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/PeatCatalog/**/*.json') }}
       - name: Fresh install from the built app
         run: Scripts/e2e-install.sh
 

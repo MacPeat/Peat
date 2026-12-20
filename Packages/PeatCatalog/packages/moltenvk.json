@@ -1,0 +1,128 @@
+{
+  "4ad96a8ea08e": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.1 rebuilt with Highball's shadow-import and shadow-readback patches (spike/patches/moltenvk-shadow-import.patch, spike/patches/moltenvk-shadow-readback.patch, Scripts/build-moltenvk.sh with MVK_PATCHES=\"shadow-import shadow-readback\"). Replaces the Template's libMoltenVK.dylib. Off unless a launch sets MVK_SHADOW_IMPORT=1: with it, Wine's wow64 host-memory imports are backed by a private Metal buffer synced on every submit, which is what makes 32-bit native-Vulkan games (The Sims Legacy Collection) render instead of losing the device on every vkQueueSubmit, and what the GPU writes into that memory with a copy, fill, update or query-results command is copied back to the game's pages when the submission completes.",
+    "order": 1,
+    "sha256": "4ad96a8ea08e0d3a6def2bfb6e0c427b2ce20a4109a0cb431f14957f7a721779",
+    "size": 1679215,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.1-shadow-import-1-shadow-readback-1-x86_64.tar.gz",
+    "version": "1.4.1+shadow-import-1+shadow-readback-1"
+  },
+  "662d7c064ad5": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.2 rebuilt with three Highball patches (spike/patches/moltenvk-shadow-import.patch, moltenvk-linear-fallback.patch and moltenvk-shadow-readback.patch, Scripts/build-moltenvk.sh). Shadow import is off unless a launch sets MVK_SHADOW_IMPORT=1 (32-bit native-Vulkan games such as The Sims Legacy Collection). Linear fallback is always on: a linear-tiled image that Metal cannot back with linear memory (3D, mipmapped or array images) is created with optimal tiling instead of failing vkCreateImage, which is what takes Red Dead Redemption 2 from an exit at 98 per cent to the main menu and the story. Shadow readback (highball#283) copies what the GPU writes into shadowed memory back to the game's pages when a submission completes, so a 32-bit game's readbacks under MVK_SHADOW_IMPORT=1 stop being stale (The Sims' thumbnails); without the variable it does nothing. Since r30 and r31 also: device-memory-cap (HB_MVK_DEVICE_MEMORY_PERCENT caps the heap and its budget, highball#398) and two changes from DiAvisoo's MoltenVK-Detroit (cache-drawid-present, lenient-interfaces, highball#125), CI build run 41367170976.",
+    "order": 1,
+    "sha256": "662d7c064ad51bbb20b96b3f13415462cfa89a2deb8a57cf651d068bbfbcdf69",
+    "size": 1736604,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.2-shadow-import-1-linear-fallback-1-shadow-readback-1-device-memory-cap-1-cache-drawid-present-1-lenient-interfaces-1-x86_64.tar.gz",
+    "version": "1.4.2+shadow-import-1+linear-fallback-1+shadow-readback-1+device-memory-cap-1+cache-drawid-present-1+lenient-interfaces-1"
+  },
+  "7c84c592c023": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.2 rebuilt with three Highball patches (spike/patches/moltenvk-shadow-import.patch, moltenvk-linear-fallback.patch and moltenvk-shadow-readback.patch, Scripts/build-moltenvk.sh). Shadow import is off unless a launch sets MVK_SHADOW_IMPORT=1 (32-bit native-Vulkan games such as The Sims Legacy Collection). Linear fallback is always on: a linear-tiled image that Metal cannot back with linear memory (3D, mipmapped or array images) is created with optimal tiling instead of failing vkCreateImage, which is what takes Red Dead Redemption 2 from an exit at 98 per cent to the main menu and the story. Shadow readback (highball#283) copies what the GPU writes into shadowed memory back to the game's pages when a submission completes, so a 32-bit game's readbacks under MVK_SHADOW_IMPORT=1 stop being stale (The Sims' thumbnails); without the variable it does nothing.",
+    "order": 1,
+    "sha256": "7c84c592c023e761994cf4a0f5fb2e0a8a22bac8dfe3f787c4135a735f873e90",
+    "size": 1733593,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.2-shadow-import-1-linear-fallback-1-shadow-readback-1-x86_64.tar.gz",
+    "version": "1.4.2+shadow-import-1+linear-fallback-1+shadow-readback-1"
+  },
+  "858c9a622966": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.1 rebuilt with two Highball patches (spike/patches/moltenvk-shadow-import.patch and moltenvk-linear-fallback.patch, Scripts/build-moltenvk.sh). Shadow import is off unless a launch sets MVK_SHADOW_IMPORT=1 (32-bit native-Vulkan games such as The Sims Legacy Collection). Linear fallback is always on: a linear-tiled image that Metal cannot back with linear memory (3D, mipmapped or array images) is created with optimal tiling instead of failing vkCreateImage, which is what takes Red Dead Redemption 2 from an exit at 98 per cent to the main menu and the story.",
+    "order": 1,
+    "sha256": "858c9a6229662cbff8afda795424317086e377e06765c24f83732385d3047dfd",
+    "size": 1675221,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.1-shadow-import-1-linear-fallback-1-x86_64.tar.gz",
+    "version": "1.4.1+shadow-import-1+linear-fallback-1"
+  },
+  "98403baf8ffd": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/moltenvk-arm64-1.4.2-20261017T003752Z-r3/moltenvk-arm64-1.4.2-20261017T003752Z-r3.tar.gz",
+    "size": 1594975,
+    "sha256": "98403baf8ffd3f10497ef7205ece8cde699ba2d88a1d7275856e668678e957fb",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "MoltenVK 1.4.2 with Highball's moltenvk-arm64 patches 0001-0012 and SPIRV-Cross patches 0001-0004",
+    "note": "Replaces the engine's own libMoltenVK.dylib in engine/lib, the one Wine's winevulkan opens on this line (so it installs after the wine component). Built by highball-engine's build-moltenvk-arm64 workflow (run 38783118608). 0001 rebinds descriptor sets after MoltenVK's helpers, 0011 keeps attachment-less render passes within the GPU's size limit, 0012 keeps an implicit pipeline cache per game and device on disk."
+  },
+  "98403baf8ffd-2": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/moltenvk-arm64-1.4.2-20261017T003752Z-r3/moltenvk-arm64-1.4.2-20261017T003752Z-r3.tar.gz",
+    "size": 1594975,
+    "sha256": "98403baf8ffd3f10497ef7205ece8cde699ba2d88a1d7275856e668678e957fb",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "MoltenVK 1.4.2 with Highball's moltenvk-arm64 patches 0001-0016 and SPIRV-Cross patches 0001-0004 (r3's)",
+    "note": "Replaces the engine's own libMoltenVK.dylib in engine/lib, the one Wine's winevulkan opens on this line (so it installs after the wine component). Built by highball-engine's build-moltenvk-arm64 workflow (run 38783118608). 0001 rebinds descriptor sets after MoltenVK's helpers, 0011 keeps attachment-less render passes within the GPU's size limit, 0012 keeps an implicit pipeline cache per game and device on disk."
+  },
+  "d54eda91b65a": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.2 rebuilt with two Highball patches (spike/patches/moltenvk-shadow-import.patch and moltenvk-linear-fallback.patch, Scripts/build-moltenvk.sh). Shadow import is off unless a launch sets MVK_SHADOW_IMPORT=1 (32-bit native-Vulkan games such as The Sims Legacy Collection). Linear fallback is always on: a linear-tiled image that Metal cannot back with linear memory (3D, mipmapped or array images) is created with optimal tiling instead of failing vkCreateImage, which is what takes Red Dead Redemption 2 from an exit at 98 per cent to the main menu and the story.",
+    "order": 1,
+    "sha256": "d54eda91b65a8aa72a5242a87181394495b5cc88ea3d58ef1a5ce8240a2bc447",
+    "size": 1728530,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.2-shadow-import-1-linear-fallback-1-x86_64.tar.gz",
+    "version": "1.4.2+shadow-import-1+linear-fallback-1"
+  },
+  "fbed7b80d6dc": {
+    "extract": {
+      "into": "frameworks/libMoltenVK.dylib",
+      "subpath": "libMoltenVK.dylib"
+    },
+    "kind": "runtime",
+    "license": "Apache-2.0",
+    "note": "MoltenVK 1.4.1 rebuilt with Highball's shadow-import patch (spike/patches/moltenvk-shadow-import.patch, Scripts/build-moltenvk.sh). Replaces the Template's libMoltenVK.dylib. Off unless a launch sets MVK_SHADOW_IMPORT=1: with it, Wine's wow64 host-memory imports are backed by a private Metal buffer synced on every submit, which is what makes 32-bit native-Vulkan games (The Sims Legacy Collection) render instead of losing the device on every vkQueueSubmit.",
+    "order": 1,
+    "sha256": "fbed7b80d6dc2aeaba6fa7047c1fe64827d5004c28029fb43c2bc34f80c35228",
+    "size": 1674937,
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/moltenvk-1.4.1-shadow-import-1-x86_64.tar.gz",
+    "version": "1.4.1+shadow-import-1"
+  },
+  "feaab38ab4a9": {
+    "kind": "runtime",
+    "order": 1,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/moltenvk-arm64-1.4.2-20261015T181815Z-arm64-r1/moltenvk-arm64-1.4.2-20261015T181815Z-arm64-r1.tar.gz",
+    "size": 1588994,
+    "sha256": "feaab38ab4a991f145f4db10e922d247e25c5722e0873a9285ba1cb477d18496",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    },
+    "license": "Apache-2.0",
+    "version": "MoltenVK 1.4.2 with Highball's moltenvk-arm64 patches 0001-0012 and SPIRV-Cross patches 0001-0004",
+    "note": "Replaces the engine's own libMoltenVK.dylib in engine/lib, the one Wine's winevulkan opens on this line (so it installs after the wine component). Built by highball-engine's build-moltenvk-arm64 workflow (run 38783118608). 0001 rebinds descriptor sets after MoltenVK's helpers, 0011 keeps attachment-less render passes within the GPU's size limit, 0012 keeps an implicit pipeline cache per game and device on disk."
+  }
+}

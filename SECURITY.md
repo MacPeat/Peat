@@ -6,9 +6,9 @@ Use [Peat's security page](https://github.com/MacPeat/Peat/security) to contact 
 
 Peat runs Windows programs with Wine outside the macOS App Sandbox. A bottle separates configuration and installed files. Programs can still access files and devices available to your macOS account. Only run software you trust.
 
-- The [shared package lockfile](Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) selects the catalog and compatibility data used in the build. Review changes to both the lockfile and any custom manifests.
+- Peat ships [catalog data](Packages/PeatCatalog) from the same commit as the app. The [Xcode lockfile](Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins the external compatibility data. Review changes to the catalog, lockfile and any custom manifests.
 - The installer checks engine component hashes before extraction. A checksum confirms a match to the selected manifest. The source of that manifest matters.
-- Some third-party installers use rolling URLs without a fixed checksum. These are marked explicitly in the [installer catalog](https://github.com/MacPeat/peat-catalog/blob/main/packages/installers.json).
+- Some third-party installers use rolling URLs without a fixed checksum. These are marked explicitly in the [installer catalog](Packages/PeatCatalog/packages/installers.json).
 - Store sign-ins and saved credentials are sensitive. Check logs and compatibility reports before sharing them publicly. [Discord sharing](docs/discord-presence.md) is optional.
 
 ## Custom engines

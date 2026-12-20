@@ -18,6 +18,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: xcodebuild -version
+      - name: Validate the local catalog
+        run: swift test --package-path Packages/PeatCatalog
       - name: Test Peat
         run: >-
           xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'

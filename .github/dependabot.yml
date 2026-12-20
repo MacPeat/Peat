@@ -7,7 +7,7 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
-  # PeatKit dependencies, including the two data packages.
+  # PeatKit's remote dependencies include the compatibility package.
   - package-ecosystem: swift
     directory: /Packages/PeatKit
     schedule:

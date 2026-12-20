@@ -1,0 +1,25 @@
+{
+  "id": "arm64-metalsharp17.0-r1",
+  "displayName": "MetalSharp Wine 17.0 (FEX)",
+  "arch": "arm64",
+  "minMacOS": "27.0",
+  "requires": [],
+  "licenses": {
+    "apple-gptk-license-2023-08-17": {
+      "applies": [
+        "D3DMetal 4 in MetalSharp Wine 17.0"
+      ],
+      "summary": "Apple Game Porting Toolkit license: non-commercial use/distribution only; no modification; use scoped to developing, testing or evaluating games on Apple hardware.",
+      "text": "spike/d3dmetal-license.txt"
+    }
+  },
+  "packages": {
+    "wine": "58cf423adc02",
+    "winetricks": "f35c29737ca0"
+  },
+  "notes": [
+    "Use the built-in Mullion, D3DMetal 4, DXVK, VKD3D-Proton or WineD3D backend. This is the original MetalSharp-Wine release, including its own signed launcher.",
+    "Source and checksums from MetalSharp. https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0"
+  ],
+  "runtimeFamily": "metalSharp"
+}

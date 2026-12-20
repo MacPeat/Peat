@@ -1,0 +1,348 @@
+{
+  "01dd2f619367": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261015T181931Z-arm64-r1/engine-arm64-wine-11.18-20261015T181931Z-arm64-r1.tar.gz",
+    "size": 402747183,
+    "sha256": "01dd2f619367968bfdd38d41042a24704c99811be5c08fc219f87c63fdb19fb0",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-10-15, patches-arm64 0001-0038, FEX 2610 with fex/patches 0001-0018, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built from WineHQ's wine-11.18.tar.xz (sha pinned in highball-engine/inputs-arm64.json) by highball-engine's build-arm64 workflow (run 38783113930, branch arm64-boot-caches) with llvm-mingw 20260922 for the ARM64X PE side and FEX from source under Wine's emulator names (xtajit64.dll, xtajit.dll). Stripped. The host libraries Wine opens by name (MoltenVK, FreeType, GnuTLS, SDL) and what they link sit in engine/lib (patch 0030). The archive also holds the frameworks folder."
+  },
+  "173802c520f5": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014, 0015 and 0016, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "173802c520f5c76fed32fd8a2f55763fcbfdee19a86330bd4703105dc9507bd9",
+    "size": 334862589,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261003T004649Z-0013-nxcompat/engine-wine-11.0-20261003T004649Z-0013-nxcompat.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-03, patches 0001-0016 (0013: data execution prevention follows the main executable and stays on under Rosetta)"
+  },
+  "1d1a130c0108": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014, 0015 and 0016, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "1d1a130c0108a4bbb88cd289c3c313292868c3b84010eb315801eba43026e3e8",
+    "size": 334884359,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261014T003801Z-0024-app-packages-0023-spatial-mixer/engine-wine-11.0-20261014T003801Z-0024-app-packages-0023-spatial-mixer.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-14, patches 0001-0024 (0022 and 0023, Tx's: spatial audio static objects in WAVEFORMATEXTENSIBLE channel order, and a float bed with more channels than the device rendered by AUSpatialMixer; 0024: GetPackagesByPackageFamily, GetPackagePath and PackageFullNameFromId answer from the registry, where wine.inf now lists the VCLibs framework packages)"
+  },
+  "49aca95de524": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261103T154050Z-fh6-native-r3-fex0034/engine-arm64-wine-11.18-20261103T154050Z-fh6-native-r3-fex0034.tar.gz",
+    "size": 402952624,
+    "sha256": "49aca95de5241aef08842feed6235cd92c9d62226b3433c4d9af332a90cdf100",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-11-01, patches-arm64 through 0052, FEX 2610 with fex/patches through 0034, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built by highball-engine's build-arm64 workflow (run 41654526917) from r2's sources plus FEX patch 0034 by ineshd."
+  },
+  "51355c786168": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014, 0015 and 0016, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "51355c786168c5c84eec51e3bc364c8a1acd87437e1418b27887a51d42a5657b",
+    "size": 334864515,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261006T161716Z-0021-es2-compat/engine-wine-11.0-20261006T161716Z-0021-es2-compat.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-06, patches 0001-0021 (0020: the Mac driver no longer doubles HORZRES and VERTRES in retina mode; 0021: GL_ARB_ES2_compatibility's calls answer in legacy OpenGL contexts; 0012 refreshed to athei's 335ebe1c46)"
+  },
+  "58cf423adc02": {
+    "kind": "engine",
+    "version": "MetalSharp Wine 17.0 (FEX)",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v17.0/MetalSharp-Wine-17.0-arm64.zip",
+    "sha256": "58cf423adc02731d9ab285d2b47c30d16eb6826c834c2f0e4ba512dba08fe6a9",
+    "size": 1626604585,
+    "extract": {
+      "into": "engine"
+    },
+    "note": "Signed upstream distribution. The Wine launcher and all graphics backends stay together in the app bundle. https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0"
+  },
+  "590ef96d9bcf": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012 and 0014, from the msync-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "590ef96d9bcff898cdb106c968bb64b331feea823efe5280c292bc358f1a37d2",
+    "size": 334864950,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260930T215119Z-0014-msync-trial/engine-wine-11.0-20260930T215119Z-0014-msync-trial.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-30, patches 0001-0012 and 0014 (0014: msync unregisters a wait that returns early)"
+  },
+  "625ddf78d29d": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261020T101157Z-sdl3-link-r6/engine-arm64-wine-11.18-20261020T101157Z-sdl3-link-r6.tar.gz",
+    "size": 402870000,
+    "sha256": "625ddf78d29dd0fc91483497ea2c8531a0fc892504931772debf08ea8065e01e",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-10-20, patches-arm64 0001-0043, FEX 2610 with fex/patches 0001-0023, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built from WineHQ's wine-11.18.tar.xz (sha pinned in highball-engine/inputs-arm64.json) by highball-engine's build-arm64 workflow (run 39404219427, main fc628ae, the same sources and patches as r5) with llvm-mingw 20260922 for the ARM64X PE side and FEX from source under Wine's emulator names (xtajit64.dll, xtajit.dll); the FEX helper libarm64ecfex.so carries AliasWrite and ZeroPages, and the FEX DLL exports GuestProtection for ntdll (0022, 0043). Stripped. The host libraries Wine opens by name (MoltenVK, FreeType, GnuTLS, SDL) and what they link sit in engine/lib (patch 0030), with libSDL3.dylib beside libSDL3.0.dylib for sdl2-compat (new in r6, the build checks SDL_Init through it). The archive also holds the frameworks folder."
+  },
+  "6721b1f4ee26": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261108T132317Z-spatial-0056-0057/engine-arm64-wine-11.18-20261108T132317Z-spatial-0056-0057.tar.gz",
+    "size": 402959865,
+    "sha256": "6721b1f4ee2665283f7c16e4e0b3cf5737c454399fac3d74657fde181d148f33",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-11-08, patches-arm64 through 0054 plus 0056 and 0057, FEX 2610 with fex/patches through 0034, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built by highball-engine's build-arm64 workflow (run 42480524132) from branch arm64-spatial-audio at 1dc6db7: r4's sources (arm64-games) plus patches-arm64 0056 and 0057."
+  },
+  "6777facb2b76": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014 and 0015, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "6777facb2b76577aa2d3d669f829ddff9701d8d61a4f7910ce2e48ed63fb177c",
+    "size": 334863665,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261001T024555Z-0015-coreaudio-trial/engine-wine-11.0-20261001T024555Z-0015-coreaudio-trial.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-01, patches 0001-0012, 0014 and 0015 (0015: winecoreaudio keeps the device I/O buffer under half a period)"
+  },
+  "689b4e4daa88": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261017T020850Z-r3b/engine-arm64-wine-11.18-20261017T020850Z-r3b.tar.gz",
+    "size": 402845905,
+    "sha256": "689b4e4daa88b6506f55ee8583ab9ad38d8ffa0e6fc61b5580da575a4f2e1324",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-10-15, patches-arm64 0001-0038, FEX 2610 with fex/patches 0001-0018, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built from WineHQ's wine-11.18.tar.xz (sha pinned in highball-engine/inputs-arm64.json) by highball-engine's build-arm64 workflow (run 38783113930, branch arm64-boot-caches) with llvm-mingw 20260922 for the ARM64X PE side and FEX from source under Wine's emulator names (xtajit64.dll, xtajit.dll). Stripped. The host libraries Wine opens by name (MoltenVK, FreeType, GnuTLS, SDL) and what they link sit in engine/lib (patch 0030). The archive also holds the frameworks folder."
+  },
+  "7ba27a50b555": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "sha256": "7ba27a50b555ea2be818017c87f94f6fcd7b5d2a54269254f4886fc22d5adb7e",
+    "size": 335657443,
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-wine-11.0-20261216T055418Z/engine-wine-11.0-20261216T055418Z.tar.gz",
+    "version": "Wine 11.0 (CrossOver 26.3), Peat build 2026-12-16",
+    "note": "Wine for x86_64 from the pinned CrossOver 26.3.0 source and the Peat runtime patches. The private ADL module from patch 0043 is available only to a verified Age of Empires IV launch with HB_AOE4=1. Build inputs, patches and credits at https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z."
+  },
+  "7ec3c7e6837c": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014, 0015 and 0016, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "7ec3c7e6837c3c8a1e92fb791f54a6c698bc10da66c1c565a3aa435df7fb2719",
+    "size": 334864282,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261002T152214Z-0016-lasterror-callback-trial/engine-wine-11.0-20261002T152214Z-0016-lasterror-callback-trial.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-02, patches 0001-0012, 0014, 0015 and 0016 (0016: the user-mode callback return writes LastError back once)"
+  },
+  "90d4d326346b": {
+    "kind": "engine",
+    "version": "MetalSharp Wine 17.0 (Rosetta)",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v17.0/MetalSharp-Wine-17.0-x86_64.zip",
+    "sha256": "90d4d326346b6c9e8c1d094860b0e2b20d32c6ca48a918bf9761c71550833801",
+    "size": 1646501974,
+    "extract": {
+      "into": "engine"
+    },
+    "note": "Signed upstream distribution. The Wine launcher and all graphics backends stay together in the app bundle. https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0"
+  },
+  "94936e0dc184": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz by highball-engine's build workflow (run 43188180198, branch wine11-gst-rpath, PR #34): r31's series through 0029 plus 0030, gdi32 exporting D3DKMTSetProcessSchedulingPriorityClass, which Steam's client service (SteamService.dll, client of 2026-10-31) imports by name; without it Wine's loader ended the service when it was called (highball#699). The build also rewrites the Unix side's Homebrew paths to @rpath names: winegstreamer.so linked GLib, GStreamer and gettext, and winedmo.so FFmpeg, by /usr/local/opt paths, so on a Mac with Intel Homebrew's glib or gstreamer both copies loaded and GLib broke in Steam's web helper (highball#698); Sikarugir's Wine 10 build already linked them this way.",
+    "sha256": "94936e0dc184e9fba4e202f8ec165c5e8bbbfea1bbed43730ceaa14b8a3bbd46",
+    "size": 335456362,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261112T101620Z-gst-rpath-0030/engine-wine-11.0-20261112T101620Z-gst-rpath-0030.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-11-12, patches through 0030, 32-bit DLLs with SSE2 maths, no Homebrew paths"
+  },
+  "97a95cd26f1e": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261019T070308Z-skip-same-0023/engine-arm64-wine-11.18-20261019T070308Z-skip-same-0023.tar.gz",
+    "size": 402873163,
+    "sha256": "97a95cd26f1e0d301508b9485b3dfc8f7f594095f6a48d7f95d84149b0f909bf",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-10-19, patches-arm64 0001-0043, FEX 2610 with fex/patches 0001-0023, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built from WineHQ's wine-11.18.tar.xz (sha pinned in highball-engine/inputs-arm64.json) by highball-engine's build-arm64 workflow (run 39211986448, branch fex-smc-skip-same: not on main yet, the release is not published) with llvm-mingw 20260922 for the ARM64X PE side and FEX from source under Wine's emulator names (xtajit64.dll, xtajit.dll); the FEX helper libarm64ecfex.so carries AliasWrite, which patch 0019 needs, and ZeroPages, which 0023's HB_FEX_HOST_ZERO uses, and the FEX DLL exports GuestProtection for ntdll (0022, 0043). Stripped. The host libraries Wine opens by name (MoltenVK, FreeType, GnuTLS, SDL) and what they link sit in engine/lib (patch 0030). The archive also holds the frameworks folder."
+  },
+  "9da7ee0cbf38": {
+    "extract": {
+      "into": "engine",
+      "strip": "wswine.bundle"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "sha256": "9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2",
+    "size": 166304096,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/WS12WineSikarugir10.0_6.tar.xz",
+    "version": "wine-10.0 (Sikarugir) revision 6"
+  },
+  "a4c16fbb2e1e": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261104T130327Z-arm64-games-0053-0054/engine-arm64-wine-11.18-20261104T130327Z-arm64-games-0053-0054.tar.gz",
+    "size": 402959763,
+    "sha256": "a4c16fbb2e1e527a2b0cc543a3e92bb1b7135ad5eacc0da1f863f625a6b38a39",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-11-04, patches-arm64 through 0054, FEX 2610 with fex/patches through 0034, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built by highball-engine's build-arm64 workflow (run 41832138860) from branch arm64-games at 8b315e7: r3's sources plus patches-arm64 0053 and 0054."
+  },
+  "a582e3ffc9b9": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow, run 33879170889, with patches 0001 (real user name), 0002 (wined3d OpenGL first) and 0003 (WINEDLLPATH_PREPEND). Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "a582e3ffc9b961599f4f96dafdb613ab88c24c9728a7d3af184174a9156d6dfc",
+    "size": 334867482,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260905T100545Z-cef60263/engine-wine-11.0-20260905T100545Z-cef60263.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-04c"
+  },
+  "a7682f767130": {
+    "kind": "engine",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-arm64-wine-11.18-20261031T235818Z-fh6-native-r1/engine-arm64-wine-11.18-20261031T235818Z-fh6-native-r1.tar.gz",
+    "size": 402932759,
+    "sha256": "a7682f76713089c0a2f4b7cd8c2ab2f45c73d95be5be91eab1d9bd9c092039d7",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "license": "LGPL-2.1+",
+    "version": "wine-11.18 (WineHQ) Highball arm64 build 2026-11-01, patches-arm64 through 0052, FEX 2610 with fex/patches through 0033, Wine Mono 11.3.0 and Gecko 2.47.4 included",
+    "note": "Built from WineHQ's wine-11.18.tar.xz by highball-engine's build-arm64 workflow (run 41251324676, branch fh6-native 9f4381b)."
+  },
+  "a89627957e03": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001, 0002, 0003, 0005, 0006, 0007, 0008 and 0009. 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "a89627957e03ee06ccc6ede36a2ba050e9fbd5fe9ca74efed1a4bd3066391950",
+    "size": 334861285,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260912T175843Z-fiberqos0009b/engine-wine-11.0-20260912T175843Z-fiberqos0009b.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-12, fiber and QoS slot swap"
+  },
+  "d20d540a2677": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001-0003, 0005-0012, 0014, 0015 and 0016, from the audio-trial branch (main without the held 0013). 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "d20d540a26775b4065d1922018411f36716de4e5e15a1327aae25d5400fc84b9",
+    "size": 334866127,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261005T184024Z-0019-forza-trial/engine-wine-11.0-20261005T184024Z-0019-forza-trial.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-03, patches 0001-0016 (0013: data execution prevention follows the main executable and stays on under Rosetta)"
+  },
+  "d57bf554b646": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001, 0002, 0003, 0005, 0006, 0007, 0008 and 0009. 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "d57bf554b64636af34f7f5306d4bbb6c28218a43501623c2c5febd6d59c03e34",
+    "size": 334863881,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260924T190952Z-0012-a4e40c6-x87sidecar-trial/engine-wine-11.0-20260924T190952Z-0012-a4e40c6-x87sidecar-trial.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-12, fiber and QoS slot swap + Highball patches 0001-0011 (0010: mfreadwrite relies on the video processor's sample allocator; 0011: %gs:0x68 kept in step with LastErrorValue on macOS)"
+  },
+  "d62688047adf": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow with patches 0001, 0002, 0003, 0005, 0006, 0007, 0008 and 0009. 0009 swaps %gs:0x20 between Tib.FiberData (what PE code reads as GetCurrentFiber()) and the pthread QoS class (what macOS's libdispatch and pthread read) at every crossing between PE and unix code, so a fiber-based game no longer corrupts the scheduling slot: with 0008 alone Metaphor: ReFantazio opened a black window and hung in libdispatch. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "d62688047adfa6294ef2dab826b80049c8a2f73b321bd015da4a18678c536e40",
+    "size": 334863285,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260920T024505Z-0011b-lasterror-inline/engine-wine-11.0-20260920T024505Z-0011b-lasterror-inline.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-12, fiber and QoS slot swap + Highball patches 0001-0011 (0010: mfreadwrite relies on the video processor's sample allocator; 0011: %gs:0x68 kept in step with LastErrorValue on macOS)"
+  },
+  "ed8a426452f8": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz (sha pinned in highball-engine/inputs.json) by highball-engine's build workflow, run 34352802492, with patches 0001, 0002, 0003, 0005, 0006, 0007 and 0008. 0008 mirrors TEB->Tib.FiberData into the macOS %gs block: on macOS that block is the host thread block rather than the TEB, and the field was never mirrored, so GetCurrentFiber(), an intrinsic that reads the slot directly and cannot be intercepted, returned a host value that games with a fiber job system passed back to SwitchToFiber. Stripped; Wine Mono 10.4.1 and Gecko 2.47.4 included.",
+    "sha256": "ed8a426452f8f4caa0c84fd88c35fbf9b53ea203ac7f3d11007cb05100d01a4e",
+    "size": 334866734,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20260909T125736Z-fiberdata-mirror-0008b/engine-wine-11.0-20260909T125736Z-fiberdata-mirror-0008b.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-09-09, fiber mirror"
+  },
+  "ee1609f037b7": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz by highball-engine's build workflow (run 43624249972, branch fiber-mirror-switch, PR #38): r33's series through 0030 and its Unix side with no Homebrew paths, plus 0031. With HB_FIBER_MIRROR=0 in a game's environment, Wine leaves the macOS QoS value in %gs:0x20 for PE code too instead of mirroring the game's fiber there (0008, 0009). Diablo II: Resurrected's fiber threads call D3DMetal, which calls macOS code directly, and the game exited with SIGILL before any window while the mirror was on (highball#371). Without the variable nothing changes, so Guardians of the Galaxy and Metaphor keep the mirror they need.",
+    "sha256": "ee1609f037b77d9a1896f3444c7d939ce91f39c81ffa729fdf4d6bdddb34af89",
+    "size": 335457194,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261114T185735Z-fiber-mirror-switch/engine-wine-11.0-20261114T185735Z-fiber-mirror-switch.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-11-14, patches through 0031, 32-bit DLLs with SSE2 maths, no Homebrew paths"
+  },
+  "f217d9c61660": {
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    },
+    "kind": "engine",
+    "license": "LGPL-2.1+",
+    "note": "Built from CodeWeavers' crossover-sources-26.3.0.tar.gz by highball-engine's build workflow (run 41808353728): the earlier series plus 0025 (threadpool I/O released once, jostmoritz), 0026 (time zone names for UTC+3 zones), 0027 (.local DLL redirection), 0028 (a fault on a thread Wine didn't create ends the program, cyber-prinzesse) and 0029 (upstream Wine's concurrent_vector fixes for concrt140 and msvcp90, Piotr Caban), and the 32-bit side built with -msse2 -mfpmath=sse.",
+    "sha256": "f217d9c61660f9a0da16c5650675be8c8c908f75738c6daa8d1faee1081ac570",
+    "size": 335446165,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261104T101332Z-wine11-sse-0025-0029-concrt140/engine-wine-11.0-20261104T101332Z-wine11-sse-0025-0029-concrt140.tar.gz",
+    "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-11-04, patches through 0029, 32-bit DLLs with SSE2 maths"
+  }
+}

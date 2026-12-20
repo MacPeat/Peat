@@ -1,0 +1,58 @@
+{
+  "arch": "x86_64",
+  "baseEnv": {
+    "DYLD_FALLBACK_FRAMEWORK_PATH": "${frameworks}",
+    "DYLD_FALLBACK_LIBRARY_PATH": "${frameworks}:${frameworks}/GStreamer.framework/Versions/1.0/lib",
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN": "1",
+    "D3DM_MTL4": "0"
+  },
+  "displayName": "Wine 11.0 (CrossOver 26.3) r36, D3DMetal 4.0 beta 3",
+  "id": "x64-crossover26.3-r36",
+  "licenses": {
+    "apple-gptk-license-2023-08-17": {
+      "applies": [
+        "frameworks/renderer/d3dmetal (bundled in the Sikarugir Template: D3DMetal.framework sha1 1405e5c6… identical to GPTK 3.0-3)",
+        "renderers/d3dmetal (GPTK 4.0 beta 3 redist, D3DMetal-4.0b3)"
+      ],
+      "summary": "Apple Game Porting Toolkit license: non-commercial use/distribution only; no modification; use scoped to developing, testing or evaluating games on Apple hardware.",
+      "text": "spike/d3dmetal-license.txt"
+    }
+  },
+  "minMacOS": "27.0",
+  "notes": [
+    "r36 uses the 2026-12-16 Wine 11.0 build from CrossOver 26.3 and the shared x87sidecar helper at 052944f. The other components match r34.",
+    "r36 includes D3DMetal 4.0 beta 3 and its matching timestamp shim. r37 uses the D3DMetal 3 components.",
+    "The Age of Empires IV driver compatibility patch is active only for verified launches with HB_AOE4=1. Other programs cannot load the private ADL module by name.",
+    "Source, checksums and credits: https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z"
+  ],
+  "requires": [
+    "rosetta2"
+  ],
+  "direct3D9": "wined3d",
+  "rendererAppDefaults": {
+    "d3dmetal": {
+      "steamwebhelper.exe": {
+        "CommandLineAppend": "--in-process-gpu"
+      }
+    },
+    "dxmt": {
+      "steamwebhelper.exe": {
+        "CommandLineAppend": "--in-process-gpu"
+      }
+    }
+  },
+  "packages": {
+    "d3dmetal-tsshim": "30fccd4ea8f8",
+    "dxmt": "96feaf5d98d3",
+    "moltenvk": "662d7c064ad5",
+    "runtime": "9fa15479e7ff-2",
+    "wine": "7ba27a50b555",
+    "winetricks": "f35c29737ca0",
+    "nvapi-stub": "cbda8aeee87e",
+    "audiobuf": "617b8feb3651-2",
+    "x87sidecar": "fb439f6eeeb8",
+    "d3dmetal": "bdc8df8cab9e"
+  }
+}
