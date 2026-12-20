@@ -207,7 +207,7 @@ extension Renderer {
             return "\(name) is in engine \(engine.id), but Apple's licence has not been accepted for that engine. Accept it in the environment's settings (Graphics → Review licence…), or choose another graphics mode."
         case .notShipped:
             if engine.manifest.family == .wine {
-                return "\(name) is unavailable. Download a compatible renderer in Settings → Downloads or choose another graphics mode."
+                return "\(name) is unavailable. Download a compatible renderer in Settings → Engine or choose another graphics mode."
             }
             return "engine \(engine.id) has no \(name). Switch the environment to an engine that has it (its settings → Advanced → Engine), or choose another graphics mode."
         }

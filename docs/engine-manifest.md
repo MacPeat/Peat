@@ -6,7 +6,7 @@ The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatR
 
 | Family | Layout and selection |
 | --- | --- |
-| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Choose an optional overlay during setup, in the graphics menu, in Settings → Downloads or via `peat renderer install`. |
+| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Choose an optional overlay during setup, in the graphics menu, in Settings → Engine or via `peat renderer install`. |
 | `metalSharp` | Peat extracts the upstream ZIP intact, verifies the app signature and uses `Contents/MacOS/wine` and `wineserver`. The signed launcher owns its loader. `GRAPHICS_BACKEND` selects an included backend. Its `dxmt` value activates Mullion. |
 | `highball` or missing | Legacy manifests may include renderer components. Peat looks under `renderers/<name>` before `frameworks/renderer/<name>` inside that engine. |
 
@@ -152,6 +152,8 @@ Use `peat engine manifest` to print the resolved default manifest. Pass a profil
 
 Peat accepts local JSON files and direct HTTP or HTTPS manifest URLs up to 1 MiB. Prefer HTTPS. A web manifest may refer only to remote archives. A local manifest can also refer to absolute local `file://` URLs. Keep the archives available for repairs. URLs containing a username or password are rejected.
 
-Enable custom engine imports in **Settings → Engine** only for a trusted publisher. The review shows the architecture, macOS requirement and download sources. Peat installs the exact manifest reviewed, verifies component digests and keeps licence decisions local. It refuses to replace an installed engine, take an ID reserved by the catalog or reuse the ID of an engine assigned to an environment. A new build needs a new ID. Choose the installed engine explicitly for an environment.
+Choose **File → Import Engine Manifest…** to select a JSON file. If custom imports are off, Peat shows the same trust warning as **Settings → Engine**. Only enable imports for a publisher you trust. For a link, use **Install from URL…** in the Engine tab.
+
+The review shows the architecture, macOS requirement and download sources. Peat installs the exact manifest reviewed, verifies component digests and keeps licence decisions local. It refuses to replace an installed engine, take an ID reserved by the catalog or reuse the ID of an engine assigned to an environment. A new build needs a new ID. Choose the installed engine explicitly for an environment.
 
 A matching hash establishes that the downloaded bytes match the manifest. An untrusted manifest can supply hashes for untrusted software. See [the security notes](../SECURITY.md#custom-engines).

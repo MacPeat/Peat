@@ -6,7 +6,7 @@ A recipe is one JSON object. The [v1 schema](../schemas/recipe-v1.schema.json) d
 
 1. Open **Settings → Recipes**. Find the built-in recipe, open its **…** menu and choose **Export Recipe…**.
 2. Edit the JSON. Keep the ID and kind to try a local version of that recipe. For Age of Empires IV, keep `age-of-empires-iv-anniversary-edition` and `game`.
-3. Choose **Import Recipe…**. Review the engine, required tweaks, steps, installer sources and JSON. When an ID matches, expand **Built-in JSON** to compare. Confirm that you trust the source and choose **Save Local Override**.
+3. Choose **File → Import Recipe…** or use **Import Recipe…** in the Recipes tab. Review the engine, required tweaks, steps, installer sources and JSON. When an ID matches, expand **Built-in JSON** to compare. Confirm that you trust the source and choose **Save Local Override**.
 4. Choose **Review…** on the local copy. Pick an environment, check the selected route and choose **Apply Local Recipe**. This action can run installers, change files and update settings. An engine requirement must be satisfied by the environment you select.
 5. To return to the shipped version, choose **Restore Built-In…** on the built-in row. Pick the same environment and choose **Apply Built-In**.
 

@@ -20,7 +20,14 @@ enum PeatEntryPoint {
 struct PeatApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var state = AppState()
+
+    private func startImport(_ request: SettingsImport) {
+        state.settingsTab = request.tab
+        state.pendingImport = request
+        openSettings()
+    }
 
     var body: some Scene {
         WindowGroup(PeatIdentity.name, id: "main") {
@@ -65,6 +72,12 @@ struct PeatApp: App {
                 Button(L("A Windows program I have…")) { state.chooseProgramToRun() }
                     .keyboardShortcut("o")
                     .disabled(state.busy || state.bottles.isEmpty)
+            }
+            CommandGroup(after: .importExport) {
+                Button(L("Import Recipe…")) { startImport(.recipe) }
+                    .disabled(state.busy || state.pendingImport != nil)
+                Button(L("Import Engine Manifest…")) { startImport(.engineManifest) }
+                    .disabled(state.busy || state.pendingImport != nil)
             }
             CommandGroup(after: .appInfo) {
                 if let updater = delegate.updaterController?.updater { CheckForUpdatesView(updater: updater) }

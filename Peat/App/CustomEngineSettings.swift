@@ -5,6 +5,7 @@ import UniformTypeIdentifiers
 struct CustomEngineSettings: View {
     @Environment(AppState.self) private var state
     @State private var showWarning = false
+    @State private var choosing = false
     @State private var source: Source?
 
     private enum Source: Hashable, Identifiable {
@@ -35,14 +36,7 @@ struct CustomEngineSettings: View {
                     .padding(.leading, 21)
                 if imports.isEnabled {
                     HStack {
-                        Button(L("Install from file…")) {
-                            let panel = NSOpenPanel()
-                            panel.allowedContentTypes = [.json]
-                            panel.message = L("Choose an engine manifest JSON file.")
-                            panel.prompt = L("Review")
-                            guard panel.runModal() == .OK, let url = panel.url, imports.isEnabled else { return }
-                            source = .file(url)
-                        }
+                        Button(L("Install from file…")) { choosing = true }
                         Button(L("Install from URL…")) {
                             source = .web
                         }
@@ -53,12 +47,29 @@ struct CustomEngineSettings: View {
             }
             .padding(.vertical, 12)
         }
+        .onChange(of: state.pendingImport, initial: true) {
+            guard state.pendingImport == .engineManifest else { return }
+            if imports.isEnabled { continueFileImport() }
+            else { showWarning = true }
+        }
         .alert(L("Allow custom engine imports?"), isPresented: $showWarning) {
-            Button(L("Cancel"), role: .cancel) {}.keyboardShortcut(.defaultAction)
-            Button(L("Allow Imports"), role: .destructive) { imports.enableAfterWarning() }
+            Button(L("Cancel"), role: .cancel) {
+                state.pendingImport = nil
+            }.keyboardShortcut(.defaultAction)
+            Button(L("Allow Imports"), role: .destructive) {
+                imports.enableAfterWarning()
+                continueFileImport()
+            }
         } message: {
             Text(L("A custom engine runs native code with access to your Mac and files. Peat does not verify its publisher or provide Gatekeeper’s usual downloaded-app check. A matching SHA-256 checksum only confirms that the files match the manifest. Continue only if you trust the source."))
         }
+        .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
+            guard imports.isEnabled, !state.busy else { return }
+            do { source = .file(try result.get()) }
+            catch { state.fail(error) }
+        }
+        .fileDialogMessage(L("Choose an engine manifest JSON file."))
+        .fileDialogConfirmationLabel(L("Review"))
         .sheet(item: $source) { selected in
             if imports.isEnabled {
                 switch selected {
@@ -67,6 +78,13 @@ struct CustomEngineSettings: View {
                 }
             }
         }
+    }
+
+    /// Enabling the preference on its own should not summon a file dialog.
+    private func continueFileImport() {
+        guard state.pendingImport == .engineManifest else { return }
+        state.pendingImport = nil
+        choosing = true
     }
 }
 
@@ -133,6 +151,8 @@ private struct CustomEngineReview: View {
         .onAppear { request = file }
         .task(id: request) {
             guard let request else { return }
+            let access = request.isFileURL && request.startAccessingSecurityScopedResource()
+            defer { if access { request.stopAccessingSecurityScopedResource() } }
             do {
                 review = try await state.customEngineImport.review(from: request, reservedIDs: state.reservedEngineIDs())
             } catch {

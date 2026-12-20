@@ -9,14 +9,14 @@ struct EnginePane: View {
     @State private var sizes: [String: String] = [:]
 
     var body: some View {
-        if let engine = state.defaultEngine {
-            let removable = state.removableEngines
-            let unusedIDs = Set(removable.map(\.id))
-            let used = state.engines.filter { $0.id != engine.id && !unusedIDs.contains($0.id) }
-            let update = state.engineUpdate
-            let names = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
+        let removable = state.removableEngines
+        let update = state.engineUpdate
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                if let engine = state.defaultEngine {
+                    let unusedIDs = Set(removable.map(\.id))
+                    let used = state.engines.filter { $0.id != engine.id && !unusedIDs.contains($0.id) }
+                    let names = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
                     PreferenceSection(title: L("Default engine"),
                                       subtitle: L("Peat uses Wine to run Windows games on your Mac. New environments start with this version.")) {
                         InstalledEngineRow(engine: engine, users: names[engine.id] ?? [], isDefault: true,
@@ -45,10 +45,9 @@ struct EnginePane: View {
                             }
                         }
                     }
-                    CustomEngineSettings()
                     if !state.bottles.isEmpty {
                         HStack(spacing: 16) {
-                            Text(L("To switch engines, open an environment’s settings and choose Advanced."))
+                            Text(L("To switch engines, select an environment and choose Change… next to Engine."))
                                 .font(.callout).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
@@ -56,37 +55,36 @@ struct EnginePane: View {
                         }
                     }
                 }
-                .padding(.horizontal, 28)
-                .padding(.vertical, 24)
-                .frame(maxWidth: 820)
+                EngineDownloads(updateID: update?.id)
+                CustomEngineSettings()
             }
-            .task(id: removable.map(\.root)) {
-                // Walk unused engines one at a time, away from the main thread.
-                sizes = [:]
-                for unused in removable {
-                    let root = unused.root
-                    let bytes = await Task.detached(priority: .utility) { EngineStore.diskBytes(of: root) }.value
-                    guard !Task.isCancelled else { return }
-                    if bytes > 0 {
-                        sizes[unused.id] = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-                    }
+            .padding(.horizontal, 28)
+            .padding(.vertical, 24)
+            .frame(maxWidth: 820)
+        }
+        .task(id: removable.map(\.root)) {
+            // Walk unused engines one at a time, away from the main thread.
+            sizes = [:]
+            for unused in removable {
+                let root = unused.root
+                let bytes = await Task.detached(priority: .utility) { EngineStore.diskBytes(of: root) }.value
+                guard !Task.isCancelled else { return }
+                if bytes > 0 {
+                    sizes[unused.id] = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
                 }
             }
-            .confirmationDialog(String(format: L("Remove %@?"), removing?.manifest.settingsTitle ?? ""),
-                                isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-                                titleVisibility: .visible, presenting: removing) { target in
-                Button(L("Remove"), role: .destructive) { state.removeEngine(target.id) }.disabled(state.busy)
-                Button(L("Cancel"), role: .cancel) {}
-            } message: { target in
-                if !AppState.bundledManifests.contains(where: { $0.id == target.id }) {
-                    Text(L("Keep the original manifest and archives if you want to install this custom engine again."))
-                } else {
-                    Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.id))
-                }
+        }
+        .confirmationDialog(String(format: L("Remove %@?"), removing?.manifest.settingsTitle ?? ""),
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible, presenting: removing) { target in
+            Button(L("Remove"), role: .destructive) { state.removeEngine(target.id) }.disabled(state.busy)
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { target in
+            if !AppState.bundledManifests.contains(where: { $0.id == target.id }) {
+                Text(L("Keep the original manifest and archives if you want to install this custom engine again."))
+            } else {
+                Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.id))
             }
-        } else {
-            ContentUnavailableView(L("No engine installed"), systemImage: "gearshape.2",
-                                   description: Text(L("Finish setup in the main Peat window to run Windows games.")))
         }
     }
 }

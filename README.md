@@ -29,7 +29,7 @@ To switch engines, choose **Change…** in the environment’s settings or on a 
 
 ## Download Wine and graphics
 
-**Settings → Downloads** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
+**Settings → Engine** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
 
 | Engine | Graphics |
 | --- | --- |
@@ -47,11 +47,11 @@ The optional **Age of Empires IV** fix names the tested r36 profile. New environ
 
 Custom imports are off by default. In **Settings → Engine → Custom engines**, turn on **Allow custom engine imports** and read the trust warning. Only continue if you trust the developer. A custom engine runs native code with access to your files. Peat does not authenticate the publisher or provide Gatekeeper’s usual downloaded-app check.
 
-Choose **Install from file…** for a local [manifest](docs/engine-manifest.md) or **Install from URL…** for a direct JSON link. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Environment settings → Advanced → Engine**. Turning imports off blocks new imports and leaves installed engines available.
+Choose **File → Import Engine Manifest…** for a local [manifest](docs/engine-manifest.md). Peat asks for permission first if imports are off. For a direct JSON link, use **Settings → Engine → Install from URL…**. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Environment settings → Advanced → Engine**. Turning imports off blocks new imports and leaves installed engines available.
 
 ## Try a recipe
 
-Open **Settings → Recipes** to export a built-in recipe or choose **Import Recipe…** to review a JSON file. Saving a local override keeps the original available. Use **Review…** on the local copy to apply it to one environment. You can restore the built-in version from its own row.
+Choose **File → Import Recipe…** to review a JSON file. In **Settings → Recipes** you can also export built-in recipes. Saving a local override keeps the original available. Use **Review…** on the local copy to apply it to one environment. You can restore the built-in version from its own row.
 
 See the [recipe guide](docs/recipe.md) for a [sample file](docs/examples/local-note.json), the [v1 schema](schemas/recipe-v1.schema.json), and CLI commands to validate and export recipes.
 

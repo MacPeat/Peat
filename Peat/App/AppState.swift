@@ -5,7 +5,19 @@ import Observation
 import os
 
 /// The Settings tabs, so a deep link can select one.
-enum SettingsTab: Hashable { case general, environments, engine, recipes, downloads, troubleshooting }
+enum SettingsTab: Hashable { case general, environments, engine, recipes, troubleshooting }
+
+/// File commands can arrive before the Settings window has been created.
+enum SettingsImport {
+    case recipe, engineManifest
+
+    var tab: SettingsTab {
+        switch self {
+        case .recipe: .recipes
+        case .engineManifest: .engine
+        }
+    }
+}
 
 /// A cloud-save conflict: this Mac's saves and the cloud's both changed since the last sync, so
 /// nothing moved and the player picks which copy wins (GOGSaves, EpicSaves).
@@ -36,6 +48,7 @@ final class AppState {
     /// Which Settings tab to show. A deep link (the library's "Open Troubleshooting") sets it
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
+    var pendingImport: SettingsImport?
     let customEngineImport = CustomEngineImport()
     private var installingCustomEngine = false
     var gamesByBottle: [String: [SteamGame]] = [:]
@@ -251,7 +264,7 @@ final class AppState {
         #endif
         guard !busy, !needsOnboarding, runningSessions.isEmpty else { return }
         // Each shared release installs side by side. A cancelled download can
-        // be retried from Downloads without the next refresh restarting it.
+        // be retried in Engine settings without the next refresh restarting it.
         for bottle in bottles {
             guard let engine = engines.first(where: { $0.id == bottle.settings.engineID }),
                   let package = engine.selecting(bottle.settings.rendererPackages)

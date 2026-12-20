@@ -28,6 +28,11 @@ struct RecipesPane: View {
         }
         .padding(20)
         .task { await reload() }
+        .onChange(of: state.pendingImport, initial: true) {
+            guard state.pendingImport == .recipe else { return }
+            state.pendingImport = nil
+            choosing = true
+        }
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             Task {
                 do {

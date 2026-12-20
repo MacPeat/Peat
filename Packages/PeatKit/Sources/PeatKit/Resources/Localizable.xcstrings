@@ -157,6 +157,24 @@
         }
       }
     },
+    "Available Wine engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs Wine disponibles"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用的 Wine 引擎"
+          }
+        }
+      }
+    },
     "Built-in JSON" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -387,6 +405,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我已检查此配方并信任其来源。"
+          }
+        }
+      }
+    },
+    "Import Engine Manifest…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer un manifeste de moteur…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入引擎清单…"
           }
         }
       }
@@ -5827,24 +5863,6 @@
         }
       }
     },
-    "Downloads" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléchargements"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载"
-          }
-        }
-      }
-    },
     "Downloads before setup" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6897,24 +6915,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche de vos jeux…"
-          }
-        }
-      }
-    },
-    "Finish setup in the main Peat window to run Windows games." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Terminez la configuration dans la fenêtre principale de Peat pour lancer des jeux Windows."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 Peat 主窗口中完成设置，以运行 Windows 游戏。"
           }
         }
       }
@@ -10779,24 +10779,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚无容器。容器是专为你的游戏准备的独立 Windows 环境。"
-          }
-        }
-      }
-    },
-    "No engine installed" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun moteur installé"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "尚未安装引擎"
           }
         }
       }
@@ -17851,20 +17833,20 @@
         }
       }
     },
-    "To switch engines, open an environment’s settings and choose Advanced." : {
+    "To switch engines, select an environment and choose Change… next to Engine." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour changer de moteur, ouvrez les réglages de l’environnement et choisissez Avancé."
+            "value" : "Pour changer de moteur, sélectionnez un environnement puis cliquez sur « Changer… » à côté de « Moteur »."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "如需切换引擎，请打开环境设置并选择“高级”。"
+            "value" : "如需切换引擎，请选择一个环境，然后点按“引擎”旁的“更改…”。"
           }
         }
       }
@@ -19359,24 +19341,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wine 构建版本"
-          }
-        }
-      }
-    },
-    "Wine engines" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moteurs Wine"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wine 引擎"
           }
         }
       }
