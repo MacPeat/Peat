@@ -433,6 +433,24 @@
         }
       }
     },
+    "%@ is available" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est disponible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 可供更新"
+          }
+        }
+      }
+    },
     "%@ is not installed in %@." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1501,6 +1519,24 @@
         }
       }
     },
+    "Accept Apple’s license to enable D3DMetal for games that need it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Acceptez la licence d’Apple pour activer D3DMetal pour les jeux qui en ont besoin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受 Apple 的许可协议，即可为需要 D3DMetal 的游戏启用该功能。"
+          }
+        }
+      }
+    },
     "Account" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2155,6 +2191,24 @@
         }
       }
     },
+    "Available" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disponible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用"
+          }
+        }
+      }
+    },
     "Available once “%@” has finished." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2289,6 +2343,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "测试版"
+          }
+        }
+      }
+    },
+    "Beta versions arrive early and may be less stable. If you opt out, you’ll keep your build until a newer stable release." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bêtas arrivent plus tôt et peuvent être moins stables. Si vous les désactivez, vous gardez votre version jusqu’à la prochaine version stable plus récente."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试版发布较早，稳定性可能较低。关闭后，你将继续使用当前版本，直到有更新的稳定版发布。"
           }
         }
       }
@@ -2901,6 +2973,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "云存档"
+          }
+        }
+      }
+    },
+    "Collapsed" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Replié"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已折叠"
           }
         }
       }
@@ -3655,6 +3745,24 @@
         }
       }
     },
+    "Default engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur par défaut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认引擎"
+          }
+        }
+      }
+    },
     "Delete" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3925,6 +4033,24 @@
         }
       }
     },
+    "Details for %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Détails de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的详细信息"
+          }
+        }
+      }
+    },
     "Details…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3957,6 +4083,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开发商"
+          }
+        }
+      }
+    },
+    "DirectX 12 support" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prise en charge de DirectX 12"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DirectX 12 支持"
           }
         }
       }
@@ -4597,6 +4741,24 @@
         }
       }
     },
+    "Engine ID" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Identifiant du moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎 ID"
+          }
+        }
+      }
+    },
     "Engine installed again" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5155,6 +5317,24 @@
         }
       }
     },
+    "Expanded" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplié"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已展开"
+          }
+        }
+      }
+    },
     "Extra Wine DLL overrides for this bottle, semicolon separated. Mods like Cyber Engine Tweaks need version=n,b." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5277,6 +5457,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche de vos jeux…"
+          }
+        }
+      }
+    },
+    "Finish setup in the main Peat window to run Windows games." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terminez la configuration dans la fenêtre principale de Peat pour lancer des jeux Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Peat 主窗口中完成设置，以运行 Windows 游戏。"
           }
         }
       }
@@ -5563,6 +5761,24 @@
         }
       }
     },
+    "Full name" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom complet"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全名"
+          }
+        }
+      }
+    },
     "Full page…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5577,6 +5793,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完整页面…"
+          }
+        }
+      }
+    },
+    "Game activity" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activité de jeu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏动态"
           }
         }
       }
@@ -5671,6 +5905,24 @@
         }
       }
     },
+    "Games can use Apple’s D3DMetal graphics layer." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les jeux peuvent utiliser la couche graphique D3DMetal d’Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏可以使用 Apple 的 D3DMetal 图形层。"
+          }
+        }
+      }
+    },
     "Games run with the bottle’s sync (msync is fastest). Opening the Steam window restarts Windows processes with sync off — its interface needs it." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5739,6 +5991,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "拥有原生 Mac 版本的游戏，无需 Wine 即可运行。"
+          }
+        }
+      }
+    },
+    "General" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Général"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通用"
           }
         }
       }
@@ -6061,6 +6331,24 @@
         }
       }
     },
+    "Graphics layers" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couches graphiques"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图形层"
+          }
+        }
+      }
+    },
     "Graphics layers: %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6345,6 +6633,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此游戏如何同步存档"
+          }
+        }
+      }
+    },
+    "If both versions are installed, Play opens the Mac version." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si les deux versions sont installées, Jouer lance la version Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果两个版本均已安装，点按“开始游戏”将启动 Mac 版。"
           }
         }
       }
@@ -7951,6 +8257,24 @@
         }
       }
     },
+    "Mac games" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeux Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 游戏"
+          }
+        }
+      }
+    },
     "Mac version installed" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8785,6 +9109,24 @@
         }
       }
     },
+    "No engine installed" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun moteur installé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未安装引擎"
+          }
+        }
+      }
+    },
     "No engine is installed yet. Reinstall Peat, or restart it to finish setup." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8829,6 +9171,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用未包含引擎清单。请重新安装 Peat。"
+          }
+        }
+      }
+    },
+    "No environment uses %@. Peat can download it again if a game needs it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun environnement n’utilise %@. Peat pourra le télécharger à nouveau si un jeu en a besoin."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有环境使用 %@。如果游戏需要此引擎，Peat 可以重新下载。"
+          }
+        }
+      }
+    },
+    "No environments use this engine yet." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun environnement n’utilise encore ce moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚无环境使用此引擎。"
           }
         }
       }
@@ -9463,6 +9841,24 @@
         }
       }
     },
+    "Open Environments" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Environnements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开“环境”"
+          }
+        }
+      }
+    },
     "Open Epic sign-in page" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -9639,6 +10035,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "或在此粘贴链接"
+          }
+        }
+      }
+    },
+    "Other installed engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres moteurs installés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他已安装的引擎"
           }
         }
       }
@@ -10267,6 +10681,60 @@
         }
       }
     },
+    "Peat restarts games opened elsewhere for GOG achievements, cloud saves or Epic sign-in. This only happens while Peat is open and idle." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand Peat est ouvert et disponible, il relance les jeux ouverts ailleurs pour activer les succès et les sauvegardes en ligne de GOG ou la connexion à Epic."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当 Peat 已打开且空闲时，它会重新启动从其他位置打开的游戏，以启用 GOG 成就和云存档或 Epic 登录。"
+          }
+        }
+      }
+    },
+    "Peat updates" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mises à jour de Peat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 更新"
+          }
+        }
+      }
+    },
+    "Peat uses Wine to run Windows games on your Mac. New environments start with this version." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat utilise Wine pour exécuter les jeux Windows sur votre Mac. Les nouveaux environnements utilisent cette version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 使用 Wine 在 Mac 上运行 Windows 游戏。新环境默认使用此版本。"
+          }
+        }
+      }
+    },
     "Peat will add ~/.local/bin to ~/.zprofile for new zsh login shells." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -10425,6 +10893,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开始玩 %@"
+          }
+        }
+      }
+    },
+    "Play a sound and briefly show a badge when you unlock an achievement." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un son et un badge temporaire signalent chaque succès débloqué."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁成就时播放提示音并短暂显示徽章。"
           }
         }
       }
@@ -11011,6 +11497,42 @@
         }
       }
     },
+    "Reinstall engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinstaller le moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安装引擎"
+          }
+        }
+      }
+    },
+    "Reinstall the engine to restore its files." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinstallez le moteur pour restaurer ses fichiers."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重新安装引擎以恢复缺失的文件。"
+          }
+        }
+      }
+    },
     "Relaunch" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -11115,6 +11637,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要移除 %@ 吗？"
+          }
+        }
+      }
+    },
+    "Remove %@…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除 %@…"
           }
         }
       }
@@ -12523,6 +13063,24 @@
         }
       }
     },
+    "Show GOG achievement pop-ups" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les notifications de succès GOG"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示 GOG 成就弹窗"
+          }
+        }
+      }
+    },
     "Show in Finder" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -12775,6 +13333,24 @@
         }
       }
     },
+    "Show what you’re playing while both apps are open." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le jeu en cours quand les deux apps sont ouvertes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在两个应用均打开时显示你正在玩的游戏。"
+          }
+        }
+      }
+    },
     "Shows the games you hid. Show in library on a game's menu brings it back." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -12891,6 +13467,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "占用磁盘空间"
+          }
+        }
+      }
+    },
+    "Some engine files are missing" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des fichiers du moteur sont manquants"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分引擎文件缺失"
           }
         }
       }
@@ -15259,6 +15853,24 @@
         }
       }
     },
+    "To switch engines, open an environment’s settings and choose Advanced." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour changer de moteur, ouvrez les réglages de l’environnement et choisissez Avancé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需切换引擎，请打开环境设置并选择“高级”。"
+          }
+        }
+      }
+    },
     "To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Peat never sees your password." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -15531,6 +16143,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在同意协议之前，此步骤所需的开发者工具会拒绝运行，导致中途停止并报出无关错误。请打开“终端”，运行 sudo xcodebuild -license，阅读并同意协议，然后在此处重试。"
+          }
+        }
+      }
+    },
+    "Unused" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inutilisé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用"
+          }
+        }
+      }
+    },
+    "Unused · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inutilisé · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未使用 · %@"
+          }
+        }
+      }
+    },
+    "Up to date" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À jour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已是最新版本"
           }
         }
       }
@@ -15963,6 +16629,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用此文件夹"
+          }
+        }
+      }
+    },
+    "Used by %d environments" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé par %d environnements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 个环境正在使用"
+          }
+        }
+      }
+    },
+    "Used by the “%@” environment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé par l’environnement « %@ »"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "环境“%@”正在使用"
           }
         }
       }
@@ -16537,6 +17239,24 @@
         }
       }
     },
+    "Wine build" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wine 构建版本"
+          }
+        }
+      }
+    },
     "Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -16737,6 +17457,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在 Epic 购买的游戏包含 Mac 版本"
+          }
+        }
+      }
+    },
+    "Your existing environments keep their version of Wine." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les environnements existants gardent leur version de Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "现有环境会保留当前的 Wine 构建版本。"
           }
         }
       }
