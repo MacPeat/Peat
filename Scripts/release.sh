@@ -1,0 +1,134 @@
+#!/bin/bash
+# Called in two separate steps so the signing identity and notary key never coexist.
+set -euo pipefail
+
+fail() { echo "::error::$*" >&2; exit 1; }
+[[ "$GITHUB_REF" == refs/heads/main && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] ||
+  fail "Release the checked-out main commit only."
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Enter a version such as 0.1.0, without a v prefix."
+
+work="$RUNNER_TEMP/PeatRelease"
+app="$work/export/Peat.app"
+private=$(mktemp -d "$RUNNER_TEMP/peat-signing.XXXXXXXX")
+keychain="$private/release.keychain-db"
+installed_profile=""
+search_list=()
+cleanup() {
+  if [[ -f "$keychain" ]]; then
+    security delete-keychain "$keychain" || true
+    if [[ -n "${search_list[*]:-}" ]]; then security list-keychains -d user -s "${search_list[@]}" || true; fi
+  fi
+  if [[ -n "$installed_profile" ]]; then rm -f "$installed_profile"; fi
+  rm -rf "$private"
+}
+trap cleanup EXIT
+
+archive() {
+  : "${DEVELOPER_ID_P12:?Missing release certificate}" "${P12_PASSWORD:?Missing certificate password}"
+  : "${WINELOADER_PROFILE:?Missing WineLoader provisioning profile}"
+  local tag team uuid profile profiles profile_id password
+  tag=$(git ls-remote --refs --tags origin "refs/tags/v$VERSION")
+  [[ -z "$tag" ]] || fail "Tag v$VERSION already exists. Choose a new version."
+  mkdir "$work"
+
+  # Read the team and profile UUID from the Developer ID provisioning profile.
+  profile="$private/loader.provisionprofile"
+  printf '%s' "$WINELOADER_PROFILE" | base64 --decode > "$profile"
+  security cms -D -i "$profile" -o "$private/profile.plist"
+  team=$(plutil -extract TeamIdentifier.0 raw -o - "$private/profile.plist")
+  uuid=$(plutil -extract UUID raw -o - "$private/profile.plist")
+  [[ "$team" =~ ^[A-Z0-9]{10}$ && "$uuid" =~ ^[a-fA-F0-9-]{36}$ ]] || fail "Invalid provisioning profile."
+  profile_id=$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.application-identifier' "$private/profile.plist")
+  [[ "${profile_id#*.}" == de.himbeles.Peat.WineLoader ]] || fail "Expected a profile for de.himbeles.Peat.WineLoader."
+  [[ "$(/usr/libexec/PlistBuddy -c 'Print :Entitlements:com.apple.developer.cross-architecture-support' "$private/profile.plist")" == true ]] ||
+    fail "WineLoader needs Apple's cross-architecture entitlement."
+  profiles="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
+  mkdir -p "$profiles"
+  [[ ! -e "$profiles/$uuid.provisionprofile" ]] || fail "Profile already exists on the runner."
+  installed_profile="$profiles/$uuid.provisionprofile"
+  cp "$profile" "$installed_profile"
+
+  password=$(openssl rand -hex 32)
+  local entry
+  while read -r entry; do search_list+=("${entry//\"/}"); done < <(security list-keychains -d user)
+  security create-keychain -p "$password" "$keychain"
+  security set-keychain-settings -lut 3600 "$keychain"
+  security unlock-keychain -p "$password" "$keychain"
+  printf '%s' "$DEVELOPER_ID_P12" | base64 --decode > "$private/developer-id.p12"
+  security import "$private/developer-id.p12" -k "$keychain" -P "$P12_PASSWORD" -f pkcs12 -x -T /usr/bin/codesign
+  rm -f "$private/developer-id.p12"
+  unset DEVELOPER_ID_P12 P12_PASSWORD WINELOADER_PROFILE
+  security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
+  security list-keychains -d user -s "$keychain"
+  security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application: .*($team)" ||
+    fail "No valid Developer ID Application identity for the profile's team."
+
+  sed -e "s/YOUR_TEAM_ID/$team/g" -e "s/YOUR_WINELOADER_PROFILE_NAME/$uuid/g" \
+    Config/Signing.xcconfig.example > "$private/signing.xcconfig"
+  xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Release \
+    -destination 'platform=macOS,arch=arm64' -disableAutomaticPackageResolution \
+    -derivedDataPath "$RUNNER_TEMP/DerivedData" -archivePath "$work/Peat.xcarchive" \
+    -xcconfig "$private/signing.xcconfig" MARKETING_VERSION="$VERSION" \
+    CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
+
+  local options="$private/export.plist"
+  /usr/libexec/PlistBuddy -c 'Add :method string developer-id' \
+    -c 'Add :signingStyle string manual' -c "Add :teamID string $team" \
+    -c 'Add :signingCertificate string Developer ID Application' \
+    -c 'Add :provisioningProfiles dict' \
+    -c "Add :provisioningProfiles:de.himbeles.Peat.WineLoader string $uuid" "$options"
+  xcodebuild -exportArchive -archivePath "$work/Peat.xcarchive" \
+    -exportPath "$work/export" -exportOptionsPlist "$options"
+
+  local loader="$app/Contents/Helpers/WineLoader.app" target
+  [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" ]] ||
+    fail "Exported version differs from the requested release."
+  for target in "$app" "$loader" "$app/Contents/Helpers/cabextract"; do
+    codesign -dv --verbose=4 "$target" 2> "$private/signature"
+    grep -Fqx "TeamIdentifier=$team" "$private/signature" &&
+      grep -q '^Authority=Developer ID Application:' "$private/signature" &&
+      grep -q '^Timestamp=' "$private/signature" &&
+      grep -q '^CodeDirectory .*runtime' "$private/signature" || fail "Invalid Developer ID signature on $target"
+  done
+  codesign -d --xml --entitlements - "$loader" > "$private/entitlements.plist"
+  [[ -s "$loader/Contents/embedded.provisionprofile" &&
+     "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.developer.cross-architecture-support' "$private/entitlements.plist")" == true ]] ||
+    fail "WineLoader lost its provisioning profile or entitlement during export."
+}
+
+notarize() {
+  : "${NOTARY_KEY:?Missing App Store Connect key}" "${NOTARY_KEY_ID:?Missing API key ID}"
+  local key="$private/AuthKey.p8" report="$private/report.json" id status
+  printf '%s\n' "$NOTARY_KEY" > "$key"
+  unset NOTARY_KEY
+  local auth=(--key "$key" --key-id "$NOTARY_KEY_ID")
+  if [[ -n "${NOTARY_ISSUER_ID:-}" ]]; then auth+=(--issuer "$NOTARY_ISSUER_ID"); fi
+
+  ditto -c -k --keepParent "$app" "$private/submit.zip"
+  local result=0
+  xcrun notarytool submit "$private/submit.zip" "${auth[@]}" \
+    --wait --timeout 45m --output-format json > "$report" || result=$?
+  id=$(plutil -extract id raw -o - "$report" 2>/dev/null || true)
+  status=$(plutil -extract status raw -o - "$report" 2>/dev/null || true)
+  if [[ "$result" != 0 || "$status" != Accepted ]]; then
+    if [[ "$id" =~ ^[a-fA-F0-9-]{36}$ ]]; then xcrun notarytool log "$id" "${auth[@]}" || true; fi
+    fail "Notarization did not succeed. Submission $id, status $status."
+  fi
+
+  xcrun stapler staple "$app"
+  # The ticket belongs to the app. Package it again and verify the bytes users get.
+  cd "$work"
+  local zip="Peat-$VERSION.zip"
+  ditto -c -k --keepParent "$app" "$zip"
+  ditto -x -k "$zip" "$private/unpacked"
+  xcrun stapler validate "$private/unpacked/Peat.app"
+  codesign --verify --deep --strict "$private/unpacked/Peat.app"
+  spctl --assess --type execute --verbose=2 "$private/unpacked/Peat.app"
+  shasum -a 256 "$zip" > "$zip.sha256"
+}
+
+case "$1" in
+  archive) archive ;;
+  notarize) notarize ;;
+  *) fail "Expected archive or notarize." ;;
+esac

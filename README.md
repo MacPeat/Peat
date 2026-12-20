@@ -97,6 +97,6 @@ The shared [package](Packages/PeatKit/Package.swift) resolves recipes and profil
 
 ## Distribution and credits
 
-The default archive uses local signing. Peat has no published release or active update feed. A distribution build requires a Developer ID, a provisioning profile for the native Wine loader and notarization.
+Local archives use **Sign to Run Locally**. Maintainers can [publish a notarized build](CONTRIBUTING.md#publish-a-notarized-release) from GitHub Actions. Each release includes a ZIP of `Peat.app` and its SHA-256 checksum. Automatic updates remain disabled.
 
 Peat is based on Highball by Gauthier Piarrette and its contributors. The app and CLI are [GPL-3.0](LICENSE). See [third-party components](Vendor/README.md) and [compatibility data licenses](https://github.com/MacPeat/peat-compatibility#data-licenses). Wine, DXMT, DXVK, Gcenx, Sikarugir, CodeWeavers and the wider Wine community make this work possible. Apple's Game Porting Toolkit components are downloaded separately after license acceptance.

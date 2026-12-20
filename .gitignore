@@ -2,6 +2,10 @@
 .swiftpm/
 xcuserdata/
 Config/Signing.xcconfig
+*.p12
+*.p8
+*.provisionprofile
+*.mobileprovision
 Packages/*/Package.resolved
 *.xcarchive/
 Vendor/Windows/probe.exe

@@ -52,8 +52,39 @@ PEAT_APP="$PWD/DerivedData/Peat.xcarchive/Products/Applications/Peat.app" Script
 
 The archive contains one application. Local builds use **Sign to Run Locally**. They have no team ID, so hardened library validation would prevent loading Sparkle. These archives are for development only.
 
-For a Developer ID archive, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. Local builds omit the restricted entitlement. Check the actual signatures and entitlements in the archive and use Xcode Organizer for Developer ID distribution and notarization. The build never submits or publishes anything.
+For a local Developer ID archive, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. Local builds omit the restricted entitlement. Check the actual signatures and entitlements in the archive and use Xcode Organizer for Developer ID distribution and notarization. Local builds never submit or publish anything.
 
 Sparkle stays inactive until a Release build supplies Peat's own HTTPS `SUFeedURL` and `SUPublicEDKey`. Keep private keys and provisioning credentials out of Git.
 
 Xcode uses the [shared package lockfile in CI](https://developer.apple.com/documentation/xcode/building-swift-packages-or-apps-that-use-them-in-continuous-integration-workflows). See Apple's [build configuration files](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) and [distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases).
+
+## Publish a notarized release
+
+Once [the workflow](.github/workflows/release.yml) is on `main`, open **Actions → Publish notarized release → Run workflow**. Select `main` and enter a new version such as `0.1.0`. The [manual run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) creates the tag `v0.1.0` on the selected commit. Leave that tag free.
+
+### One-time setup
+
+In [Settings → Environments → release](https://github.com/MacPeat/Peat/settings/environments), allow deployments only from the `main` branch. Add these **environment secrets**. Use the same Apple Developer team throughout.
+
+| Secret | Value |
+| --- | --- |
+| `DEVELOPER_ID_P12` | Base64 of the Developer ID Application certificate and private key exported together from Keychain Access as a password-protected `.p12` |
+| `P12_PASSWORD` | Password used for that export |
+| `WINELOADER_PROFILE` | Base64 of a Developer ID provisioning profile for `de.himbeles.Peat.WineLoader` with Apple's `com.apple.developer.cross-architecture-support` entitlement |
+| `NOTARY_KEY` | Complete text of the App Store Connect API key (`.p8`), including both header and footer |
+| `NOTARY_KEY_ID` | API key ID |
+| `NOTARY_ISSUER_ID` | Issuer ID for a team API key. Omit for an individual key. |
+
+These macOS commands upload the three files directly to GitHub. Replace the filenames with your own paths. Enter the password and IDs in the environment settings.
+
+```sh
+base64 -i DeveloperID.p12 | gh secret set DEVELOPER_ID_P12 --repo MacPeat/Peat --env release
+base64 -i WineLoader.provisionprofile | gh secret set WINELOADER_PROFILE --repo MacPeat/Peat --env release
+gh secret set NOTARY_KEY --repo MacPeat/Peat --env release < AuthKey.p8
+```
+
+### What gets published
+
+Xcode archives and exports the signed app. The workflow verifies the helper signatures and WineLoader entitlement, then [submits the app to Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). After acceptance it staples the ticket to `Peat.app`, rebuilds the ZIP and checks the extracted app with Gatekeeper. Only then does it publish `Peat-0.1.0.zip` and `Peat-0.1.0.zip.sha256` with generated notes on [GitHub Releases](https://github.com/MacPeat/Peat/releases).
+
+To start the same workflow from the command line, run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f version=0.1.0`.
