@@ -115,7 +115,7 @@ struct RecipesPane: View {
             VStack(alignment: .leading, spacing: 3) {
                 Text(verbatim: document.recipe.title).font(.body.weight(.medium)).lineLimit(1)
                 Text(verbatim: document.id).foregroundStyle(.secondary).font(.caption.monospaced())
-                if isOverride { Text(L("Local override")).font(.caption).foregroundStyle(.tint) }
+                if isOverride { Text(L("Local override")).font(.caption.weight(.medium)).foregroundStyle(PeatTheme.accent) }
                 if local {
                     ForEach(applied, id: \.name) { bottle in
                         let same = bottle.settings.localRecipeRevisions?[document.id] == document.revision
@@ -138,7 +138,7 @@ struct RecipesPane: View {
                     Button(L("Remove Local Copy…"), role: .destructive) { removing = entry }
                 }
             } label: { Image(systemName: "ellipsis.circle") }
-            .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+            .menuStyle(.borderlessButton).menuIndicator(.hidden).tint(PeatTheme.accent).fixedSize()
             .accessibilityLabel(L("Recipe actions"))
         }
         .padding(.vertical, 5)
@@ -255,13 +255,17 @@ private struct RecipeReviewSheet: View {
 
     private var bottle: Bottle? { state.bottles.first { $0.name == bottleName } }
     private var recipe: Recipe { request.document.recipe.routed(onEngine: bottle?.settings.engineID) }
+    private var engine: InstalledEngine? {
+        guard let bottle else { return nil }
+        return state.engines.first { $0.id == bottle.settings.engineID }?.selecting(bottle.settings.rendererPackages)
+    }
 
     private var unavailable: String? {
         guard !request.saving else { return nil }
         if let blocked = recipe.blocked { return blocked.reason }
         if state.bottles.isEmpty { return L("Create an environment before applying a recipe.") }
         guard let bottle else { return nil }
-        guard let engine = state.engines.first(where: { $0.id == bottle.settings.engineID }) else {
+        guard let engine else {
             return L10n.format("The engine %@ is not installed.", bottle.settings.engineID)
         }
         if let wanted = recipe.engineToOffer(current: engine.manifest, known: AppState.bundledManifests) {
@@ -273,7 +277,7 @@ private struct RecipeReviewSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 12) {
-                Image(systemName: recipe.kind.icon).font(.title).foregroundStyle(.tint)
+                Image(systemName: recipe.kind.icon).font(.title).foregroundStyle(PeatTheme.accent)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(verbatim: recipe.title).font(.title2.bold()).lineLimit(2)
                     Text(verbatim: "\(recipe.kind.displayName) · \(recipe.id)").foregroundStyle(.secondary).textSelection(.enabled)
@@ -314,15 +318,18 @@ private struct RecipeReviewSheet: View {
                               systemImage: "exclamationmark.triangle")
                     }
                     if let requires = recipe.requires, !requires.isEmpty {
-                        Text(L10n.format("Requires %@", requires.joined(separator: ", ")))
-                        Text(L("Missing built-in tweaks run first. Launchers are listed for reference."))
-                            .font(.callout).foregroundStyle(.secondary)
+                        let names = requires.map { AppState.recipe($0)?.title ?? $0 }
+                        Text(L10n.format("Requires %@", names.joined(separator: ", ")))
+                        if requires.contains(where: { AppState.recipe($0)?.kind == .tweak }) {
+                            Text(L("Missing built-in tweaks run first. Launchers are listed for reference."))
+                                .font(.callout).foregroundStyle(.secondary)
+                        }
                     }
-                    RecipeSteps(recipe: recipe)
+                    RecipeSteps(recipe: recipe, engine: engine)
                     if request.saving, let preview = recipe.route {
                         Divider()
                         Text(L("Preview route")).font(.headline)
-                        RecipeSteps(recipe: preview)
+                        RecipeSteps(recipe: preview, engine: nil)
                     }
                     Divider()
                     source(request.document, label: L("Recipe JSON"))
@@ -363,12 +370,17 @@ private struct RecipeReviewSheet: View {
 /// Raw v1 JSON remains available below.
 private struct RecipeSteps: View {
     let recipe: Recipe
+    let engine: InstalledEngine?
+
+    private func graphics(_ mode: Renderer) -> String {
+        engine?.graphicsName(mode) ?? Renderer.displayName(mode)
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if let engine = recipe.engine { LabeledContent(L("Engine"), value: engine) }
-            if let mode = recipe.renderer { LabeledContent(L("Environment renderer"), value: mode.rawValue) }
-            if let mode = recipe.gameRenderer { LabeledContent(L("Game renderer"), value: mode.rawValue) }
+            if let mode = recipe.renderer { LabeledContent(L("Environment renderer"), value: graphics(mode)) }
+            if let mode = recipe.gameRenderer { LabeledContent(L("Game renderer"), value: graphics(mode)) }
             Text(L("Steps")).font(.headline)
             ForEach(recipe.steps.enumerated(), id: \.offset) { index, step in
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
@@ -387,7 +399,7 @@ private struct RecipeSteps: View {
         case let .registry(key, name, type, data): "\(type) · \(key)\\\(name) = \(data)"
         case let .winetricks(verbs, _): "Winetricks · " + verbs.joined(separator: ", ")
         case let .environment(name, value): "\(name)=\(value)"
-        case let .renderer(mode): L("Environment renderer") + " · " + mode.rawValue
+        case let .renderer(mode): L("Environment renderer") + " · " + graphics(mode)
         case let .sync(mode): L("Synchronization") + " · " + mode.rawValue
         case let .winver(version): L("Windows version") + " · " + version.rawValue
         case let .file(path, _): L10n.format("Write %@", path)

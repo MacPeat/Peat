@@ -268,6 +268,7 @@ private enum EnvironmentSettingsSection: CaseIterable {
 
 struct EnvironmentSettingsPage: View {
     @Environment(AppState.self) private var state
+    @Environment(\.openSettings) private var openSettings
     @Environment(\.dismiss) private var dismiss
     let bottle: Bottle
     // Settings' TabView owns the window toolbar; its generated navigation arrow does not pop.
@@ -532,6 +533,9 @@ struct EnvironmentSettingsPage: View {
                                             ProgressView().controlSize(.small)
                                             Text(L("Installing…")).foregroundStyle(.secondary)
                                         }
+                                    } else if live.settings.usesLocalRecipe(r.id) {
+                                        Text(L("Local recipe")).foregroundStyle(PeatTheme.accent)
+                                        Button(L("Manage recipes…")) { state.settingsTab = .recipes; openSettings() }.controlSize(.small)
                                     } else if live.settings.recipes.contains(r.id) || state.tweakIsInstalled(r, in: live) {
                                         Label(L("Installed"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).labelStyle(.titleAndIcon)
                                         if r.isRemovable {

@@ -6134,7 +6134,8 @@ final class AppState {
     /// such as the controller bus read their options when the environment starts. A DualSense player
     /// with "Controllers through SDL" installed had no way back short of regedit (Discord, 2026-10-19).
     func removeTweak(_ recipe: PeatKit.Recipe, from bottle: Bottle) {
-        guard recipe.isRemovable, let engine = engine(for: bottle) else { return }
+        // A local version can write different registry values than its built-in namesake.
+        guard !bottle.settings.usesLocalRecipe(recipe.id), recipe.isRemovable, let engine = engine(for: bottle) else { return }
         runBusy(String(format: L("Removing %@"), recipe.title)) { [self] in
             let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
             for value in recipe.registryValues { try await runner.regDelete(key: value.key, name: value.name) }
@@ -6143,7 +6144,6 @@ final class AppState {
             await MainActor.run {
                 var copy = self.bottles.first { $0.name == bottle.name } ?? bottle
                 copy.settings.recipes.removeAll { $0 == recipe.id }
-                copy.settings.setLocalRevision(nil, for: recipe.id)
                 self.update(copy)
                 self.appendLog("\(recipe.title) removed from \(bottle.name): its registry values are gone, so Wine uses its defaults again"
                                + (stopped ? "; the idle environment stopped so its next start reads them." : ". Stop the environment once so programs see it."))
