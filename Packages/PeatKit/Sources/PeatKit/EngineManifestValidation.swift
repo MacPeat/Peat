@@ -24,6 +24,18 @@ extension EngineManifest {
         guard wine.kind == "engine", !wine.isOptional, wine.extract?.into == "engine" else {
             throw PeatError.failed("The Wine component must have kind 'engine', be required, and extract into 'engine'.")
         }
+        if family != .highball, components.values.contains(where: {
+            $0.kind == "renderer" || $0.extract?.into.split(separator: "/").first == "renderers"
+        }) {
+            throw PeatError.invalid("Only legacy Highball manifests can install renderer overlays inside an engine.")
+        }
+        if family == .metalSharp {
+            guard wine.url.pathExtension == "zip", wine.extract?.subpath == nil, wine.extract?.strip == nil,
+                  requiresRosetta == (arch == "x86_64"),
+                  components.allSatisfy({ $0.key == "wine" || ($0.value.kind == "tool" && $0.value.extract == nil) }) else {
+                throw PeatError.invalid("MetalSharp requires the original Wine app archive and matching CPU architecture.")
+            }
+        }
         let kinds: Set<String> = ["engine", "frameworks", "runtime", "renderer", "patch", "tool"]
         for name in components.keys.sorted() {
             let component = components[name]!
@@ -51,16 +63,16 @@ extension EngineManifest {
         }
     }
 
-    private static func isManifestName(_ name: String) -> Bool {
+    static func isManifestName(_ name: String) -> Bool {
         name.range(of: #"\A[A-Za-z0-9][A-Za-z0-9._-]*\z"#, options: .regularExpression) != nil
     }
 
-    private static func isManifestPath(_ path: String) -> Bool {
+    static func isManifestPath(_ path: String) -> Bool {
         !path.isEmpty && !path.hasPrefix("/") && !path.contains("\\")
             && !path.utf8.contains(0) && !path.split(separator: "/").contains("..")
     }
 
-    private static func isComponentURL(_ url: URL) -> Bool {
+    static func isComponentURL(_ url: URL) -> Bool {
         if url.isFileURL {
             return url.path.hasPrefix("/") && [nil, "", "localhost"].contains(url.host?.lowercased())
         }

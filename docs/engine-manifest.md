@@ -1,17 +1,14 @@
 # Engine manifest v0
 
-An **engine** is an identified, architecture-specific Wine runtime assembled from a
-manifest's checksum-pinned components into Peat's expected directory layout.
-It includes a required Wine core and may include supporting libraries, renderer
-overlays, patches and tools. An installed engine must contain the essential files
-for its architecture. Bottles reference engines; renderer selections and recipes
-configure their use.
+An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
-The engine is the whole assembly, not just the Wine build. Two assemblies using the
-same Wine archive can differ in their renderers, runtime libraries or base settings.
-The component named `wine`, with `kind: "engine"`, supplies the Wine core. Component
-`kind` classifies a component; its name and `extract` instructions determine how it
-is installed.
+The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.1.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
+
+| Family | Layout and selection |
+| --- | --- |
+| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Optional overlays come from Settings → Downloads or `peat renderer install`. |
+| `metalSharp` | Peat extracts the upstream ZIP intact, verifies the app signature and uses `Contents/MacOS/wine` and `wineserver`. The signed launcher owns its loader. `GRAPHICS_BACKEND` selects an included backend. Its `dxmt` value activates Mullion. |
+| `highball` or missing | Legacy manifests may include renderer components. Peat looks under `renderers/<name>` before `frameworks/renderer/<name>` inside that engine. |
 
 ## Contract and identity
 
@@ -33,9 +30,8 @@ Required fields are `id`, `displayName`, `arch`, `minMacOS` and `components`:
 | `components` | A map of safe component names to component definitions, including a required `wine` entry. |
 
 `wine` must have `kind: "engine"`, must not be optional, and must have
-`extract.into: "engine"`. Runtime libraries and renderers need not be separate
-components if they are already bundled in the Wine archive. A renderer-only or
-patch-only manifest is not a complete engine and cannot be installed as one.
+`extract.into: "engine"`. Renderer components are accepted only in the legacy
+layout. A standalone renderer has its own catalog entry and installer.
 
 The app and CLI installer retain replacement behavior for repairs. Authors
 should publish a new ID when changing the assembly; IDs are labels, not content
@@ -75,12 +71,16 @@ manifest.json         Installed manifest and locally recorded license acceptance
 engine/bin/           Wine and wineserver
 engine/lib/wine/      Architecture-specific Unix and PE builtins
 frameworks/           Supporting host libraries and frameworks, when supplied
-renderers/<name>/     Renderer overlays, when supplied
+renderers/<name>/     Legacy Highball overlays only
 tools/                Plain-file tools, when supplied
 ```
 
-Components can add other subdirectories, such as `x87sidecar/`. The runtime's
-renderer lookup and architecture-specific library conventions still apply.
+Components can add other subdirectories, such as `x87sidecar/`. The shared graphics store lives at `renderers/<release-id>/<role>/wine` under the
+Peat home. Wine overlays use `WINEDLLPATH_PREPEND`. A D3DMetal release includes
+its matching timestamp shim. Choosing another version leaves the Wine install,
+other environments and the Windows prefix untouched. Peat keeps the licence
+acceptance in the shared store for new profiles. Existing Highball installations
+retain their local acceptance records.
 
 ## Runtime settings and descriptive metadata
 

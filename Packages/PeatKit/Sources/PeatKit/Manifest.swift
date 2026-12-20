@@ -1,5 +1,8 @@
 import CryptoKit
 import Foundation
+import PeatRuntimes
+
+public typealias RuntimeFamily = PeatRuntimes.RuntimeFamily
 
 /// An identified, architecture-specific Wine runtime assembled from checksum-pinned
 /// components. The required Wine core lives in `engine/`; supporting libraries,
@@ -45,6 +48,9 @@ public struct EngineManifest: Codable, Sendable, Identifiable {
     public var displayName: String
     public var arch: String
     public var minMacOS: String
+    public var runtimeFamily: RuntimeFamily?
+    public var family: RuntimeFamily { runtimeFamily ?? .highball }
+    public var adapter: RuntimeAdapter { RuntimeAdapter(family: family, architecture: arch) }
 
     /// Whether this engine is meant for the given macOS version (numeric compare of `minMacOS`,
     /// "27.0" against "26.6.2" and so on). An engine measured only on a newer macOS says so in
@@ -73,10 +79,7 @@ public struct EngineManifest: Codable, Sendable, Identifiable {
 
     // MARK: Architecture
 
-    /// The Unix side of this engine is native arm64 code: Wine's own builtins are ARM64X images in
-    /// `aarch64-windows`, x86 and x86-64 programs run through FEX inside Wine, and the loader is
-    /// Peat's signed helper (WineLoaderHelper) rather than the engine's own binary. Every other
-    /// engine is Intel code that runs under Rosetta (private/notes/rosetta-transition-plan.md).
+    /// CPU architecture and loader ownership are separate properties.
     public var isNativeARM64: Bool { arch == "arm64" }
     /// Whether the engine needs Rosetta at all. The Intel engines say so in `requires`; an engine
     /// that does not is installed, offered and run without a word about Rosetta.
@@ -217,7 +220,16 @@ public struct EngineManifest: Codable, Sendable, Identifiable {
     /// so the default r13 never passes for the GPTK 4 r6.
     public static func satisfies(current: EngineManifest, wanted: EngineManifest) -> Bool {
         guard isAtOrAfter(current: current.id, wanted: wanted.id) else { return false }
-        return Set(wanted.components.keys).isSubset(of: current.components.keys)
+        var provided = Set(current.components.keys)
+        // Historical recipe pins included renderer slots. A modular successor
+        // satisfies the same requirement through compatible standard packages.
+        if current.family == .wine, wanted.family == .highball,
+           let packages = try? BundledData.shared.rendererPackages {
+            for package in current.compatibleRenderers(in: packages) where package.isStandard {
+                provided.formUnion(package.components.keys)
+            }
+        }
+        return Set(wanted.components.keys).isSubset(of: provided)
     }
 
     /// Same rule when the bottle's current engine cannot be resolved (its directory is gone):

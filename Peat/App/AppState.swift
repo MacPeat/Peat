@@ -5,7 +5,7 @@ import Observation
 import os
 
 /// The Settings tabs, so a deep link can select one.
-enum SettingsTab: Hashable { case general, environments, engine, troubleshooting }
+enum SettingsTab: Hashable { case general, environments, engine, downloads, troubleshooting }
 
 /// A cloud-save conflict: this Mac's saves and the cloud's both changed since the last sync, so
 /// nothing moved and the player picks which copy wins (GOGSaves, EpicSaves).
@@ -228,8 +228,7 @@ final class AppState {
         let current = record.renderer.flatMap(Renderer.init(rawValue:))
             ?? bottle.settings.launchRenderer(for: gameDB.entry(for: item), gameOverride: rendererOverride(for: item))
             ?? bottle.settings.renderer
-        let next = Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil,
-                                       vkd3dAvailable: engine.rendererDir("vkd3d") != nil)
+        let next = engine.suggestedRenderer(after: current)
         rendererTrial = RendererTrial(itemID: item.id, title: item.title, current: current, next: next)
     }
     func acceptRendererTrial() {
@@ -1363,6 +1362,8 @@ final class AppState {
     }
 
     func refresh() {
+        let releases = (try? BundledData.shared.rendererPackages) ?? []
+        installedRendererIDs = Set(releases.filter(rendererStore.installed).map(\.id))
         forgetProgramExecutables()
         if !prunedLogsThisRun {
             prunedLogsThisRun = true
@@ -1414,7 +1415,7 @@ final class AppState {
     }
 
     func engine(for bottle: Bottle) -> InstalledEngine? {
-        (try? engineStore.engine(bottle.settings.engineID)) ?? defaultEngine
+        ((try? engineStore.engine(bottle.settings.engineID)) ?? defaultEngine)?.selecting(bottle.settings.rendererPackages)
     }
 
     /// The engine new bottles get and the sidebar shows: the one the bundled manifest names when
@@ -1439,7 +1440,7 @@ final class AppState {
               !engines.contains(where: { $0.id == m.id && $0.isComplete }),
               // An install set up on the other architecture (the native line, where Rosetta could not
               // be installed: highball#413) has nothing the bundled engine would update.
-              engines.contains(where: { $0.manifest.arch == m.arch }) else { return nil }
+              engines.contains(where: { $0.manifest.arch == m.arch && $0.manifest.family != .metalSharp && $0.manifest.importedFromSettings != true }) else { return nil }
         return m
     }
 
@@ -1454,6 +1455,32 @@ final class AppState {
     func disableCustomEngineImports() {
         customEngineImport.disable()
         if installingCustomEngine { stopBusy() }
+    }
+
+    var rendererStore: RendererStore { RendererStore(paths: paths) }
+    var installedRendererIDs: Set<String> = []
+
+    func downloadEngine(_ manifest: EngineManifest) {
+        guard !busy, manifest.family != .highball, !engines.contains(where: { $0.id == manifest.id }),
+              Self.knownManifests.contains(where: { $0.id == manifest.id }) else { return }
+        runBusy(String(format: L("Downloading %@"), manifest.displayName), expected: L("usually a few minutes"),
+                done: DoneState(title: L("Engine ready"), ctaTitle: nil, cta: nil),
+                stop: .cancelTask(label: L("Stop"))) { [self] in
+            _ = try await engineStore.install(manifest) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+        }
+    }
+
+    func downloadRenderer(_ package: RendererPackage) {
+        guard !busy, !rendererStore.installed(package) else { return }
+        runBusy(String(format: L("Downloading %@"), package.displayName), expected: L("usually a few minutes"),
+                done: DoneState(title: L("Renderer installed"), ctaTitle: nil, cta: nil),
+                stop: .cancelTask(label: L("Stop"))) { [self] in
+            try await rendererStore.install(package) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+        }
     }
 
     func installCustomEngine(_ review: CustomEngineImport.Review) {
@@ -1584,6 +1611,9 @@ final class AppState {
         guard bottle.settings.engineID == stale.settings.engineID else {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
+        try await RendererStore(paths: paths).prepare(for: target.manifest) { name, received, total in
+            Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+        }
         let sourceID = bottle.settings.engineID
         engineSwitchStep = .stopPrograms
         let source = try? engineStore.engine(sourceID)
@@ -1599,6 +1629,7 @@ final class AppState {
             stage = String(format: L("Refreshing bottle '%@'"), bottle.name)
             engineSwitchStep = .windowsSetup
             bottle.settings.engineID = target.id
+            bottle.settings.adaptGraphics(to: target)
             let runner = WineRunner(paths: paths, engine: target, bottle: bottle)
             try await BottleStore.refreshPrefix(runner: runner, bottle: bottle)
         }
@@ -1608,6 +1639,7 @@ final class AppState {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
         latest.settings.engineID = target.id
+        latest.settings.adaptGraphics(to: target)
         if !latest.supportsDLSS(engine: target) { latest.settings.dlssEnabled = false }
         try latest.save()
         appendLog("bottle '\(bottle.name)' moved to \(target.id)")
@@ -1768,7 +1800,7 @@ final class AppState {
                 done: DoneState(title: L("Peat is ready"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
             funnel(.installStarted)
-            var manifest = try BundledData.shared.defaultEngine
+            var manifest = try defaultEngine?.manifest ?? BundledData.shared.defaultEngine
             if manifest.requiresRosetta, !rosettaInstalled {
                 await MainActor.run { self.stage = L("Installing Rosetta, Apple's compatibility layer") }
                 do {
@@ -3271,7 +3303,7 @@ final class AppState {
                 }
                 let current = pin.renderer ?? bottle.settings.renderer
                 self.crashSuggestion = CrashSuggestion(program: pin.name, bottleName: bottle.name,
-                                                       renderer: Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil, vkd3dAvailable: engine.rendererDir("vkd3d") != nil),
+                                                       renderer: engine.suggestedRenderer(after: current),
                                                        logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                        alternateEngine: self.alternateEngine(for: bottle))
             }
@@ -3493,7 +3525,7 @@ final class AppState {
             } crashed: { result in
                 let current = servedRenderer
                 self.crashSuggestion = CrashSuggestion(program: game.name, bottleName: bottle.name,
-                                                       renderer: Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil, vkd3dAvailable: engine.rendererDir("vkd3d") != nil),
+                                                       renderer: engine.suggestedRenderer(after: current),
                                                        logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                        alternateEngine: self.alternateEngine(for: bottle), itemID: "steam:\(game.appid)")
             }
@@ -3548,7 +3580,7 @@ final class AppState {
             } crashed: { result in
                 let current = renderer ?? bottle.settings.renderer
                 self.crashSuggestion = CrashSuggestion(program: game.title, bottleName: bottle.name,
-                                                       renderer: Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil, vkd3dAvailable: engine.rendererDir("vkd3d") != nil),
+                                                       renderer: engine.suggestedRenderer(after: current),
                                                        logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                        alternateEngine: self.alternateEngine(for: bottle), itemID: item.id)
             }
@@ -4620,7 +4652,7 @@ final class AppState {
             } crashed: { result in
                 let current = renderer ?? bottle.settings.renderer
                 self.crashSuggestion = CrashSuggestion(program: game.app_title, bottleName: bottle.name,
-                                                       renderer: Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil, vkd3dAvailable: engine.rendererDir("vkd3d") != nil),
+                                                       renderer: engine.suggestedRenderer(after: current),
                                                        logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                        alternateEngine: self.alternateEngine(for: bottle))
             }
@@ -5396,7 +5428,7 @@ final class AppState {
                     }
                     let current = renderer ?? bottle.settings.renderer
                     self.crashSuggestion = CrashSuggestion(program: item.title, bottleName: bottle.name,
-                                                           renderer: Renderer.suggestion(after: current, d3dmetalAvailable: engine.rendererDir("d3dmetal") != nil, vkd3dAvailable: engine.rendererDir("vkd3d") != nil),
+                                                           renderer: engine.suggestedRenderer(after: current),
                                                            logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                            alternateEngine: self.alternateEngine(for: bottle))
                 }

@@ -1,6 +1,7 @@
 import Foundation
 import PeatCatalog
 import PeatCompatibility
+import PeatResolver
 
 /// The app, CLI and tests consume the same two immutable SwiftPM resource bundles.
 /// Resolution happens once per process, in memory. A failed lookup never falls back
@@ -13,6 +14,7 @@ public struct BundledData: Sendable {
 
     public let defaultEngine: EngineManifest
     public let engines: [EngineManifest]
+    public let rendererPackages: [RendererPackage]
     public let recipes: [String: Recipe]
 
     /// Keep the original descriptive fields when exporting a manifest or recipe.
@@ -40,9 +42,10 @@ public struct BundledData: Sendable {
             let formatVersion: Int
             let defaultProfile: String
             let manifestSchema: String
+            let rendererPackages: [String: RendererPackage.Record]?
         }
         let index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: metadata))
-        guard index.formatVersion == 1 else {
+        guard (1...2).contains(index.formatVersion) else {
             throw PeatError.invalid("Unsupported Peat catalog format \(index.formatVersion)")
         }
         var records = [String: Object]()
@@ -51,6 +54,9 @@ public struct BundledData: Sendable {
         }
         guard let installers = records.removeValue(forKey: "installers") else {
             throw PeatError.missing("catalog installer records")
+        }
+        rendererPackages = try (index.rendererPackages ?? [:]).sorted { $0.key < $1.key }.map { id, record in
+            try RendererPackage(id: id, record: record, packages: records)
         }
         var engines = [EngineManifest]()
         var manifests = [String: Data]()
@@ -73,6 +79,14 @@ public struct BundledData: Sendable {
             let data = try Self.json(profile)
             let engine = try JSONDecoder.peat.decode(EngineManifest.self, from: data)
             try engine.validate()
+            if engine.family == .wine {
+                let resolver = engine.resolver(packages: rendererPackages)
+                let standards = resolver.compatible.filter(\.standard).map(\.mode)
+                guard Set(standards).count == standards.count, standards.contains(.dxmt),
+                      standards.contains(.dxvk), standards.contains(.d3dmetal) else {
+                    throw PeatError.invalid("Missing or duplicate standard graphics packages for \(id)")
+                }
+            }
             manifests[id] = data
             engines.append(engine)
         }
@@ -129,7 +143,7 @@ public struct BundledData: Sendable {
         return object
     }
 
-    private static func json(_ object: Object) throws -> Data {
+    static func json(_ object: Object) throws -> Data {
         try JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
     }
 

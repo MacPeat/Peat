@@ -172,8 +172,7 @@ private struct EngineDetails: View {
     let users: [String]
 
     var body: some View {
-        let renderers: [Renderer] = [.dxmt, .dxvk, .d3dmetal, .vkd3d]
-        let layers = renderers.filter { engine.rendererDir($0.rawValue) != nil }.map(GamePageCopy.plainName)
+        let layers = engine.graphicsModes.filter { engine.canRun($0) }.map(engine.graphicsName)
         Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 6) {
             GridRow {
                 Text(L("Engine ID")).foregroundStyle(.secondary)
@@ -244,7 +243,7 @@ private struct DirectXSupportRow: View {
     let engine: InstalledEngine
 
     var body: some View {
-        let available = engine.rendererDir("d3dmetal") != nil
+        let available = engine.canRun(.d3dmetal)
         HStack(spacing: 14) {
             Image(systemName: "display").font(.title2).foregroundStyle(.secondary)
                 .frame(width: 38).accessibilityHidden(true)

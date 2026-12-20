@@ -1,0 +1,71 @@
+import Foundation
+import PeatResolver
+import PeatRuntimes
+
+public struct RendererPackage: Identifiable, Sendable {
+    struct Record: Decodable {
+        let renderer: Renderer
+        let version: String
+        let arch: String
+        let wine: [String]
+        let standard: Bool
+        let packages: [String: String]
+    }
+
+    let release: RendererRelease
+    let components: [String: EngineManifest.Component]
+
+    public var id: String { release.id }
+    public var mode: Renderer { release.mode }
+    public var isStandard: Bool { release.standard }
+    public var displayName: String {
+        let name = mode == .vkd3d ? "MetalVulkan" : Renderer.displayName(mode)
+        return "\(name) \(release.version)"
+    }
+    public var downloadBytes: Int {
+        var seen = Set<URL>()
+        return components.values.reduce(0) { $0 + (seen.insert($1.url).inserted ? ($1.size ?? 0) : 0) }
+    }
+
+    init(id: String, record: Record, packages: [String: BundledData.Object]) throws {
+        guard EngineManifest.isManifestName(id), !record.packages.isEmpty, !record.wine.isEmpty else {
+            throw PeatError.invalid("Invalid renderer package \(id)")
+        }
+        let wine = try record.wine.map { key -> String in
+            guard let source = packages["wine"]?[key] as? BundledData.Object,
+                  let hash = source["sha256"] as? String else {
+                throw PeatError.invalid("\(id) references missing Wine package \(key)")
+            }
+            return hash
+        }
+        release = RendererRelease(id: id, mode: record.renderer, version: record.version,
+                                  architecture: record.arch, wineChecksums: Set(wine), standard: record.standard)
+        var members: [String: EngineManifest.Component] = [:]
+        for (role, key) in record.packages {
+            guard EngineManifest.isManifestName(role), let object = packages[role]?[key] as? BundledData.Object else {
+                throw PeatError.invalid("\(id) references missing renderer component \(role)/\(key)")
+            }
+            let source = try JSONDecoder.peat.decode(EngineManifest.Component.self, from: BundledData.json(object))
+            guard source.kind == "renderer", source.url.scheme == "https", EngineManifest.isComponentURL(source.url),
+                  source.sha256.range(of: #"\A[0-9a-f]{64}\z"#, options: .regularExpression) != nil,
+                  let extract = source.extract, extract.into.hasPrefix("renderers/") || extract.into.hasPrefix("sources/"),
+                  [extract.into, extract.strip, extract.subpath].compactMap({ $0 }).allSatisfy(EngineManifest.isManifestPath) else {
+                throw PeatError.invalid("Invalid component \(role) in \(id)")
+            }
+            members[role] = source
+        }
+        components = members
+    }
+}
+
+extension EngineManifest {
+    func resolver(packages: [RendererPackage]) -> RendererResolver {
+        RendererResolver(runtime: adapter, wineChecksum: components["wine"]?.sha256,
+                         releases: packages.map(\.release))
+    }
+
+    public func compatibleRenderers(in packages: [RendererPackage]) -> [RendererPackage] {
+        let ids = Set(resolver(packages: packages).compatible.map(\.id))
+        return packages.filter { ids.contains($0.id) }
+    }
+}

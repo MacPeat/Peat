@@ -748,7 +748,20 @@ public struct RecipeRunner: Sendable {
                 try contents.write(to: url, atomically: true, encoding: .utf8)
                 if url != Recipe.target(of: path, driveC: bottle.driveC, steamGames: []) { log?("[\(recipe.id)] wrote \(url.path), the game's folder in another Steam library") }
             case let .copy(from, to, asNative):
-                guard let source = Self.copySource(engineRoot: engine.root, from) else {
+                // Existing recipes name a file relative to an old engine root.
+                // Limit the lookup to the selected, licensed renderer directory.
+                let source: URL?
+                if engine.manifest.family == .wine, from.hasPrefix("renderers/") {
+                    let parts = from.split(separator: "/", maxSplits: 2)
+                    guard parts.count == 3,
+                          let dir = engine.selecting(bottle.settings.rendererPackages).rendererDir(String(parts[1])) else {
+                        throw PeatError.missing("shared renderer for \(from)")
+                    }
+                    source = Self.copySource(engineRoot: dir, String(parts[2]))
+                } else {
+                    source = Self.copySource(engineRoot: engine.root, from)
+                }
+                guard let source else {
                     throw PeatError.invalid("copy step: '\(from)' is not a file inside the engine")
                 }
                 let dest = Recipe.target(of: to, driveC: bottle.driveC, steamGames: steamGames)

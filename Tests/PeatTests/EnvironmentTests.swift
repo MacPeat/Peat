@@ -6,7 +6,7 @@ import XCTest
 final class EnvironmentTests: XCTestCase {
 
     private func fixtures() throws -> (engine: InstalledEngine, bottle: Bottle) {
-        let manifest = try BundledData.shared.defaultEngine
+        let manifest = try BundledData.highballOverlayFixture()
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-test-engine-\(UUID().uuidString)")
         let engine = InstalledEngine(manifest: manifest, root: root)
         let bottle = Bottle(url: URL(fileURLWithPath: "/tmp/hb-test-bottle"),

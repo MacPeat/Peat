@@ -1,3 +1,4 @@
+import PeatRuntimes
 import Foundation
 
 /// Whether a running Steam client can serve a launch, or has to be cold-started first.
@@ -85,11 +86,12 @@ public enum SteamRestart {
     }
 
     public static func rendererName(ofLive env: [String: String]) -> String {
+        if let backend = env["GRAPHICS_BACKEND"], let mode = RuntimeAdapter.backendMode(backend) { return mode.rawValue }
         let dirs = (env["WINEDLLPATH_PREPEND"] ?? "").split(separator: ":").compactMap { entry -> String? in
             let parts = entry.split(separator: "/")
             return parts.count >= 2 && parts.last == "wine" ? String(parts[parts.count - 2]) : nil
         }
-        for name in ["d3dmetal", "dxmt", "vkd3d", "dxvk"] where dirs.contains(name) { return name }
+        for name in ["d3dmetal", "dxmt", "mullion", "winemetalgl", "vkd3d", "dxvk"] where dirs.contains(name) { return name }
         return "wined3d"
     }
 
@@ -99,7 +101,8 @@ public enum SteamRestart {
     /// -applaunch handed the game to the old client without it).
     public static func reason(live: [String: String], wanted: [String: String], wantedRenderer: String, custom: [String] = []) -> String? {
         var reasons: [String] = []
-        if live["WINEDLLPATH_PREPEND"] != wanted["WINEDLLPATH_PREPEND"] {
+        if live["WINEDLLPATH_PREPEND"] != wanted["WINEDLLPATH_PREPEND"]
+            || live["GRAPHICS_BACKEND"] != wanted["GRAPHICS_BACKEND"] {
             reasons.append("it runs with a different renderer than \(wantedRenderer)")
         }
         let liveSync = SyncMode(environment: live), wantedSync = SyncMode(environment: wanted)

@@ -483,7 +483,7 @@ extension RegressionTests {
     // and the per-process log path must follow it. Gating these on `== .dxvk` left a D3D9 title
     // on a dxmt or d3dmetal bottle running DXVK with no profile and no log at all.
     func testDxvkConfigAndLogPathReachEveryNonWineD3DRenderer() throws {
-        var manifest = try BundledData.shared.defaultEngine
+        var manifest = try BundledData.highballOverlayFixture()
         manifest.acceptedLicenses = Array(EngineManifest.gatedRenderers.values)
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-cfg-\(UUID().uuidString)")
         for r in ["dxmt", "d3dmetal", "dxvk", "d9vk"] {
@@ -557,7 +557,7 @@ extension RegressionTests {
     // for the dxvk renderer ONLY, leaving the default broken. Every renderer must now reach
     // DXVK's d3d9 (issue #21).
     func testEveryRendererReachesDXVKsD3D9() throws {
-        var manifest = try BundledData.shared.defaultEngine
+        var manifest = try BundledData.highballOverlayFixture()
         // d3dmetal is licence-gated (Apple GPTK); accept it so the gate isn't what's under test.
         manifest.acceptedLicenses = Array(EngineManifest.gatedRenderers.values)
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-d9vk-\(UUID().uuidString)")

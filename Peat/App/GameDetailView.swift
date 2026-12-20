@@ -1022,12 +1022,12 @@ struct GameDetailView: View {
                                     Picker("", selection: Binding(
                                         get: { state.rendererOverride(for: item)?.rawValue ?? "" },
                                         set: { state.setRendererOverride(Renderer(rawValue: $0), for: item.id) })) {
-                                        Text(recipeRenderer.map { String(format: L("Game fix (%@)"), GamePageCopy.plainName($0)) }
+                                        Text(recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
                                              ?? L("Environment's mode")).tag("")
                                         // Shipped modes, licence accepted or not: a pick that still
                                         // needs Apple's licence is asked for at Play (highball#138).
-                                        ForEach(Renderer.allCases.filter { $0.availability(in: engine) != .notShipped }, id: \.self) { r in
-                                            Text(GamePageCopy.plainName(r)).tag(r.rawValue)
+                                        ForEach(engine.graphicsModes, id: \.self) { r in
+                                            Text(engine.graphicsName(r)).tag(r.rawValue)
                                         }
                                     }.labelsHidden().frame(maxWidth: 360)
                                 }

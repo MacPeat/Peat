@@ -1,30 +1,35 @@
 import Foundation
 import CoreGraphics
+import PeatRuntimes
 
-/// Graphics backend applied to a bottle (or overridden per program).
-public enum Renderer: String, Codable, CaseIterable, Sendable {
-    /// Wine's own D3D-on-OpenGL. Slow; last resort.
-    case wined3d
-    /// D3D10/11 → Metal. Peat's default.
-    case dxmt
-    /// Apple's D3D11/12 → Metal. Only D3D12 path. Apple-licensed, optional download.
-    case d3dmetal
-    /// D3D9/10/11 → Vulkan → MoltenVK. Use for D3D9 titles.
-    case dxvk
-    /// D3D12 → Vulkan → MoltenVK through vkd3d-proton, with DXVK's DXGI and D3D11 beside it.
-    /// The one route to DirectX 12 that does not go through Apple's D3DMetal, which lacks
-    /// timestamp queries (#63) and stops at Shader Model 6.6 (highball-db #6). Built by us with
-    /// two patches each; the overlay is the "vkd3d" renderer directory of an engine.
-    case vkd3d
+public typealias Renderer = PeatRuntimes.GraphicsMode
 
+extension Renderer {
     /// Environment contributed by this renderer, given the engine that hosts it.
     public func environment(engine: InstalledEngine) throws -> [String: String] {
+        if case .builtIn(let backend) = engine.manifest.adapter.source(for: self) {
+            if let reason = unavailableReason(in: engine) { throw PeatError.missing(reason) }
+            return ["GRAPHICS_BACKEND": backend]
+        }
         var env: [String: String] = [:]
         switch self {
+        case .mullion, .winemetalgl:
+            guard let dir = engine.rendererDir(rawValue) else {
+                throw PeatError.missing(unavailableReason(in: engine) ?? rawValue)
+            }
+            let wine = dir.appending(path: "wine").path
+            env["WINEDLLPATH_PREPEND"] = self == .mullion ? Self.withD9VK(wine, engine: engine) : wine
+            if self == .winemetalgl { env["WINEDLLOVERRIDES+"] = "opengl32,winemetalgl=b,n" }
         case .wined3d:
             return env
         case .vkd3d:
             guard let dir = engine.rendererDir("vkd3d") else { throw PeatError.missing(unavailableReason(in: engine) ?? "vkd3d renderer in engine \(engine.id)") }
+            if let package = engine.selectedPackage(for: .vkd3d) {
+                env["WINEDLLPATH_PREPEND"] = dir.appending(path: "wine").path
+                env["WINEDLLOVERRIDES+"] = "dxgi,d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,metalvulkan=b,n"
+                env["VKD3D_SHADER_CACHE_PATH"] = Bottle.vkd3dCacheWindowsRoot + "\\" + engine.manifest.vkd3dCacheKey + "-" + package.id
+                return env
+            }
             env["WINEDLLPATH_PREPEND"] = Self.withD9VK(dir.appending(path: "wine").path, engine: engine)
             // DXVK's DXGI must serve vkd3d-proton (Wine's asks for a swapchain factory it does not
             // implement), so DXGI, D3D11 and D3D12 all come from the overlay, native first.
@@ -49,6 +54,8 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
             // merely unlicensed; #61's engine had them, and the reporter went looking for a download.
             guard let dir = engine.rendererDir("d3dmetal") else { throw PeatError.missing(unavailableReason(in: engine) ?? "d3dmetal renderer in engine \(engine.id)") }
             let external = dir.appending(path: "external").path
+            // The GPTK release and its optional Metal 4 API path are independent.
+            if engine.manifest.family == .wine { env["D3DM_MTL4"] = "0" }
             // D3DMetal 3.0 has no timestamp queries (Guardians of the Galaxy, #63). When the engine
             // carries the timestamp shim, its d3d12.dll goes in front of D3DMetal's and serves them.
             // HB_D3D12_TSSHIM=0 in a program's environment leaves the shim loaded but idle.
@@ -113,10 +120,6 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         return [path, d9vk.appending(path: "wine").path].joined(separator: ":")
     }
 
-    /// Whether this mode has a Direct3D 12 a game can use. Wine's own d3d12 (vkd3d over
-    /// MoltenVK) creates no device on a Mac, so only the two overlays count.
-    public var servesDirect3D12: Bool { self == .d3dmetal || self == .vkd3d }
-
     /// The mode for a program that only has Direct3D 12 (`ProgramNeeds.direct3D12Only`) when
     /// `chosen` cannot serve it: D3DMetal when the engine ships it, licence accepted or still to
     /// ask for (the caller's licence flow handles that), else vkd3d, else `chosen` unchanged so
@@ -160,16 +163,16 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     public static func suggestion(after current: Renderer, d3dmetalAvailable: Bool = true, vkd3dAvailable: Bool = false) -> Renderer {
         let next: Renderer
         switch current {
-        case .dxmt: next = .d3dmetal
+        case .dxmt, .mullion: next = .d3dmetal
         // After Apple's DirectX 12 fails, the other DirectX 12 route comes before giving up on
         // 12 altogether (#63: a title that D3DMetal crashes may run through vkd3d-proton).
         case .d3dmetal: next = vkd3dAvailable ? .vkd3d : .dxvk
         case .vkd3d: next = .dxvk
-        case .dxvk, .wined3d: next = .dxmt
+        case .dxvk, .wined3d, .winemetalgl: next = .dxmt
         }
         // Never suggest D3DMetal on an engine that does not ship it (or has not accepted the
         // licence): setting it would make every launch in the environment fail (review #2).
-        if next == .d3dmetal && !d3dmetalAvailable { return current == .dxmt ? (vkd3dAvailable ? .vkd3d : .dxvk) : .dxmt }
+        if next == .d3dmetal && !d3dmetalAvailable { return current == .dxmt || current == .mullion ? (vkd3dAvailable ? .vkd3d : .dxvk) : .dxmt }
         return next
     }
 
@@ -186,9 +189,11 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
     }
 
     public func availability(in engine: InstalledEngine) -> Availability {
-        if self == .wined3d || engine.rendererDir(rawValue) != nil { return .available }
-        if let gate = EngineManifest.gatedRenderers[rawValue], engine.ships(rawValue) { return .needsLicence(gate) }
-        return .notShipped
+        guard let source = engine.manifest.adapter.source(for: self) else { return .notShipped }
+        if source == .wine { return .available }
+        guard engine.ships(rawValue) else { return .notShipped }
+        if let gate = EngineManifest.gatedRenderers[rawValue], !engine.hasAccepted(gate) { return .needsLicence(gate) }
+        return .available
     }
 
     /// One sentence for a person: what stops this renderer in `engine` and what to do. Nil when it runs.
@@ -199,6 +204,9 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
         case .needsLicence:
             return "\(name) is in engine \(engine.id), but Apple's licence has not been accepted for that engine. Accept it in the environment's settings (Graphics → Review licence…), or choose another graphics mode."
         case .notShipped:
+            if engine.manifest.family == .wine {
+                return "\(name) is unavailable. Download a compatible renderer in Settings → Downloads or choose another graphics mode."
+            }
             return "engine \(engine.id) has no \(name). Switch the environment to an engine that has it (its settings → Advanced → Engine), or choose another graphics mode."
         }
     }
@@ -209,20 +217,22 @@ public enum Renderer: String, Codable, CaseIterable, Sendable {
 
     /// The best renderer `engine` can run in place of `wanted`. Never `wanted` itself.
     public static func fallback(for wanted: Renderer, in engine: InstalledEngine) -> Renderer {
-        fallbackOrder.first { $0 != wanted && $0.availability(in: engine) == .available } ?? .wined3d
+        engine.manifest.adapter.fallbackOrder.first { $0 != wanted && $0.availability(in: engine) == .available } ?? .wined3d
     }
 
     /// The mode a new environment starts on: the first in `fallbackOrder` this engine can run.
     /// DXMT on every Intel engine, as before; DXVK on an engine without DXMT (the arm64 line),
     /// rather than a DXMT setting that would degrade at every launch.
     public static func defaultMode(for engine: InstalledEngine) -> Renderer {
-        fallbackOrder.first { $0.availability(in: engine) == .available } ?? .wined3d
+        engine.manifest.adapter.fallbackOrder.first { $0.availability(in: engine) == .available } ?? .wined3d
     }
 
     public static func displayName(_ r: Renderer) -> String {
         switch r {
         case .wined3d: return "WineD3D"
+        case .winemetalgl: return "WineMetalGL"
         case .dxmt: return "DXMT"
+        case .mullion: return "Mullion"
         case .d3dmetal: return "D3DMetal"
         case .dxvk: return "DXVK"
         case .vkd3d: return "vkd3d-proton"
@@ -395,6 +405,7 @@ public struct BottleSettings: Codable, Sendable {
     /// Recipes then keep their hands off it: a launcher recipe silently replacing an explicit
     /// choice cost a debugging session (issue #29, the AC-on-DXMT black screen).
     public var rendererExplicit: Bool = false
+    public var rendererPackages: [String: String] = [:]
     public var windowsVersion: WindowsVersion = .win10
     public var sync: SyncMode = .msync
     public var metalHUD: Bool = false
@@ -485,7 +496,7 @@ public struct BottleSettings: Codable, Sendable {
     public var recipes: [String] = []
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -519,6 +530,7 @@ public struct BottleSettings: Codable, Sendable {
         engineID = try c.decode(String.self, forKey: .engineID)
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
+        rendererPackages = try c.decodeIfPresent([String: String].self, forKey: .rendererPackages) ?? [:]
         dxvkAppConfig = try c.decodeIfPresent([String: [String: String]].self, forKey: .dxvkAppConfig) ?? [:]
         windowsVersion = try c.decodeIfPresent(WindowsVersion.self, forKey: .windowsVersion) ?? .win10
         sync = try c.decodeIfPresent(SyncMode.self, forKey: .sync) ?? .msync
@@ -639,6 +651,7 @@ public struct Bottle: Sendable {
     /// never leave an environment where nothing starts (#61: a recipe had set D3DMetal on a
     /// bottle whose engine had no licence accepted for it, and every launch died before Wine).
     public func effectiveRenderer(requested: Renderer?, engine: InstalledEngine) throws -> (renderer: Renderer, note: String?) {
+        let engine = engine.selecting(settings.rendererPackages)
         if let requested {
             if let why = requested.unavailableReason(in: engine) { throw PeatError.missing(why) }
             return (requested, nil)
@@ -786,6 +799,7 @@ public struct Bottle: Sendable {
 
     public func environment(engine: InstalledEngine, renderer: Renderer? = nil,
                             extra: [String: String] = [:], refreshRate: Int? = nil) throws -> [String: String] {
+        let engine = engine.selecting(settings.rendererPackages)
         let effective = try effectiveRenderer(requested: renderer, engine: engine).renderer
         var env = engine.baseEnvironment()
         env["WINEPREFIX"] = url.path
@@ -804,7 +818,7 @@ public struct Bottle: Sendable {
         // on the first GL call. macOS makes every 3.2+ core context forward-compatible anyway, so the
         // CrossOver switch the engine's winemac.so carries adds the bit for them (Tomb Raider IV-VI
         // Remastered, highball#136). It touches nothing that succeeded before.
-        env["CX_FWD_COMPAT_GL_CTX"] = "1"
+        if engine.manifest.family != .metalSharp { env["CX_FWD_COMPAT_GL_CTX"] = "1" }
         // MoltenVK prints its whole extension list, about 160 lines, at info level each time a
         // process makes a Vulkan instance, and a Steam launch makes dozens. The end of the log,
         // where a crash lands, was more of that list, so the reports' digests and the logs players
@@ -913,10 +927,10 @@ public struct Bottle: Sendable {
             let inserted = (env["DYLD_INSERT_LIBRARIES"] ?? "").split(separator: ":").map(String.init)
             env["DYLD_INSERT_LIBRARIES"] = ([dylib] + inserted.filter { $0 != dylib }).joined(separator: ":")
             switch r {
-            case .dxmt, .d3dmetal:
+            case .dxmt, .mullion, .d3dmetal:
                 env["LSFGM_METAL"] = "1"
                 env.removeValue(forKey: "LSFGM_OPENGL")
-            case .wined3d:
+            case .wined3d, .winemetalgl:
                 env.removeValue(forKey: "LSFGM_METAL")
                 env["LSFGM_OPENGL"] = "1"
             case .dxvk, .vkd3d:
@@ -971,16 +985,24 @@ public struct Bottle: Sendable {
         // of the environment's engine with ${frameworks} and ${renderers}, as a manifest's baseEnv does: Diablo II:
         // Resurrected needs Wine to load D3DMetal's libd3dshared.dylib (highball#371), which sits in each engine's own
         // folder.
-        let frameworks = engine.frameworksDir.path, renderers = engine.renderersDir.path
+        if case .builtIn(let backend) = engine.manifest.adapter.source(for: effective) {
+            // A stale variable from a previous Wine runtime must never re-enable
+            // an external overlay or bypass the selected backend's licence gate.
+            env["GRAPHICS_BACKEND"] = backend
+            for key in ["WINEDLLPATH_PREPEND", "CX_D3DMETALPATH", "HB_D3D12_REAL", "D3DMETAL_RUNTIME_DIR"] {
+                env.removeValue(forKey: key)
+            }
+        }
         return env.mapValues {
-            MacVariables.expand($0).replacingOccurrences(of: "${environment}", with: url.path)
-                .replacingOccurrences(of: "${frameworks}", with: frameworks)
-                .replacingOccurrences(of: "${renderers}", with: renderers)
+            engine.expandRendererPaths(MacVariables.expand($0)
+                .replacingOccurrences(of: "${environment}", with: url.path)
+                .replacingOccurrences(of: "${frameworks}", with: engine.frameworksDir.path))
         }
     }
 
     /// The renderer-specific bridge files that make the DLSS switch actionable in this engine.
     public func supportsDLSS(engine: InstalledEngine, renderer: Renderer? = nil) -> Bool {
+        let engine = engine.selecting(settings.rendererPackages)
         let selected = renderer ?? settings.renderer
         guard let dir = engine.rendererDir(selected.rawValue) else { return false }
         switch selected {
@@ -1140,6 +1162,7 @@ public struct Bottle: Sendable {
     /// signs is linked into ngxCoreDir as nvngx.dll and _nvngx.dll, and its unix half is aliased as
     /// _nvngx.so, the name Wine looks for when the core loads.
     public func prepareDLSSBridge(engine: InstalledEngine, renderer: Renderer) throws {
+        let engine = engine.selecting(settings.rendererPackages)
         guard settings.dlssEnabled, renderer == .d3dmetal,
               supportsDLSS(engine: engine, renderer: renderer),
               let dir = engine.rendererDir("d3dmetal") else { return }
@@ -1241,5 +1264,21 @@ public extension Renderer {
     /// (highball-db#195, Kingdom Hearts), ever since per-game modes existed.
     static func launchRequest(requested: Renderer?, gameOverride: Renderer?, nativeVulkan: Bool = false) -> Renderer? {
         requested ?? (nativeVulkan ? nil : gameOverride)
+    }
+}
+
+extension BottleSettings {
+    /// Called only on an explicit runtime switch. Drop incompatible package
+    /// pins and choose the new runtime's default when the old mode is absent.
+    public mutating func adaptGraphics(to engine: InstalledEngine) {
+        let packages = (try? BundledData.shared.rendererPackages) ?? []
+        let supported = engine.manifest.compatibleRenderers(in: packages)
+        rendererPackages = rendererPackages.filter { mode, id in
+            supported.contains { $0.id == id && $0.mode.rawValue == mode }
+        }
+        if !rendererExplicit || renderer.availability(in: engine) == .notShipped {
+            renderer = Renderer.defaultMode(for: engine)
+            rendererExplicit = false
+        }
     }
 }

@@ -436,12 +436,15 @@ private extension View {
                isPresented: .init(get: { state.pendingD3DMetal != nil }, set: { if !$0 { state.pendingD3DMetal = nil } }),
                presenting: state.pendingD3DMetal) { pending in
             Button(L("Turn it on and play")) { state.enableD3DMetalAndPlay() }
-            if let other = GamePageCopy.otherWorkingRenderer(state.gameDB.entry(for: pending.item)) {
+            if let other = GamePageCopy.otherWorkingRenderer(state.gameDB.entry(for: pending.item)), pending.engine.canRun(other) {
                 Button(String(format: L("Play with %@"), GamePageCopy.plainName(other))) { state.playPendingD3DMetal(with: other) }
             } else if state.gameDB.entry(for: pending.item)?.effectiveRenderer() != .d3dmetal {
                 // The ask came from the environment's setting, not a row that needs D3DMetal:
                 // the default mode is a real way out (#61 had none short of a new bottle).
-                Button(String(format: L("Play with %@"), GamePageCopy.plainName(.dxmt))) { state.playPendingD3DMetal(with: .dxmt) }
+                let fallback = Renderer.fallback(for: .d3dmetal, in: pending.engine)
+                Button(String(format: L("Play with %@"), pending.engine.graphicsName(fallback))) {
+                    state.playPendingD3DMetal(with: fallback)
+                }
             }
             Button(L("Read Apple's licence")) {
                 state.licenseEngine = pending.engine

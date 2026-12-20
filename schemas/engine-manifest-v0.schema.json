@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://highball.app/schemas/engine-manifest/v0",
-  "title": "Highball engine manifest v0",
+  "title": "Peat engine manifest v0",
   "description": "A complete architecture-specific Wine runtime assembled from checksum-pinned components. Extra fields are permitted for v0 compatibility. Installation also validates URLs and version numbers and checks the staged engine files; this schema does not certify compatibility with games.",
   "type": "object",
   "required": ["id", "displayName", "arch", "minMacOS", "components"],
@@ -10,6 +10,7 @@
     "id": {"$ref": "#/$defs/name"},
     "displayName": {"type": "string", "pattern": "\\S"},
     "arch": {"enum": ["x86_64", "arm64"]},
+    "runtimeFamily": {"enum": ["highball", "wine", "metalSharp", null], "description": "Omit for legacy Highball layouts. Modular Wine uses independent graphics packages. MetalSharp uses its own signed app bundle."},
     "minMacOS": {"type": "string", "pattern": "^[0-9]+(?:\\.[0-9]+){0,2}(?![\\s\\S])", "description": "One to three numeric components, each representable as a Swift Int."},
     "requires": {"$ref": "#/$defs/strings"},
     "notes": {"$ref": "#/$defs/strings"},

@@ -41,7 +41,7 @@ final class MacVariablesTests: XCTestCase {
         for name in ["dxmt", "dxvk", "d9vk"] {
             try FileManager.default.createDirectory(at: engineRoot.appending(path: "frameworks/renderer/\(name)/wine"), withIntermediateDirectories: true)
         }
-        return InstalledEngine(manifest: try BundledData.shared.defaultEngine, root: engineRoot)
+        return InstalledEngine(manifest: try BundledData.highballOverlayFixture(), root: engineRoot)
     }
 
     func testALaunchGetsThisMacsNumberAndTheSettingKeepsTheFormula() throws {

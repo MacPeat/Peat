@@ -154,8 +154,8 @@ struct BottleView: View {
                         Button(L("Program settings…")) { editingPin = pin }
                         Menu(L("Renderer override")) {
                             Button(L("Environment default")) { state.setPinRenderer(nil, pin: pin, in: bottle) }
-                            ForEach(Renderer.allCases, id: \.self) { r in
-                                Button(r.rawValue.uppercased()) { state.setPinRenderer(r, pin: pin, in: bottle) }
+                            ForEach(state.engine(for: bottle)?.graphicsModes ?? [], id: \.self) { r in
+                                Button(state.engine(for: bottle)?.graphicsName(r) ?? Renderer.displayName(r)) { state.setPinRenderer(r, pin: pin, in: bottle) }
                             }
                         }
                         Divider()
@@ -243,7 +243,7 @@ struct LauncherTile: View {
 struct RendererBadge: View {
     let renderer: Renderer
     var body: some View {
-        Text(renderer.rawValue.uppercased())
+        Text(Renderer.displayName(renderer))
             .font(.caption2.monospaced())
             .padding(.horizontal, 5).padding(.vertical, 1)
             .overlay(RoundedRectangle(cornerRadius: 3).stroke(.secondary.opacity(0.6)))
@@ -289,13 +289,9 @@ struct EnvironmentSettingsPage: View {
     private var liveBottle: Bottle { state.bottles.first { $0.name == bottle.name } ?? bottle }
     private var currentRenderer: Renderer { liveBottle.settings.renderer }
     private var engine: InstalledEngine? { state.engine(for: liveBottle) }
-    private var d3dmetalAvailable: Bool { engine?.rendererDir("d3dmetal") != nil }
+    private var d3dmetalAvailable: Bool { engine?.canRun(.d3dmetal) == true }
     private var dlssAvailable: Bool { engine.map { liveBottle.supportsDLSS(engine: $0) } ?? false }
-    private var vkd3dAvailable: Bool { engine?.rendererDir("vkd3d") != nil }
-    private var d3dmetalPossible: Bool {
-        guard let engine else { return false }
-        return FileManager.default.fileExists(atPath: engine.frameworksDir.appending(path: "renderer/d3dmetal/wine").path)
-    }
+    private var d3dmetalPossible: Bool { engine?.ships("d3dmetal") == true }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -347,14 +343,13 @@ struct EnvironmentSettingsPage: View {
                                 }
                                 Task { @MainActor in state.update(copy) }
                             })) {
-                            Text(L("DXMT — D3D10/11 → Metal (default)")).tag(Renderer.dxmt)
-                            // Shown when selectable, and when it is the setting even though this
-                            // engine cannot run it: a picker that hides the current value reads as
-                            // empty, and the row below says what happens instead (#61).
-                            if d3dmetalAvailable || currentRenderer == .d3dmetal { Text(L("D3DMetal — D3D11/12, Apple")).tag(Renderer.d3dmetal) }
-                            Text(L("DXVK — D3D9/10/11 → Vulkan")).tag(Renderer.dxvk)
-                            if vkd3dAvailable || currentRenderer == .vkd3d { Text(L("vkd3d-proton — D3D12 → Vulkan (experimental)")).tag(Renderer.vkd3d) }
-                            Text(L("WineD3D — slow fallback")).tag(Renderer.wined3d)
+                            let modes = engine?.graphicsModes ?? []
+                            ForEach(modes, id: \.self) { mode in
+                                Text(engine?.graphicsName(mode) ?? Renderer.displayName(mode)).tag(mode)
+                            }
+                            if !modes.contains(currentRenderer) {
+                                Text(Renderer.displayName(currentRenderer)).tag(currentRenderer)
+                            }
                         }
                         Toggle(L("Enable DLSS (MetalFX)"), isOn: Binding(
                             get: { dlssAvailable && liveBottle.settings.dlssEnabled },
@@ -720,7 +715,7 @@ struct GPTKLicenseSheet: View {
                     .font(.caption).foregroundStyle(.secondary)
                 Spacer()
                 Button(L("Close")) { dismiss() }
-                if let engine = state.licenseEngine ?? state.defaultEngine ?? state.engines.first, engine.rendererDir("d3dmetal") == nil {
+                if let engine = state.licenseEngine ?? state.defaultEngine ?? state.engines.first, !engine.canRun(.d3dmetal) {
                     Button(L("Accept & enable D3DMetal")) {
                         state.acceptGPTK(engine: engine)
                         dismiss()
@@ -929,8 +924,8 @@ struct PinSettingsSheet: View {
             }
             Picker(L("Renderer"), selection: $pin.renderer) {
                 Text(L("Environment default")).tag(Renderer?.none)
-                ForEach(Renderer.allCases, id: \.self) { r in
-                    Text(r.rawValue.uppercased()).tag(Renderer?.some(r))
+                ForEach(state.engine(for: bottle)?.graphicsModes ?? [], id: \.self) { r in
+                    Text(state.engine(for: bottle)?.graphicsName(r) ?? Renderer.displayName(r)).tag(Renderer?.some(r))
                 }
             }
             .pickerStyle(.menu)

@@ -108,6 +108,8 @@ public struct BottleStore: Sendable {
         // user could not see in the list.
         var existing = stat()
         guard lstat(url.path, &existing) != 0 else { throw PeatError.invalid("bottle '\(name)' already exists") }
+        try await RendererStore(paths: paths).prepare(for: engine.manifest)
+        try Task.checkCancellation()
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var settings = BottleSettings(name: name, engineID: engine.id)
         settings.renderer = renderer ?? Renderer.defaultMode(for: engine)

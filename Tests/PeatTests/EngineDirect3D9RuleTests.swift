@@ -7,7 +7,7 @@ import XCTest
 final class EngineDirect3D9RuleTests: XCTestCase {
 
     private func engine(direct3D9: String?) throws -> InstalledEngine {
-        var manifest = try BundledData.shared.defaultEngine
+        var manifest = try BundledData.highballOverlayFixture()
         manifest.direct3D9 = direct3D9
         let root = FileManager.default.temporaryDirectory.appending(path: "hb-d3d9-engine-\(UUID().uuidString)")
         for dir in ["d9vk/wine", "dxvk/wine", "dxmt/wine"] {

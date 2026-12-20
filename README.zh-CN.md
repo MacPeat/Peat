@@ -23,7 +23,11 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 新建环境时可选择已安装的引擎或下载其他版本。要切换现有环境的引擎，请前往环境设置的“高级”部分。切换架构需新建环境，原有游戏、存档和登录信息保留在原环境中。
 
-CrossOver 26.3 的 r36 和 r37 共用 Wine 11 和 x87sidecar，分别使用 D3DMetal 4.0 beta 3 和 D3DMetal 3。两者都可直接从目录安装。《帝国时代 IV》的可选修复使用 r36，仅为此游戏设置 `HB_AOE4=1` 和 D3DMetal。游戏设置中手动选择的图形模式优先。
+在“设置 → 下载”中可以分别下载 Wine 引擎和共享渲染器。Sikarugir Wine 10 r32 和 CrossOver Wine 11 r38 共用图形组件。新环境默认使用 DXMT，选择 D3DMetal 时使用 4.0 beta 3，需先接受 Apple 的许可协议。还可以下载实验性的 Mullion、MetalVulkan 和 WineMetalGL。旧版 Highball 引擎保留原来的渲染器。
+
+[MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) 提供原生 ARM（FEX）和 Intel（Rosetta）两种版本。两者都使用已签名应用内置的图形后端，默认使用 Mullion。可以在环境设置中选择图形模式，也可以为单个游戏单独指定。
+
+《帝国时代 IV》的可选修复仍指向先前测试的 r36。新环境可选择 r38，沿用相同的 Wine 和 x87sidecar，仅为此游戏设置 `HB_AOE4=1` 和 D3DMetal。
 
 自定义引擎导入默认关闭。在“设置 → 引擎 → 自定义引擎”中启用导入前，请先阅读警告。自定义引擎会运行可访问文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。请仅从可信来源导入，并在安装前核对清单和组件来源。安装后需要手动为环境选择引擎。关闭导入不会删除已安装的引擎。
 

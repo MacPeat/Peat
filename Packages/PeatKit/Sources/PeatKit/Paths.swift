@@ -164,6 +164,7 @@ public struct PeatPaths: Sendable {
     }
 
     public var downloads: URL { home.appending(path: "downloads", directoryHint: .isDirectory) }
+    public var renderers: URL { home.appending(path: "renderers", directoryHint: .isDirectory) }
     public var engines: URL { home.appending(path: "engines", directoryHint: .isDirectory) }
     public var bottles: URL { home.appending(path: "bottles", directoryHint: .isDirectory) }
     public var logs: URL { home.appending(path: "logs", directoryHint: .isDirectory) }

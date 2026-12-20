@@ -19,7 +19,7 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
     }
 
     private func manifest() throws -> EngineManifest {
-        return try BundledData.shared.defaultEngine
+        return try BundledData.highballOverlayFixture()
     }
 
     /// An engine like the shipped one: the runtime template carries every renderer, D3DMetal

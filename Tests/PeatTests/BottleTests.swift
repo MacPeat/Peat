@@ -58,8 +58,8 @@ final class BottleTests: XCTestCase {
         if case let .registry(key, _, _, _) = r.steps[0] { XCTAssertEqual(key, "HKCU\\Software\\X") } else { XCTFail() }
     }
 
-    func testManifestDecodes() throws {
-        let m = try BundledData.shared.defaultEngine
+    func testLegacyManifestDecodes() throws {
+        let m = try BundledData.highballOverlayFixture()
         XCTAssertEqual(m.arch, "x86_64")
         XCTAssertNotNil(m.licenses?["apple-gptk-license-2023-08-17"])
         XCTAssertEqual(EngineManifest.gatedRenderers["d3dmetal"], "apple-gptk-license-2023-08-17")

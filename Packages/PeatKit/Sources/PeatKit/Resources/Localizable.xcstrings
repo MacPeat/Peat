@@ -2869,6 +2869,24 @@
         }
       }
     },
+    "Choose a downloaded engine when you create or edit an environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un moteur téléchargé lors de la création ou de la modification d’un environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建或编辑环境时，可选择已下载的引擎。"
+          }
+        }
+      }
+    },
     "Choose a file…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4357,6 +4375,24 @@
         }
       }
     },
+    "Direct3D 10–12 on Metal • Experimental" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Direct3D 10 à 12 sur Metal • Expérimental"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Metal 运行 Direct3D 10–12 • 实验性"
+          }
+        }
+      }
+    },
     "DirectX 12 support" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4627,6 +4663,24 @@
         }
       }
     },
+    "Download %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载 %@"
+          }
+        }
+      }
+    },
     "Download again" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4641,6 +4695,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新下载"
+          }
+        }
+      }
+    },
+    "Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un seul téléchargement pour tous les environnements Wine compatibles. MetalSharp Wine utilise ses propres moteurs de rendu intégrés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载一次即可供兼容的 Wine 环境使用。MetalSharp Wine 使用内置渲染器。"
           }
         }
       }
@@ -4725,6 +4797,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载引擎 %@"
+          }
+        }
+      }
+    },
+    "Downloads" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargements"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载"
           }
         }
       }
@@ -7029,6 +7119,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "将在“%@”环境中运行。"
+          }
+        }
+      }
+    },
+    "Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclut Mullion, MetalVulkan, DXVK, D3DMetal 4 et WineMetalGL."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 Mullion、MetalVulkan、DXVK、D3DMetal 4 和 WineMetalGL。"
           }
         }
       }
@@ -9505,6 +9613,24 @@
         }
       }
     },
+    "New Wine environments download the standard graphics packages they need. Choose a graphics mode in the environment or override it for one game." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux environnements Wine téléchargent les composants graphiques par défaut dont ils ont besoin. Choisissez un mode graphique pour l’environnement ou un mode spécifique à un jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建的 Wine 环境会下载所需的标准图形组件。可以为环境选择图形模式，也可以为单个游戏单独指定。"
+          }
+        }
+      }
+    },
     "Next image" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -10417,6 +10543,24 @@
         }
       }
     },
+    "OpenGL on Metal • Experimental" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenGL sur Metal • Expérimental"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Metal 运行 OpenGL • 实验性"
+          }
+        }
+      }
+    },
     "Opens the game's own folder in the Finder, where mods and config files go." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -10467,6 +10611,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开此环境的 Windows“添加/删除程序”面板，用于管理你在其中安装的程序。"
+          }
+        }
+      }
+    },
+    "Optional" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Facultatif"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可选"
           }
         }
       }
@@ -12397,6 +12559,24 @@
         }
       }
     },
+    "Renderer installed" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur de rendu installé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染器已安装"
+          }
+        }
+      }
+    },
     "Renderer override" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -13513,6 +13693,24 @@
         }
       }
     },
+    "Shared renderers" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs de rendu partagés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享渲染器"
+          }
+        }
+      }
+    },
     "Show" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -14097,6 +14295,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "来源"
+          }
+        }
+      }
+    },
+    "Standard" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Par défaut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准"
           }
         }
       }
@@ -17353,6 +17569,24 @@
         }
       }
     },
+    "Uses shared renderers. Requires Rosetta." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilise les moteurs de rendu partagés. Nécessite Rosetta."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用共享渲染器。需要 Rosetta。"
+          }
+        }
+      }
+    },
     "usually 5–15 minutes" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -17559,6 +17793,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "vkd3d-proton（通过 Vulkan 运行 DirectX 12）"
+          }
+        }
+      }
+    },
+    "VKD3D-Proton and DXVK • Experimental" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VKD3D-Proton et DXVK • Expérimental"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "VKD3D-Proton 和 DXVK • 实验性"
           }
         }
       }
@@ -17901,6 +18153,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wine 构建版本"
+          }
+        }
+      }
+    },
+    "Wine engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wine 引擎"
           }
         }
       }

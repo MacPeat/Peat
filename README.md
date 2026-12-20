@@ -23,9 +23,19 @@ Peat leaves Highball's settings and data alone. To test with a completely empty 
 
 In **New environment**, choose **Change…** to see installed engines and available downloads. For an existing environment, use **Environment settings → Advanced → Engine** and review the change before applying it. Every program in that environment uses the selected engine. Switching between Rosetta and native Apple silicon opens the form for a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
 
-[Wine 11.0 from CrossOver 26.3](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) is available as r36 with D3DMetal 4.0 beta 3 and r37 with D3DMetal 3. Both use the same Wine and x87sidecar downloads. These profiles are in the catalog and work with custom imports off.
+## Download Wine and graphics
 
-The optional **Age of Empires IV** fix uses r36. For an isolated test, create a new environment with that profile and install the Steam game there. Applying the fix sets `HB_AOE4=1` and requests D3DMetal for that title. A mode you select in the game’s settings takes priority. D3DMetal still requires accepting Apple’s licence.
+**Settings → Downloads** lists the Wine engines and shared renderer packages separately. A download leaves your existing environments alone. Choose the engine when you create an environment, then choose its graphics mode or override the mode for one game.
+
+| Engine | Graphics |
+| --- | --- |
+| Sikarugir Wine 10 r32 and [CrossOver Wine 11 r38](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 3. DXMT is the initial mode. |
+| [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. |
+| Older Highball profiles | The original engine-local renderers remain available for compatibility and rollback. |
+
+For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. When several compatible versions of a renderer are installed, you can pin one in the environment’s graphics settings.
+
+D3DMetal uses version 4 on the current profiles and requires Apple’s licence. The optional **Age of Empires IV** fix still names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix scopes `HB_AOE4=1` and D3DMetal to the game. Your per-game mode takes priority.
 
 ### Test a custom engine
 
@@ -58,7 +68,15 @@ products="$PWD/DerivedData/Build/Products/Debug"
 open -n --env "PEAT_HOME=$PEAT_HOME" "$products/Peat Dev.app"
 ```
 
-Use `"$products/peat" engine install` for a headless first run. Omit the home override for normal use with `unset PEAT_HOME`. If you install the CLI from Settings, the link points to the app so it can also use its bundled tools.
+The CLI also supports independent downloads. These commands show the FEX build’s included modes and install the optional standalone Mullion renderer for modular Wine.
+
+```sh
+"$products/peat" renderer list --engine arm64-metalsharp17.0-r1
+"$products/peat" renderer install mullion-0.5.1
+"$products/peat" renderer list --engine x64-crossover26.3-r38
+```
+
+Use `"$products/peat" engine install --profile arm64-metalsharp17.0-r1` to download MetalSharp Wine with FEX, or `x64-metalsharp17.0-r1` for Rosetta. Use `"$products/peat" engine install` for the recommended modular Wine. Omit the home override for normal use with `unset PEAT_HOME`. If you install the CLI from Settings, the link points to the app so it can also use its bundled tools.
 
 ## Project repositories
 

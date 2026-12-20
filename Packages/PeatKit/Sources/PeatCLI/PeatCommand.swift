@@ -10,7 +10,7 @@ private struct Root: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: CommandLine.arguments.first.map { ($0 as NSString).lastPathComponent } == "peat-dev" ? "peat-dev" : "peat",
         abstract: "Peat — run Windows games on Apple Silicon. Free, open, engine-agnostic.",
-        subcommands: [Config.self, Engine.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
+        subcommands: [Config.self, Engine.self, RendererCommand.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
         defaultSubcommand: nil
     )
 }
@@ -23,7 +23,7 @@ func fail(_ message: String) -> Never {
 // MARK: - peat engine
 
 struct Engine: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Manage engines (Wine + renderers).", subcommands: [List.self, Install.self, Accept.self, Manifest.self])
+    static let configuration = CommandConfiguration(abstract: "Manage Wine engines.", subcommands: [List.self, Install.self, Accept.self, Manifest.self])
 
     struct Accept: AsyncParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Accept a license for an installed engine (e.g. apple-gptk-license-2023-08-17 to enable D3DMetal).")
@@ -35,7 +35,7 @@ struct Engine: AsyncParsableCommand {
                 fail("engine '\(engine)' is not installed; `peat engine list` shows the ids")
             }
             let e = try store.accept(license: license, engine: store.engine(engine))
-            print("accepted \(license) for \(e.id); renderers now: \(PeatKit.Renderer.allCases.filter { $0 == .wined3d || e.rendererDir($0.rawValue) != nil }.map(\.rawValue).joined(separator: ","))")
+            print("accepted \(license) for \(e.id); renderers now: \(e.graphicsModes.filter(e.canRun).map(\.rawValue).joined(separator: ","))")
         }
     }
 
@@ -72,11 +72,21 @@ struct Engine: AsyncParsableCommand {
     }
 
     struct Install: AsyncParsableCommand {
-        @Argument(help: "Optional path to a custom engine manifest. Defaults to Peat's bundled profile.") var manifest: String?
-        @Flag(name: .customLong("accept-d3dmetal-license"), help: "Accept Apple's Game Porting Toolkit license and install D3DMetal.") var acceptD3DMetal = false
+        @Argument(help: "Optional path to a custom engine manifest.") var manifest: String?
+        @Option(help: "Install a catalog profile by ID. The recommended engine is the default.") var profile: String?
+        @Flag(name: .customLong("accept-d3dmetal-license"), help: "Accept Apple's Game Porting Toolkit license to enable D3DMetal.") var acceptD3DMetal = false
 
         func run() async throws {
-            let m = try manifest.map { try EngineManifest.load(from: URL(fileURLWithPath: $0)) } ?? BundledData.shared.defaultEngine
+            let m: EngineManifest
+            if let profile {
+                guard manifest == nil else { fail("choose a catalog profile or a manifest file") }
+                guard let entry = try BundledData.shared.engines.first(where: { $0.id == profile }) else {
+                    fail("unknown profile '\(profile)' — see peat engine list --bundled")
+                }
+                m = entry
+            } else {
+                m = try manifest.map { try EngineManifest.load(from: URL(fileURLWithPath: $0)) } ?? BundledData.shared.defaultEngine
+            }
             guard m.runs(onMacOS: EngineManifest.currentMacOS) else {
                 throw PeatError.invalid("\(m.id) needs macOS \(m.minMacOS) or newer; this Mac runs \(EngineManifest.currentMacOS)")
             }
@@ -92,6 +102,76 @@ struct Engine: AsyncParsableCommand {
             }
             print("installed \(engine.id) at \(engine.root.path)")
             print("wine: \(try engine.wineVersion())")
+        }
+    }
+}
+
+struct RendererCommand: AsyncParsableCommand {
+    static let configuration = CommandConfiguration(commandName: "renderer", abstract: "Manage shared graphics packages.",
+                                                    subcommands: [List.self, Install.self, Select.self])
+
+    struct List: ParsableCommand {
+        @Option(help: "Show compatible packages or built-in modes for a runtime profile.") var engine: String?
+
+        func run() throws {
+            let data = try BundledData.shared
+            let store = RendererStore()
+            var packages = data.rendererPackages
+            if let engine {
+                let local = try? EngineStore().engine(engine)
+                guard let profile = local?.manifest ?? data.engines.first(where: { $0.id == engine }) else {
+                    fail("unknown engine '\(engine)'")
+                }
+                if profile.family == .metalSharp {
+                    for mode in PeatKit.Renderer.allCases where profile.adapter.source(for: mode) != nil {
+                        print("\(mode.rawValue)\tbuilt into \(profile.displayName)")
+                    }
+                    return
+                }
+                if profile.family == .highball {
+                    print(local?.graphicsModes.map(\.rawValue).joined(separator: ", ") ?? "Legacy engine-local renderers")
+                    return
+                }
+                packages = profile.compatibleRenderers(in: packages)
+            }
+            for package in packages {
+                let state = store.installed(package) ? "installed" : "available"
+                print("\(package.id)\t\(package.mode.rawValue)\t\(package.displayName)\t\(state)\(package.isStandard ? " (standard)" : "")")
+            }
+        }
+    }
+
+    struct Install: AsyncParsableCommand {
+        @Argument(help: "Release ID from peat renderer list.") var id: String
+
+        func run() async throws {
+            guard let package = try BundledData.shared.rendererPackages.first(where: { $0.id == id }) else {
+                fail("unknown shared renderer '\(id)' — see peat renderer list")
+            }
+            try await RendererStore().install(package)
+            print("installed \(package.displayName)")
+        }
+    }
+
+    struct Select: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Pin a graphics package version for one environment. The graphics mode stays unchanged.")
+        @Argument var bottle: String
+        @Argument var mode: PeatKit.Renderer
+        @Argument(help: "Installed release ID, or standard to clear the pin.") var id: String
+
+        func run() throws {
+            var b = try BottleStore().get(bottle)
+            let engine = try EngineStore().engine(b.settings.engineID)
+            if id == "standard" {
+                b.settings.rendererPackages.removeValue(forKey: mode.rawValue)
+            } else {
+                guard engine.selecting([mode.rawValue: id]).selectedPackage(for: mode)?.id == id else {
+                    fail("'\(id)' must be installed and compatible with \(engine.id) and \(mode.rawValue)")
+                }
+                b.settings.rendererPackages[mode.rawValue] = id
+            }
+            try b.save()
+            print("\(b.name) • \(mode.rawValue) • \(id)")
         }
     }
 }
@@ -119,12 +199,12 @@ struct Bottle: AsyncParsableCommand {
     struct Create: AsyncParsableCommand {
         @Argument var name: String
         @Option(help: "Engine id (default: newest installed).") var engine: String?
-        @Option(help: "Renderer: wined3d|dxmt|d3dmetal|dxvk (explicit choice; recipes won't override it)") var renderer: PeatKit.Renderer?
+        @Option(help: "Renderer: wined3d|dxmt|mullion|d3dmetal|dxvk|vkd3d|winemetalgl (explicit choice; recipes won't override it)") var renderer: PeatKit.Renderer?
         @Option(help: "Apply this recipe after creation (id or path).") var recipe: String?
 
         func run() async throws {
             let store = EngineStore()
-            let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: nil)
+            let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: BundledData.shared.defaultEngine.id)
             guard let eng else { fail("no engine installed") }
             print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
             var bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer)
@@ -170,9 +250,15 @@ struct Bottle: AsyncParsableCommand {
                 // Point the bottle at another installed engine. Run `bottle repair` afterwards only
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
+                let old = try EngineStore().engine(b.settings.engineID)
+                guard old.manifest.arch == eng.manifest.arch else { fail("create a separate environment for a different CPU architecture") }
+                try await RendererStore().prepare(for: eng.manifest)
+                b.settings.adaptGraphics(to: eng)
                 b.settings.engineID = eng.id
             case "renderer":
                 guard let r = PeatKit.Renderer(rawValue: value) else { fail("bad renderer") }
+                let engine = try EngineStore().engine(b.settings.engineID).selecting(b.settings.rendererPackages)
+                if r.availability(in: engine) == .notShipped { fail(r.unavailableReason(in: engine) ?? "unsupported renderer") }
                 b.settings.renderer = r
                 b.settings.rendererExplicit = true   // recipes must not clobber this (#29)
             case "winver":
@@ -568,7 +654,7 @@ struct Env: AsyncParsableCommand {
         let eng = try EngineStore().engine(b.settings.engineID)
         let env = try b.environment(engine: eng, renderer: renderer)
         for (k, v) in env.sorted(by: { $0.key < $1.key }) { print("export \(k)=\"\(v)\"") }
-        print("export PATH=\"\(eng.engineDir.appending(path: "bin").path):$PATH\"")
+        print("export PATH=\"\(eng.binDir.path):$PATH\"")
     }
 }
 
@@ -588,7 +674,7 @@ struct Tricks: AsyncParsableCommand {
         env["WINESERVER_BIN"] = eng.wineserverBinary.path
         env["WINE_BINDIR"] = eng.wineBinary.deletingLastPathComponent().path
         env["WINESERVER"] = eng.wineserverBinary.path
-        env["PATH"] = WinetricksWine.pathWithTools("\(eng.engineDir.appending(path: "bin").path):/usr/bin:/bin:/usr/sbin:/sbin")
+        env["PATH"] = WinetricksWine.pathWithTools("\(eng.binDir.path):/usr/bin:/bin:/usr/sbin:/sbin")
         // bash, as the recipe path runs it (winetricks' macOS guidance). bash drops the DYLD vars
         // under SIP like sh does, so they reach wine through WinetricksWine's script.
         env = WinetricksWine.environment(env, wine: eng.wineBinary, script: try WinetricksWine.installScript(in: PeatPaths()))
@@ -624,8 +710,7 @@ struct Verify: AsyncParsableCommand {
         if library.isEmpty { fail("no installed games matched") }
         var rs = renderers
         if rs.isEmpty {
-            rs = [.dxvk, .dxmt]
-            if eng.rendererDir("d3dmetal") != nil { rs.append(.d3dmetal) }
+            rs = eng.graphicsModes.filter { $0 != .wined3d && eng.canRun($0) }
         }
         print("verifying \(library.count) game(s) × \(rs.map(\.rawValue).joined(separator: ",")) — \(seconds)s each; display must stay awake")
         let verifier = Verifier(engine: eng, bottle: b)

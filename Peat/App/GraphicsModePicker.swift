@@ -9,11 +9,19 @@ struct GraphicsModePicker: View {
     let bottle: Bottle
 
     private var live: Bottle { state.bottles.first { $0.name == bottle.name } ?? bottle }
-    // Listed when the engine ships it, licence accepted or not: picking it with the licence
-    // still to accept makes the next Play ask for it, in context (highball#138: the option
-    // was hidden until then and the reporter could not find it).
-    private var d3dmetalAvailable: Bool { state.engine(for: live).map { Renderer.d3dmetal.availability(in: $0) != .notShipped } ?? false }
-    private var vkd3dAvailable: Bool { state.engine(for: live)?.rendererDir("vkd3d") != nil }
+    private var engine: InstalledEngine? { state.engine(for: live) }
+
+    private func name(_ mode: Renderer) -> String {
+        engine?.graphicsName(mode) ?? GamePageCopy.plainName(mode)
+    }
+
+    private func packageSelection(for mode: Renderer) -> Binding<String> {
+        Binding(get: { live.settings.rendererPackages[mode.rawValue] ?? "" }, set: { id in
+            var copy = live
+            copy.settings.rendererPackages[mode.rawValue] = id.isEmpty ? nil : id
+            state.update(copy)
+        })
+    }
 
     /// nil = Automatic.
     private var selection: Binding<Renderer?> {
@@ -31,17 +39,31 @@ struct GraphicsModePicker: View {
             HStack(spacing: 10) {
                 Picker(L("Graphics mode"), selection: selection) {
                     Text(L("Automatic")).tag(Renderer?.none)
-                    Text(GamePageCopy.plainName(.dxmt)).tag(Renderer?.some(.dxmt))
-                    Text(GamePageCopy.plainName(.dxvk)).tag(Renderer?.some(.dxvk))
-                    if vkd3dAvailable { Text(GamePageCopy.plainName(.vkd3d)).tag(Renderer?.some(.vkd3d)) }
-                    if d3dmetalAvailable { Text(GamePageCopy.plainName(.d3dmetal)).tag(Renderer?.some(.d3dmetal)) }
-                    Text(GamePageCopy.plainName(.wined3d)).tag(Renderer?.some(.wined3d))
+                    ForEach(engine?.graphicsModes ?? [], id: \.self) { mode in
+                        Text(name(mode)).tag(Renderer?.some(mode))
+                    }
                 }
                 .labelsHidden().frame(maxWidth: 260)
             }
+            if let engine, engine.manifest.family == .wine {
+                let packages = (try? BundledData.shared.rendererPackages) ?? []
+                let installed = engine.manifest.compatibleRenderers(in: packages).filter { state.installedRendererIDs.contains($0.id) }
+                ForEach(engine.graphicsModes, id: \.self) { mode in
+                    let choices = installed.filter { $0.mode == mode }
+                    if choices.count > 1 {
+                        Picker(Renderer.displayName(mode), selection: packageSelection(for: mode)) {
+                            Text(L("Standard")).tag("")
+                            ForEach(choices) { package in
+                                Text(package.displayName).tag(package.id)
+                            }
+                        }
+                        .frame(maxWidth: 310)
+                    }
+                }
+            }
             Text(live.settings.rendererExplicit
-                 ? String(format: L("%@ for every game in this environment, whatever the database says. A game that only has DirectX 12 still gets a mode that has it."), GamePageCopy.plainName(live.settings.renderer))
-                 : String(format: L("The mode verified for each game; %@ for games without a verdict."), GamePageCopy.plainName(live.settings.renderer)))
+                 ? String(format: L("%@ for every game in this environment, whatever the database says. A game that only has DirectX 12 still gets a mode that has it."), name(live.settings.renderer))
+                 : String(format: L("The mode verified for each game; %@ for games without a verdict."), name(live.settings.renderer)))
                 .font(.caption).foregroundStyle(.secondary)
         }
     }
