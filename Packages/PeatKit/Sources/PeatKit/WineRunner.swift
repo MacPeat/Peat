@@ -811,9 +811,7 @@ public struct WineRunner: Sendable {
         let current = bottle.settings.commandIsControl
         guard current != bottle.settings.commandIsControlSynced else { return }
         guard (try? await setKeyboardMapping(commandIsControl: current)) != nil else { return }
-        var copy = bottle
-        copy.settings.commandIsControlSynced = current
-        try? copy.save()
+        markSynced { $0.commandIsControlSynced = current }
     }
 
     public func setKeyboardMapping(commandIsControl: Bool) async throws {

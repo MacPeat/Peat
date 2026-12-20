@@ -19,6 +19,10 @@ Peat uses Swift 6 with complete concurrency checking. Xcode resolves the pinned 
 
 Peat leaves Highball's settings and data alone. To test with a completely empty home, set `PEAT_HOME` to a fresh directory in the scheme’s **Run → Arguments → Environment Variables** or use the commands below. This override leaves the saved home unchanged.
 
+## Choose an engine
+
+In **New environment**, choose **Change…** to see installed engines and available downloads. For an existing environment, use **Environment settings → Advanced → Engine** and review the change before applying it. Every program in that environment uses the selected engine. Switching between Rosetta and native Apple silicon opens the form for a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
+
 ## Build and test from Terminal
 
 Run these commands from the directory containing `Peat.xcodeproj`.

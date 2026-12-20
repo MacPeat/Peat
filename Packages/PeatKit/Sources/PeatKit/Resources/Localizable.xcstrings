@@ -1897,6 +1897,24 @@
         }
       }
     },
+    "An environment with this name already exists." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement portant ce nom existe déjà."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此名称的环境已存在。"
+          }
+        }
+      }
+    },
     "An installer or game from your Mac. Or drop it onto this window." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2257,6 +2275,24 @@
         }
       }
     },
+    "Beta" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bêta"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试版"
+          }
+        }
+      }
+    },
     "Blocked" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2563,6 +2599,24 @@
         }
       }
     },
+    "Changing the engine affects every program in this environment. You’ll review the switch before anything changes." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer de moteur affecte tous les programmes de cet environnement. Vous pourrez vérifier le changement avant de le lancer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更换引擎会影响此环境中的所有程序。任何更改开始前，你都可以查看并确认切换。"
+          }
+        }
+      }
+    },
     "Check for Updates…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2689,6 +2743,42 @@
         }
       }
     },
+    "Choose an engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择引擎"
+          }
+        }
+      }
+    },
+    "Choose an engine…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un moteur…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择引擎…"
+          }
+        }
+      }
+    },
     "Choose cover image…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2739,6 +2829,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择光盘上的程序"
+          }
+        }
+      }
+    },
+    "Choose what this environment will run with." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le moteur de cet environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择此环境使用的引擎。"
           }
         }
       }
@@ -3363,6 +3471,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在 %2$@ 上创建“%1$@”环境"
+          }
+        }
+      }
+    },
+    "Custom" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personnalisé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义"
           }
         }
       }
@@ -4051,6 +4177,42 @@
         }
       }
     },
+    "Download" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载"
+          }
+        }
+      }
+    },
+    "Download & create" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger et créer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载并创建"
+          }
+        }
+      }
+    },
     "Download again" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4149,6 +4311,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载引擎 %@"
+          }
+        }
+      }
+    },
+    "Downloads before setup" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement avant la configuration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置前先下载"
           }
         }
       }
@@ -5335,6 +5515,24 @@
         }
       }
     },
+    "From %@ to %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De %@ à %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 %@ 切换至 %@"
+          }
+        }
+      }
+    },
     "From the compatibility database." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6273,6 +6471,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装启动器"
+          }
+        }
+      }
+    },
+    "Install again" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinstaller"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新安装"
           }
         }
       }
@@ -7963,6 +8179,24 @@
         }
       }
     },
+    "Missing" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manquant"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺失"
+          }
+        }
+      }
+    },
     "Mode for this game" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8371,6 +8605,24 @@
         }
       }
     },
+    "Native Apple silicon" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Natif Apple silicon"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apple 芯片原生"
+          }
+        }
+      }
+    },
     "Native Mac build on Steam" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8631,6 +8883,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无图片"
+          }
+        }
+      }
+    },
+    "No other compatible engines are available for this Mac." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun autre moteur compatible n’est disponible pour ce Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 没有其他可用的兼容引擎。"
+          }
+        }
+      }
+    },
+    "No other engines are available for this Mac." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun autre moteur n’est disponible pour ce Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 Mac 没有其他可用的引擎。"
           }
         }
       }
@@ -11353,6 +11641,24 @@
         }
       }
     },
+    "Requires a new environment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite un nouvel environnement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要新环境"
+          }
+        }
+      }
+    },
     "Requires accepting" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -11439,6 +11745,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "100% 下启用 Retina 原生分辨率"
+          }
+        }
+      }
+    },
+    "Retry" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réessayer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试"
           }
         }
       }
@@ -11725,6 +12049,24 @@
         }
       }
     },
+    "Runs through Rosetta" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fonctionne avec Rosetta"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 Rosetta 运行"
+          }
+        }
+      }
+    },
     "Save" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -11883,6 +12225,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索你的游戏"
+          }
+        }
+      }
+    },
+    "Selected engine: %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur sélectionné : %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择引擎：%@"
           }
         }
       }
@@ -14041,6 +14401,24 @@
         }
       }
     },
+    "The engine is the Wine build and graphics layers Peat runs games with. Choose it when creating an environment, or under Advanced in that environment’s settings. An update never moves an environment to a different Wine build on its own." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le moteur comprend la version de Wine et les couches graphiques utilisées par Peat. Choisissez-le à la création d’un environnement ou dans les réglages avancés de cet environnement. Une mise à jour ne fait jamais passer automatiquement un environnement à une autre version de Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎是 Peat 运行游戏所使用的 Wine 构建版本及图形层。你可以在创建环境时选择引擎，也可以在该环境的“高级”设置中更换。更新不会自行将环境迁移到不同的 Wine 构建版本。"
+          }
+        }
+      }
+    },
     "The engine is the Wine build and graphics layers Peat runs games with. Peat picks it; an update never moves an environment to a different Wine build on its own." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -14563,6 +14941,24 @@
         }
       }
     },
+    "This creates a separate environment. Games, saves, settings and Steam sign-in stay in ‘%@’." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement distinct sera créé. Les jeux, sauvegardes, réglages et la connexion Steam restent dans « %@ »."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会创建独立的新环境。游戏、存档、设置及 Steam 登录状态会保留在“%@”中。"
+          }
+        }
+      }
+    },
     "This engine has no usable frame generation component. Build or install the component for this engine." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -14577,6 +14973,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前引擎没有可用的帧生成组件。请为此引擎构建或安装该组件。"
+          }
+        }
+      }
+    },
+    "This engine requires macOS %@ or later." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce moteur nécessite macOS %@ ou une version ultérieure."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此引擎需要 macOS %@ 或更新版本。"
           }
         }
       }
@@ -15393,6 +15807,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用其他位置的 Lossless Scaling DLL…"
+          }
+        }
+      }
+    },
+    "Use engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser ce moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用此引擎"
           }
         }
       }
@@ -16233,6 +16665,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你也可以像之前一样，不应用修复方案直接开始游戏。"
+          }
+        }
+      }
+    },
+    "You can change engine builds later. Moving between Rosetta and native Apple silicon requires a new environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pourrez changer de version du moteur plus tard. Passer de Rosetta à un moteur natif Apple silicon nécessite un nouvel environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以后可以更换引擎构建版本。在 Rosetta 与 Apple 芯片原生引擎之间切换需要创建新环境。"
           }
         }
       }
