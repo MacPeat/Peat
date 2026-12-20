@@ -66,8 +66,12 @@ echo "symlinks ok: $n runtime links, none broken, none absolute"
 
 step "bottle create (wineboot)"
 "$CLI" bottle create e2e
-"$CLI" renderer list --engine "$ENGINE_ID" | grep -E '^d3dmetal-4\..*installed \(standard\)' || {
-  echo "the environment did not prepare shared D3DMetal 4"; exit 1; }
+"$CLI" renderer list --engine "$ENGINE_ID" | grep -E '^d3dmetal-4\.0b4[[:space:]].*installed \(standard\)' || {
+  echo "the environment did not prepare shared D3DMetal 4.0 beta 4"; exit 1; }
+GPTK="$PEAT_HOME/renderers/d3dmetal-4.0b4/d3dmetal"
+test -f "$GPTK/License.rtf" && test -f "$GPTK/Acknowledgements.rtf" || {
+  echo "missing GPTK notices"; exit 1; }
+test ! -e "$PEAT_HOME/renderers/d3dmetal-4.0b3" || { echo "unexpected beta 3 download"; exit 1; }
 
 # The 32-bit half is built by a 32-bit rundll32; when that fails, wineboot still exits 0 and
 # the bottle can't run any 32-bit installer — which is most of them (issue #37). The runner

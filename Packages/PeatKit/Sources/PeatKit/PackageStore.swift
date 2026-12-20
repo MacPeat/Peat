@@ -141,7 +141,8 @@ extension PackageStore {
         return count == 0 ? nil : "which already holds \(count) items"
     }
 
-    func extract(_ archive: URL, component: EngineManifest.Component, name: String, into root: URL, omitTemplateRenderers: Bool = false) throws {
+    func extract(_ archive: URL, component: EngineManifest.Component, name: String, into root: URL,
+                 omitTemplateRenderers: Bool = false, notices: [String] = []) throws {
         guard let ex = component.extract else {
             // Plain file (e.g. winetricks script): copy into tools/.
             let tools = root.appending(path: "tools", directoryHint: .isDirectory)
@@ -184,6 +185,10 @@ extension PackageStore {
         try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
         try? FileManager.default.removeItem(at: dest)
         try FileManager.default.moveItem(at: source, to: dest)
+        // Some archives put required notices next to the selected subtree.
+        for file in notices {
+            try FileManager.default.moveItem(at: scratch.appending(path: file), to: dest.appending(path: file))
+        }
         try? FileManager.default.removeItem(at: scratch)
     }
 

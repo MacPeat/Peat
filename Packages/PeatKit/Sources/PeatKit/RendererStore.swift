@@ -39,7 +39,18 @@ public struct RendererStore: PackageStore {
         for (role, component) in sorted {
             try Task.checkCancellation()
             let archive = try await download(component, name: role, progress: progress)
-            try extract(archive, component: component, name: role, into: staging)
+            let gptk = role == "d3dmetal" && component.extract?.subpath == "redist/lib"
+            try extract(archive, component: component, name: role, into: staging,
+                        notices: gptk ? ["License.rtf", "Acknowledgements.rtf"] : [])
+            if gptk {
+                // In addition to the catalog checksum, require Apple's signature
+                // on the native components before publishing the shared overlay.
+                let external = staging.appending(path: "renderers/d3dmetal/external")
+                for library in ["D3DMetal.framework", "libd3dshared.dylib", "CrossArchitecture.framework"] {
+                    try Shell.run("/usr/bin/codesign", ["--verify", "--strict", "-R=anchor apple",
+                                                        external.appending(path: library).path])
+                }
+            }
         }
 
         let root = staging.appending(path: "renderers")

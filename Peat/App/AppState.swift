@@ -241,14 +241,26 @@ final class AppState {
     /// runs in any environment: the move kills a bottle's Wine processes, so a running game or
     /// Steam client makes it wait for the next launch (EngineStore.autoUpdateAllowed).
     private var autoUpdateTried = false
-    func maybeAutoUpdateEngine() {
+    private var rendererUpdatesTried = Set<String>()
+    private func maybeAutoUpdateRuntimes(_ packages: [RendererPackage]) {
         #if DEBUG
         // HB_DEBUG_NO_ENGINE_UPDATE=1 keeps a scratch build from downloading and applying an engine
         // update in the home it is pointed at: one launched for screenshots on the test Mac pulled
         // a whole engine into its real home (2026-10-06).
         if ProcessInfo.processInfo.environment["HB_DEBUG_NO_ENGINE_UPDATE"] != nil { return }
         #endif
-        guard !autoUpdateTried, !busy, !needsOnboarding, runningSessions.isEmpty,
+        guard !busy, !needsOnboarding, runningSessions.isEmpty else { return }
+        // Each shared release installs side by side. A cancelled download can
+        // be retried from Downloads without the next refresh restarting it.
+        for bottle in bottles {
+            guard let engine = engines.first(where: { $0.id == bottle.settings.engineID }),
+                  let package = engine.selecting(bottle.settings.rendererPackages)
+                    .standardRendererUpdate(in: packages, installed: installedRendererIDs),
+                  rendererUpdatesTried.insert(package.id).inserted else { continue }
+            downloadRenderer(package)
+            return
+        }
+        guard !autoUpdateTried,
               let update = engineUpdate, let current = defaultEngine,
               EngineStore.autoUpdateAllowed(from: current.manifest, to: update) else { return }
         autoUpdateTried = true
@@ -1408,7 +1420,7 @@ final class AppState {
         steamOwnedRefresh()
         finishEpicSwitches { [self] in epicRefresh() }
         gogRefresh()
-        maybeAutoUpdateEngine()
+        maybeAutoUpdateRuntimes(releases)
         if gameDB.byAppID.isEmpty {
             gameDB = GameDB(directories: GameDB.defaultDirectories())
         }

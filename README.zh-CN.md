@@ -27,7 +27,7 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 通过环境设置或游戏“高级”页面上的“更改…”切换引擎。旧环境保留原来的引擎版本。切换 CPU 架构需新建环境，原有游戏、存档和登录信息保留在原环境中。
 
-在“设置 → 下载”中可以分别下载 Wine 引擎和共享渲染器。Sikarugir Wine 10 r32 和 CrossOver Wine 11 r38 共用图形组件。新环境默认使用 DXMT，选择 D3DMetal 时使用 4.0 beta 3，需先接受 Apple 的许可协议。还可以下载实验性的 Mullion、MetalVulkan 和 WineMetalGL。旧版 Highball 引擎保留原来的渲染器。
+在“设置 → 下载”中可以分别下载 Wine 引擎和共享渲染器。Sikarugir Wine 10 r32 和 CrossOver Wine 11 r38 共用图形组件。新环境默认使用 DXMT，选择 D3DMetal 时使用 4.0 beta 4，需先接受 Apple 的许可协议。使用标准版的环境会并行安装新版本，锁定到 beta 3 的环境仍使用 beta 3。还可以下载实验性的 Mullion、MetalVulkan 和 WineMetalGL。旧版 Highball 引擎保留原来的渲染器。
 
 [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) 提供原生 ARM（FEX）和 Intel（Rosetta）两种版本。两者都使用已签名应用内置的图形后端，默认使用 Mullion。可以在环境设置中选择图形模式，也可以为单个游戏单独指定。
 

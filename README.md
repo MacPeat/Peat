@@ -29,17 +29,19 @@ To switch engines, choose **Change…** in the environment’s settings or on a 
 
 ## Download Wine and graphics
 
-**Settings → Downloads** lists the Wine engines and shared renderer packages separately. A download leaves your existing environments alone. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
+**Settings → Downloads** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
 
 | Engine | Graphics |
 | --- | --- |
-| Sikarugir Wine 10 and [CrossOver 26.3 with Wine 11](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 3. DXMT is the initial mode. |
+| Sikarugir Wine 10 and [CrossOver 26.3 with Wine 11](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 4. DXMT is the initial mode. |
 | [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. MetalSharp includes D3DMetal 4.0 beta 4 on macOS 27. |
 | Older Highball profiles | The original engine-local renderers remain available for compatibility and rollback. |
 
 For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. When several compatible versions of a renderer are installed, you can pin one in the environment’s graphics settings.
 
-D3DMetal uses version 4 on the current profiles and requires Apple’s licence. The optional **Age of Empires IV** fix still names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix scopes `HB_AOE4=1` and D3DMetal to the game. Your per-game mode takes priority.
+D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](https://github.com/MacPeat/peat-catalog/blob/3.3.0/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
+
+The optional **Age of Empires IV** fix still names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix scopes `HB_AOE4=1` and D3DMetal to the game. Your per-game mode takes priority.
 
 ### Test a custom engine
 

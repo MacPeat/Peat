@@ -2,7 +2,7 @@
 
 An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
-The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.2.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
+The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.3.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
 
 | Family | Layout and selection |
 | --- | --- |
@@ -15,6 +15,10 @@ The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatR
 The catalog’s `engineFamilies` array drives the creation, switch and download menus. Each entry points to one current profile per CPU architecture. `profiles` order determines the initial CPU option. When switching, Peat prefers the architecture in use. Preview visibility and the macOS minimum still apply. The actual environment continues to store the exact profile ID. Historical IDs remain available for restoring a missing engine and for CLI use.
 
 `builtInGraphics` gives the version labels for a family’s current profiles. A renderer shared between Wine installations gets its version from `rendererPackages`. Both setup and launch resolve compatibility against the Wine checksum and architecture. Choosing a backend during creation records an explicit preference. An optional download must finish before Peat creates the environment or changes an existing preference.
+
+The app checks for a newer standard when a compatible shared backend is already installed. An environment with an exact pin continues using the pinned package. Peat installs the new version alongside existing versions and leaves Wine and the Windows prefix untouched.
+
+D3DMetal 4.0 beta 4 comes from a [mirror of Apple’s GPTK redistributable](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). Peat checks the catalog SHA-256, verifies Apple’s signatures on the two frameworks and shared library, and keeps `License.rtf` and `Acknowledgements.rtf` with the overlay. The x86_64 Direct3D 12 export table matches the existing timestamp shim.
 
 ## Contract and identity
 

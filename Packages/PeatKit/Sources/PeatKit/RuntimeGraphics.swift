@@ -32,6 +32,18 @@ extension InstalledEngine {
         return copy
     }
 
+    /// A catalog update can change the standard while the Wine build stays
+    /// the same. Only upgrade an existing shared backend an environment follows.
+    public func standardRendererUpdate(in packages: [RendererPackage], installed: Set<String>) -> RendererPackage? {
+        guard manifest.family == .wine else { return nil }
+        let compatible = manifest.compatibleRenderers(in: packages)
+        let present = Set(compatible.filter { installed.contains($0.id) }.map(\.mode))
+        return compatible.first {
+            $0.isStandard && !installed.contains($0.id) && present.contains($0.mode)
+                && rendererPins[$0.mode.rawValue] == nil
+        }
+    }
+
     public func selectedPackage(for mode: Renderer, installedOnly: Bool = true) -> RendererPackage? {
         guard manifest.family == .wine, let packages = try? BundledData.shared.rendererPackages else { return nil }
         let store = rendererStore
