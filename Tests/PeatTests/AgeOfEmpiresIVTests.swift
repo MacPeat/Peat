@@ -33,15 +33,34 @@ final class AgeOfEmpiresIVTests: XCTestCase {
         XCTAssertTrue(settings.environment(forGame: row.id).isEmpty)
         var runner = RecipeRunner(paths: PeatPaths(home: root), engine: engine, bottle: Bottle(url: root, settings: settings))
         _ = try await runner.apply(recipe)
-        let saved = try Bottle.load(root).settings
+        let bottle = try Bottle.load(root)
+        let saved = bottle.settings
         XCTAssertEqual(runner.bottle.settings.launchRenderer(for: row), .d3dmetal)
         XCTAssertEqual(saved.launchRenderer(for: row), .d3dmetal)
         XCTAssertEqual(saved.launchRenderer(for: row, gameOverride: .dxvk), .dxvk)
-        XCTAssertEqual(saved.environment(forGame: row.id), ["HB_AOE4": "1"])
+        let game = saved.environment(forGame: row.id)
+        XCTAssertEqual(game, ["HB_AOE4": "1", "ROSETTA_ADVERTISE_AVX": "1"])
+        XCTAssertFalse(saved.advertiseAVX)
+        XCTAssertNil(saved.environment["ROSETTA_ADVERTISE_AVX"])
+        let launch = try bottle.environment(engine: engine, renderer: .wined3d, extra: game)
+        XCTAssertEqual(launch["ROSETTA_ADVERTISE_AVX"], "1")
+        let other = try bottle.environment(engine: engine, renderer: .wined3d, extra: saved.environment(forGame: "another-game"))
+        XCTAssertNil(other["ROSETTA_ADVERTISE_AVX"])
         XCTAssertEqual(saved.renderer, .dxmt)
         XCTAssertTrue(saved.rendererExplicit)
         XCTAssertNil(saved.environment["HB_AOE4"])
         XCTAssertTrue(saved.environment(forGame: "another-game").isEmpty)
         XCTAssertEqual(saved.gameRenderers, [row.id: .d3dmetal])
+    }
+
+    func testExistingFixPicksUpAVXOnNextLaunch() throws {
+        let row = try XCTUnwrap(GameDB(directories: GameDB.defaultDirectories())[1466860])
+        let recipe = try XCTUnwrap(BundledData.shared.recipes[row.id])
+        var settings = BottleSettings(name: "Games", engineID: "x64-crossover26.3-r38")
+        settings.recipes = [row.id]
+        settings.gameEnvironment[row.id] = ["HB_AOE4": "1"]
+        XCTAssertEqual(Recipe.syncScopedEnvironment(of: recipe, in: &settings), ["ROSETTA_ADVERTISE_AVX"])
+        XCTAssertEqual(settings.environment(forGame: row.id), ["HB_AOE4": "1", "ROSETTA_ADVERTISE_AVX": "1"])
+        XCTAssertFalse(settings.advertiseAVX)
     }
 }

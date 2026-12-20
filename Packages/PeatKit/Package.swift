@@ -11,7 +11,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/MacPeat/peat-catalog.git", from: "3.3.0"),
-        .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.1.1"),
+        .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.1.2"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2")
     ],
     targets: [

@@ -41,7 +41,7 @@ For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/relea
 
 D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](https://github.com/MacPeat/peat-catalog/blob/3.3.0/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
 
-The optional **Age of Empires IV** fix still names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix scopes `HB_AOE4=1` and D3DMetal to the game. Your per-game mode takes priority.
+The optional **Age of Empires IV** fix names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
 
 ### Test a custom engine
 

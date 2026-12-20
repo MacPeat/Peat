@@ -31,7 +31,7 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) 提供原生 ARM（FEX）和 Intel（Rosetta）两种版本。两者都使用已签名应用内置的图形后端，默认使用 Mullion。可以在环境设置中选择图形模式，也可以为单个游戏单独指定。
 
-《帝国时代 IV》的可选修复仍指向先前测试的 r36。新环境可选择 r38，沿用相同的 Wine 和 x87sidecar，仅为此游戏设置 `HB_AOE4=1` 和 D3DMetal。
+《帝国时代 IV》的可选修复仍指向先前测试的 r36。新环境可选择 r38，沿用相同的 Wine 和 x87sidecar。此修复仅为该游戏请求 D3DMetal、通过 Rosetta 向游戏报告 AVX 支持并设置 `HB_AOE4=1`。环境的 AVX 开关可以保持关闭。单独为该游戏选择的图形模式优先。
 
 自定义引擎导入默认关闭。在“设置 → 引擎 → 自定义引擎”中启用导入前，请先阅读警告。自定义引擎会运行可访问文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。请仅从可信来源导入，并在安装前核对清单和组件来源。安装后需要手动为环境选择引擎。关闭导入不会删除已安装的引擎。
 
