@@ -10,8 +10,8 @@ let package = Package(
         .library(name: "PeatCLI", targets: ["PeatCLI"])
     ],
     dependencies: [
-        .package(url: "https://github.com/MacPeat/peat-catalog.git", from: "2.0.0"),
-        .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.0.0"),
+        .package(url: "https://github.com/MacPeat/peat-catalog.git", from: "2.1.1"),
+        .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.1.1"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2")
     ],
     targets: [

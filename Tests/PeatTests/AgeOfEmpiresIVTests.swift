@@ -1,0 +1,44 @@
+import XCTest
+@testable import PeatKit
+
+final class AgeOfEmpiresIVTests: XCTestCase {
+    func testOptionalFixSelectsPeatsRuntimeAndIsScopedToTheSteamGame() async throws {
+        let catalog = try BundledData.shared
+        let db = GameDB(directories: GameDB.defaultDirectories())
+        let row = try XCTUnwrap(db[1466860])
+        let recipe = try XCTUnwrap(catalog.recipes[row.id])
+        XCTAssertTrue(recipe.isOptIn)
+        XCTAssertEqual(recipe.requires, ["steam"])
+        XCTAssertNil(recipe.renderer)
+        XCTAssertEqual(recipe.gameRenderer, .d3dmetal)
+        let profile = try XCTUnwrap(catalog.engines.first { $0.id == recipe.engine })
+        XCTAssertNotEqual(profile.id, catalog.defaultEngine.id)
+        XCTAssertEqual(profile.arch, "x86_64")
+        XCTAssertTrue(profile.requiresRosetta)
+        XCTAssertTrue(profile.runs(onMacOS: "27.0"))
+        XCTAssertEqual(recipe.engineToOffer(current: catalog.defaultEngine, known: catalog.engines)?.id, profile.id)
+        XCTAssertNil(recipe.engineToOffer(current: profile, known: catalog.engines))
+        XCTAssertEqual(profile.id, "x64-crossover26.3-r36")
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: false)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let engine = InstalledEngine(manifest: profile, root: root)
+        var settings = BottleSettings(name: "test", engineID: profile.id)
+        settings.renderer = .dxmt
+        settings.rendererExplicit = true
+        XCTAssertNil(settings.launchRenderer(for: row))
+        XCTAssertTrue(settings.environment(forGame: row.id).isEmpty)
+        var runner = RecipeRunner(paths: PeatPaths(home: root), engine: engine, bottle: Bottle(url: root, settings: settings))
+        _ = try await runner.apply(recipe)
+        let saved = try Bottle.load(root).settings
+        XCTAssertEqual(runner.bottle.settings.launchRenderer(for: row), .d3dmetal)
+        XCTAssertEqual(saved.launchRenderer(for: row), .d3dmetal)
+        XCTAssertEqual(saved.launchRenderer(for: row, gameOverride: .dxvk), .dxvk)
+        XCTAssertEqual(saved.environment(forGame: row.id), ["HB_AOE4": "1"])
+        XCTAssertEqual(saved.renderer, .dxmt)
+        XCTAssertTrue(saved.rendererExplicit)
+        XCTAssertNil(saved.environment["HB_AOE4"])
+        XCTAssertTrue(saved.environment(forGame: "another-game").isEmpty)
+        XCTAssertEqual(saved.gameRenderers, [row.id: .d3dmetal])
+    }
+}

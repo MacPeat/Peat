@@ -23,6 +23,10 @@ Peat leaves Highball's settings and data alone. To test with a completely empty 
 
 In **New environment**, choose **Change…** to see installed engines and available downloads. For an existing environment, use **Environment settings → Advanced → Engine** and review the change before applying it. Every program in that environment uses the selected engine. Switching between Rosetta and native Apple silicon opens the form for a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
 
+[Wine 11.0 from CrossOver 26.3](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) is available as r36 with D3DMetal 4.0 beta 3 and r37 with D3DMetal 3. Both use the same Wine and x87sidecar downloads. These profiles are in the catalog and work with custom imports off.
+
+The optional **Age of Empires IV** fix uses r36. For an isolated test, create a new environment with that profile and install the Steam game there. Applying the fix sets `HB_AOE4=1` and requests D3DMetal for that title. A mode you select in the game’s settings takes priority. D3DMetal still requires accepting Apple’s licence.
+
 ## Build and test from Terminal
 
 Run these commands from the directory containing `Peat.xcodeproj`.

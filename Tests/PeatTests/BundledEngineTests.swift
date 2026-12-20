@@ -101,20 +101,19 @@ final class BundledEngineTests: XCTestCase {
         }
         XCTAssertEqual(try one("x64-crossover26.3-r20").components["wine"]?.sha256, try one("x64-crossover26.3-r21").components["wine"]?.sha256,
                        "one Wine build behind both, downloaded once")
-        // Every older plain Wine 11 pin is offered the newest plain revision on macOS 27 (r35 since
-        // the D3DMetal 4 line moved to r34, below), never a D3DMetal 4 one.
+        // Older plain Wine 11 pins stay on the D3DMetal 3 variant.
         for pin in ["x64-crossover26.3-r5", "x64-crossover26.3-r7", "x64-crossover26.3-r8", "x64-crossover26.3-r9", "x64-crossover26.3-r15", "x64-crossover26.3-r19",
                     "x64-crossover26.3-r21", "x64-crossover26.3-r23", "x64-crossover26.3-r25", "x64-crossover26.3-r27",
-                    "x64-crossover26.3-r29", "x64-crossover26.3-r31", "x64-crossover26.3-r33"] {
+                    "x64-crossover26.3-r29", "x64-crossover26.3-r31", "x64-crossover26.3-r33", "x64-crossover26.3-r35"] {
             let wanted = try one(pin)
             let offered = all.filter { EngineManifest.satisfies(current: $0, wanted: wanted) && $0.runs(onMacOS: "27.0") }
                 .max { (EngineManifest.revision(of: $0.id) ?? 0) < (EngineManifest.revision(of: $1.id) ?? 0) }
-            XCTAssertEqual(offered?.id, "x64-crossover26.3-r35", "a pin on \(pin) must get the newest D3DMetal 3 revision")
+            XCTAssertEqual(offered?.id, "x64-crossover26.3-r37", "a pin on \(pin) must get the newest D3DMetal 3 revision")
         }
         let forzaPin = try one("x64-crossover26.3-r18")
         let forOffer = all.filter { EngineManifest.satisfies(current: $0, wanted: forzaPin) && $0.runs(onMacOS: "27.0") }
             .max { (EngineManifest.revision(of: $0.id) ?? 0) < (EngineManifest.revision(of: $1.id) ?? 0) }
-        XCTAssertEqual(forOffer?.id, "x64-crossover26.3-r34", "Forza Horizon 6's pin gets the newest D3DMetal 4 revision")
+        XCTAssertEqual(forOffer?.id, "x64-crossover26.3-r36", "Forza Horizon 6's pin gets the newest D3DMetal 4 revision")
         XCTAssertFalse(EngineManifest.satisfies(current: try one("x64-crossover26.3-r21"), wanted: forzaPin), "r21 lacks D3DMetal 4")
     }
 
@@ -309,13 +308,38 @@ final class BundledEngineTests: XCTestCase {
         XCTAssertFalse(EngineManifest.satisfies(current: r35, wanted: try one("x64-crossover26.3-r18")), "r35 lacks D3DMetal 4")
     }
 
+    func testCrossOverR36AndR37ShareWineAndHelperAndKeepTheirGraphicsPackages() throws {
+        let all = try manifests()
+        func revision(_ n: Int) throws -> EngineManifest {
+            try XCTUnwrap(all.first { $0.id == "x64-crossover26.3-r\(n)" })
+        }
+        let r36 = try revision(36), r37 = try revision(37)
+        for key in ["wine", "x87sidecar"] {
+            let component = try XCTUnwrap(r36.components[key])
+            XCTAssertEqual(component.url, r37.components[key]?.url)
+            XCTAssertEqual(component.sha256, r37.components[key]?.sha256)
+            XCTAssertEqual(component.url.host, "github.com")
+            XCTAssertTrue(component.url.path.hasPrefix("/MacPeat/peat-runtimes/releases/download/engine-wine-11.0-"))
+        }
+        for (old, new) in [(try revision(34), r36), (try revision(35), r37)] {
+            XCTAssertEqual(old.baseEnv, new.baseEnv)
+            XCTAssertNil(new.baseEnv?["HB_AOE4"])
+            XCTAssertEqual(Set(old.components.keys), Set(new.components.keys))
+            for (name, component) in old.components where name != "wine" && name != "x87sidecar" {
+                XCTAssertEqual(component.sha256, new.components[name]?.sha256, name)
+            }
+        }
+        XCTAssertFalse(EngineManifest.satisfies(current: r37, wanted: r36))
+        XCTAssertEqual(r36.baseEnv?["D3DM_MTL4"], "0")
+    }
+
     /// Under D3DMetal and DXMT on macOS 27 Steam's browser draws in its own process: without it
     /// D3DMetal's separate GPU process dies on setDisplaySyncEnabled, and in both modes the in-game
     /// overlay stays hidden. DXVK doesn't get the flag, since it makes Steam's window flicker there
     /// (highball#743).
     func testCurrentWine11EnginesGiveSteamsBrowserInProcessGPUUnderD3DMetalAndDXMTOnly() throws {
         let all = try manifests()
-        for id in ["x64-crossover26.3-r34", "x64-crossover26.3-r35"] {
+        for id in ["x64-crossover26.3-r34", "x64-crossover26.3-r35", "x64-crossover26.3-r36", "x64-crossover26.3-r37"] {
             let m = try XCTUnwrap(all.first { $0.id == id })
             for mode in Renderer.allCases {
                 XCTAssertEqual(m.appDefaults(for: mode)["steamwebhelper.exe"]?["CommandLineAppend"],
