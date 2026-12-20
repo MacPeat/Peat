@@ -11,6 +11,12 @@ Peat runs Windows programs with Wine outside the macOS App Sandbox. A bottle sep
 - Some third-party installers use rolling URLs without a fixed checksum. These are marked explicitly in the [installer catalog](https://github.com/MacPeat/peat-catalog/blob/main/packages/installers.json).
 - Store sign-ins and saved credentials are sensitive. Check logs and compatibility reports before sharing them publicly. [Discord sharing](docs/discord-presence.md) is optional.
 
+## Custom engines
+
+Settings imports are disabled by default. An imported engine contains native Mac code that runs with your account’s access. Peat checks the component hashes supplied by the manifest author, removes quarantine attributes during engine setup and does not verify the author’s identity. You do not get Gatekeeper’s usual downloaded-app check for these components. Verify the developer and download locations independently before enabling imports. Prefer HTTPS.
+
+The Settings switch only controls new imports from the graphical interface. The terminal command `peat engine install <manifest>` remains an explicit installation path. Switching imports off leaves any engines already installed on disk. Switch away from an unwanted engine in each environment, then remove the unused engine in **Settings → Engine**.
+
 ## Builds and updates
 
 Local builds and archives use ad hoc signing. No automatic update feed is configured in this repository. A distribution build requires its own signing credentials, notarization and a matching provisioning profile for the cross-architecture Wine loader. See [the archive instructions](CONTRIBUTING.md#archive).

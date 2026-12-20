@@ -27,6 +27,12 @@ In **New environment**, choose **Change…** to see installed engines and availa
 
 The optional **Age of Empires IV** fix uses r36. For an isolated test, create a new environment with that profile and install the Steam game there. Applying the fix sets `HB_AOE4=1` and requests D3DMetal for that title. A mode you select in the game’s settings takes priority. D3DMetal still requires accepting Apple’s licence.
 
+### Test a custom engine
+
+Custom imports are off by default. In **Settings → Engine → Custom engines**, turn on **Allow custom engine imports** and read the trust warning. Only continue if you trust the developer. A custom engine runs native code with access to your files. Peat does not authenticate the publisher or provide Gatekeeper’s usual downloaded-app check.
+
+Choose **Install from file…** for a local [manifest](docs/engine-manifest.md) or **Install from URL…** for a direct JSON link. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Environment settings → Advanced → Engine**. Turning imports off blocks new imports and leaves installed engines available.
+
 ## Build and test from Terminal
 
 Run these commands from the directory containing `Peat.xcodeproj`.

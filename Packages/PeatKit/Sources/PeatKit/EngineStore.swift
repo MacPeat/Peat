@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 
 public enum PeatError: Error, CustomStringConvertible {
@@ -35,6 +36,11 @@ public typealias DownloadProgress = @Sendable (String, Int64, Int64?) -> Void
 ///
 /// Installed layout: `engines/<id>/{engine, frameworks, renderers/<name>/..., manifest.json}`
 public struct EngineStore: Sendable {
+    public enum ExistingEnginePolicy: Sendable {
+        case replace
+        case reject
+    }
+
     public let paths: PeatPaths
 
     public init(paths: PeatPaths = PeatPaths()) { self.paths = paths }
@@ -43,7 +49,7 @@ public struct EngineStore: Sendable {
 
     public func installedEngines() throws -> [InstalledEngine] {
         guard FileManager.default.fileExists(atPath: paths.engines.path) else { return [] }
-        let dirs = try FileManager.default.contentsOfDirectory(at: paths.engines, includingPropertiesForKeys: nil)
+        let dirs = try FileManager.default.contentsOfDirectory(at: paths.engines, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         return dirs.compactMap { dir in
             let manifest = dir.appending(path: "manifest.json")
             guard let m = try? EngineManifest.load(from: manifest) else { return nil }
@@ -62,8 +68,10 @@ public struct EngineStore: Sendable {
     /// CLI, which has no bundled manifest, created bottles on the old one while the app used
     /// the new one (found 2026-09-04: a bottle created from the CLI ran r0 next to the app's r1).
     public static func defaultEngine(installed: [InstalledEngine], bundledID: String?) -> InstalledEngine? {
-        installed.first { $0.id == bundledID }
-            ?? installed.max { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
+        // A Settings import must be selected explicitly, even when the usual engine is missing.
+        let automatic = installed.filter { $0.manifest.importedFromSettings != true }
+        return automatic.first { $0.id == bundledID }
+            ?? automatic.max { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
     }
 
     /// Whether an engine update may apply itself without a click: only when the Wine build is the
@@ -298,15 +306,25 @@ public struct EngineStore: Sendable {
 
     // MARK: Install
 
+    private static let duplicateID = PeatError.failed("An engine with this ID is already installed. Give each custom build a unique ID.")
+
     /// Installs every component of `manifest`. Optional components are skipped unless their
     /// `acceptance` id is in `accepted` (or they have no acceptance requirement and `includeOptional`).
     public func install(
         _ manifest: EngineManifest,
         accepted: Set<String> = [],
         includeOptional: Bool = true,
+        existingEnginePolicy: ExistingEnginePolicy = .replace,
         progress: DownloadProgress? = nil
     ) async throws -> InstalledEngine {
         try manifest.validate()
+        let root = paths.engine(manifest.id)
+        if existingEnginePolicy == .reject,
+           FileManager.default.fileExists(atPath: root.path)
+            || (try? FileManager.default.destinationOfSymbolicLink(atPath: root.path)) != nil {
+            throw Self.duplicateID
+        }
+        try Task.checkCancellation()
         try paths.ensure()
         // An engine measured only on a newer macOS is neither offered nor installed on an older one (highball#85).
         // The engine picker and the updates filtered on it, but Play's engine ask could still install one: the arm64
@@ -319,10 +337,12 @@ public struct EngineStore: Sendable {
         if manifest.isNativeARM64, WineLoaderHelper.locate() == nil {
             throw PeatError.failed("The \(manifest.displayName) engine runs through Peat's signed Wine loader, which comes with Peat.app. Install Peat in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
         }
-        let root = paths.engine(manifest.id)
-        let staging = paths.engines.appending(path: ".\(manifest.id).partial", directoryHint: .isDirectory)
+        // Imports never share a staging directory with another install of the same ID.
+        let stagingName = existingEnginePolicy == .reject ? ".\(manifest.id).\(UUID().uuidString).partial" : ".\(manifest.id).partial"
+        let staging = paths.engines.appending(path: stagingName, directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: staging)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: staging) }
 
         for (name, component) in manifest.orderedComponents {
             // A Stop between components, or during unpack, ends the install here rather than
@@ -343,6 +363,7 @@ public struct EngineStore: Sendable {
         // a fresh install of r5 dropped the acceptance made on r4). updateEngine() already gathered
         // acceptances this way; doing it here covers every path, including first run and the CLI.
         var saved = manifest
+        if existingEnginePolicy == .reject { saved.importedFromSettings = true }
         saved.acceptedLicenses = Self.acceptances(requested: accepted, installed: (try? installedEngines()) ?? [])
         try saved.save(to: staging.appending(path: "manifest.json"))
         try linkRuntime(staging)
@@ -354,11 +375,22 @@ public struct EngineStore: Sendable {
         // is local; the staging tree goes and the next attempt starts over.
         let missing = InstalledEngine(manifest: saved, root: staging).missingFiles
         if !missing.isEmpty {
-            try? FileManager.default.removeItem(at: staging)
             throw PeatError.failed("The engine unpacked incomplete, \(missing.joined(separator: ", ")) missing. Check the free space on this disk and try again.")
         }
-        try? FileManager.default.removeItem(at: root)
-        try FileManager.default.moveItem(at: staging, to: root)
+        try Task.checkCancellation()
+        switch existingEnginePolicy {
+        case .replace:
+            try? FileManager.default.removeItem(at: root)
+            try FileManager.default.moveItem(at: staging, to: root)
+        case .reject:
+            // Commit without replacement in the same filesystem operation. Another import
+            // may have completed while these components were downloading.
+            if renamex_np(staging.path, root.path, UInt32(RENAME_EXCL)) != 0 {
+                let code = errno
+                if code == EEXIST { throw Self.duplicateID }
+                throw POSIXError(POSIXErrorCode(rawValue: code) ?? .EIO)
+            }
+        }
         try stripQuarantine(root)
         return InstalledEngine(manifest: saved, root: root)
     }

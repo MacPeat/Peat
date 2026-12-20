@@ -1207,6 +1207,24 @@
         }
       }
     },
+    "A custom engine runs native code with access to your Mac and files. Peat does not verify its publisher or provide Gatekeeper’s usual downloaded-app check. A matching SHA-256 checksum only confirms that the files match the manifest. Continue only if you trust the source." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un moteur personnalisé exécute du code natif qui peut accéder à votre Mac et à vos fichiers. Peat ne vérifie pas son éditeur et n’effectue pas le contrôle habituel de Gatekeeper pour les apps téléchargées. Une somme SHA-256 correcte confirme seulement que les fichiers correspondent au manifeste. Continuez uniquement si la source est fiable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义引擎会运行原生代码，可以访问你的 Mac 和文件。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。SHA-256 校验值一致仅表示文件与清单相符。请仅在信任来源时继续。"
+          }
+        }
+      }
+    },
     "a download when the engine is new, then a first boot of about 90 seconds" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1305,6 +1323,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从“应用程序”、程序坞或 Spotlight 打开的 Mac 游戏，会在启动后的几秒内关闭并通过 Peat 重新启动，以提供 GOG 成就、云存档和 Epic 登录支持。仅当 Peat 已打开且未忙于其他任务时生效。"
+          }
+        }
+      }
+    },
+    "A manifest from the web cannot use local files. Choose a local manifest instead." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un manifeste en ligne ne peut pas utiliser de fichiers locaux. Choisissez un manifeste local."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络清单不能使用本地文件。请选择本地清单。"
           }
         }
       }
@@ -1843,6 +1879,60 @@
         }
       }
     },
+    "Allow custom engine imports" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’importation de moteurs personnalisés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许导入自定义引擎"
+          }
+        }
+      }
+    },
+    "Allow custom engine imports?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’importation de moteurs personnalisés ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许导入自定义引擎吗？"
+          }
+        }
+      }
+    },
+    "Allow Imports" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser l’importation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许导入"
+          }
+        }
+      }
+    },
     "Also installed in" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1875,6 +1965,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同时已安装于 %@"
+          }
+        }
+      }
+    },
+    "An engine with this ID is already installed. Give each custom build a unique ID." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un moteur portant cet identifiant est déjà installé. Donnez un identifiant unique à chaque version personnalisée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "具有此标识符的引擎已安装。请为每个自定义版本使用唯一标识符。"
           }
         }
       }
@@ -1947,6 +2055,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此名称的环境已存在。"
+          }
+        }
+      }
+    },
+    "An HTTP connection is unencrypted. Verify the source independently." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une connexion HTTP n’est pas chiffrée. Vérifiez la source par un autre moyen."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HTTP 连接未加密。请通过其他渠道核实来源。"
           }
         }
       }
@@ -2833,6 +2959,42 @@
         }
       }
     },
+    "Choose an engine manifest JSON file up to 1 MB." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un manifeste JSON du moteur de 1 Mo maximum."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择不超过 1 MB 的引擎 JSON 清单文件。"
+          }
+        }
+      }
+    },
+    "Choose an engine manifest JSON file." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un fichier JSON de manifeste de moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择一个 JSON 格式的引擎清单文件。"
+          }
+        }
+      }
+    },
     "Choose an engine…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3081,6 +3243,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兼容性"
+          }
+        }
+      }
+    },
+    "Component extraction paths must be relative and stay inside the engine folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les chemins d’extraction des composants doivent être relatifs et rester dans le dossier du moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件解压路径必须是引擎文件夹内的相对路径。"
+          }
+        }
+      }
+    },
+    "Component sources" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sources des composants"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件来源"
+          }
+        }
+      }
+    },
+    "Component URLs cannot include a username or password." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les URL des composants ne peuvent pas contenir de nom d’utilisateur ni de mot de passe."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "组件网址不能包含用户名或密码。"
           }
         }
       }
@@ -3579,6 +3795,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "自定义"
+          }
+        }
+      }
+    },
+    "Custom engine installed. Select it in an environment's settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur personnalisé installé. Sélectionnez-le dans les réglages d’un environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义引擎已安装。请在环境设置中选择。"
+          }
+        }
+      }
+    },
+    "Custom engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs personnalisés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义引擎"
+          }
+        }
+      }
+    },
+    "Custom engines run native Mac code. Only import builds from developers you trust." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les moteurs personnalisés exécutent du code natif sur votre Mac. Importez uniquement des versions provenant de développeurs de confiance."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义引擎会在 Mac 上运行原生代码。请仅导入你信任的开发者提供的版本。"
           }
         }
       }
@@ -4863,6 +5133,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎、环境和下载缓存将复制到 %@，校验通过后才会从 %@ 中移除。完成后 Peat 会自动重启。在副本校验无误前不会删除任何内容。"
+          }
+        }
+      }
+    },
+    "Enter a valid HTTP or HTTPS URL for the engine manifest JSON." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez une URL HTTP ou HTTPS valide pour le manifeste JSON du moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的引擎 JSON 清单 HTTP 或 HTTPS 网址。"
           }
         }
       }
@@ -6637,6 +6925,24 @@
         }
       }
     },
+    "I trust this engine and its download sources." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je fais confiance à ce moteur et aux sources de téléchargement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我信任此引擎及其下载来源。"
+          }
+        }
+      }
+    },
     "If both versions are installed, Play opens the Mac version." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6817,6 +7123,24 @@
         }
       }
     },
+    "Install custom engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer un moteur personnalisé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装自定义引擎"
+          }
+        }
+      }
+    },
     "Install engine" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6831,6 +7155,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "安装引擎"
+          }
+        }
+      }
+    },
+    "Install from file…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer depuis un fichier…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从文件安装…"
+          }
+        }
+      }
+    },
+    "Install from URL…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer depuis une URL…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从网址安装…"
           }
         }
       }
@@ -7227,6 +7587,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 winetricks 安装 %@"
+          }
+        }
+      }
+    },
+    "Installing custom engine %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation du moteur personnalisé %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在安装自定义引擎 %@"
           }
         }
       }
@@ -7777,6 +8155,24 @@
         }
       }
     },
+    "Keep the original manifest and archives if you want to install this custom engine again." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservez le manifeste et les archives d’origine pour réinstaller ce moteur personnalisé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如需重新安装此自定义引擎，请保留原始清单和归档文件。"
+          }
+        }
+      }
+    },
     "Keep this Mac's saves" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8149,6 +8545,24 @@
         }
       }
     },
+    "Loading engine manifest" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement du manifeste du moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在载入引擎清单"
+          }
+        }
+      }
+    },
     "Loading game information…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8409,6 +8823,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理…"
+          }
+        }
+      }
+    },
+    "Manifest" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Manifeste"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单"
+          }
+        }
+      }
+    },
+    "Manifest URL" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "URL du manifeste"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单网址"
           }
         }
       }
@@ -10125,6 +10575,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次启动时传递给程序的参数。包含空格的参数请使用英文双引号括起来。"
+          }
+        }
+      }
+    },
+    "Paste a direct link to the engine manifest JSON. Peat will show the components before installation." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collez un lien direct vers le manifeste JSON du moteur. Peat affichera les composants avant l’installation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请粘贴引擎 JSON 清单的直接链接。Peat 将在安装前显示组件来源。"
           }
         }
       }
@@ -12181,6 +12649,24 @@
         }
       }
     },
+    "Requires" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configuration requise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统要求"
+          }
+        }
+      }
+    },
     "Requires a new environment" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -12303,6 +12789,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重试"
+          }
+        }
+      }
+    },
+    "Review" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examiner"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查"
           }
         }
       }
@@ -14995,6 +15499,24 @@
         }
       }
     },
+    "The engine ID must start with a letter or number and contain only letters, numbers, periods, underscores or hyphens." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’identifiant du moteur doit commencer par une lettre ou un chiffre et ne contenir que des lettres, des chiffres, des points, des traits de soulignement ou des traits d’union."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎标识符必须以字母或数字开头，且只能包含字母、数字、点、下划线和连字符。"
+          }
+        }
+      }
+    },
     "The engine is the Wine build and graphics layers Peat runs games with. Choose it when creating an environment, or under Advanced in that environment’s settings. An update never moves an environment to a different Wine build on its own." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -15027,6 +15549,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎是 Peat 用于运行游戏的 Wine 构建版本与图形转换层。Peat 会自动选择合适的引擎；软件更新绝不会擅自将现有环境迁移到不同的 Wine 版本。"
+          }
+        }
+      }
+    },
+    "The engine manifest URL did not return a successful response. Check the URL and try again." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’URL du manifeste du moteur n’a pas renvoyé une réponse réussie. Vérifiez l’URL et réessayez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎清单网址未返回成功响应。请检查网址并重试。"
           }
         }
       }
@@ -15273,6 +15813,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac 版本的存档会在游玩前后与 GOG 云端同步。"
+          }
+        }
+      }
+    },
+    "The manifest contains an invalid component name." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le manifeste contient un nom de composant non valide."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单中包含无效的组件名称。"
           }
         }
       }
@@ -15553,6 +16111,42 @@
         }
       }
     },
+    "This engine architecture is not supported. Use x86_64 or arm64." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette architecture de moteur n’est pas prise en charge. Utilisez x86_64 ou arm64."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此引擎架构。请使用 x86_64 或 arm64。"
+          }
+        }
+      }
+    },
+    "This engine can access your files. Peat does not verify its publisher. After installation, select it in an environment’s settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce moteur peut accéder à vos fichiers. Peat ne vérifie pas son éditeur. Après l’installation, sélectionnez-le dans les réglages d’un environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此引擎可以访问你的文件。Peat 不会验证发布者。安装后，请在环境设置中选择此引擎。"
+          }
+        }
+      }
+    },
     "This engine has no usable frame generation component. Build or install the component for this engine." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -15567,6 +16161,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前引擎没有可用的帧生成组件。请为此引擎构建或安装该组件。"
+          }
+        }
+      }
+    },
+    "This engine ID is reserved by Peat. Give each custom build a unique ID." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet identifiant de moteur est réservé par Peat. Donnez un identifiant unique à chaque version personnalisée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此引擎标识符已被 Peat 保留。请为每个自定义版本使用唯一标识符。"
           }
         }
       }
@@ -15733,6 +16345,24 @@
         }
       }
     },
+    "This JSON is not a valid engine manifest. Use Peat's engine manifest format." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce JSON n’est pas un manifeste de moteur valide. Utilisez le format de manifeste de moteur de Peat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 JSON 文件不是有效的引擎清单。请使用 Peat 的引擎清单格式。"
+          }
+        }
+      }
+    },
     "This link did not come from one of your Peat apps, so it asks first." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -15783,6 +16413,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 Mac 版本为 32 位，当前 macOS 无法运行。"
+          }
+        }
+      }
+    },
+    "This manifest does not describe a complete engine. It must include a Wine component." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce manifeste ne décrit pas un moteur complet. Il doit inclure un composant Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此清单缺少 Wine 组件，无法构成完整引擎。"
           }
         }
       }

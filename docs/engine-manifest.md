@@ -133,3 +133,11 @@ xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arc
 ```
 
 Use `peat engine manifest` to print the resolved default manifest. Pass a profile ID to inspect a particular revision. An engine's `minMacOS` describes the runtime independently of Peat's macOS 27 deployment target.
+
+## Import from Settings
+
+Peat accepts local JSON files and direct HTTP or HTTPS manifest URLs up to 1 MiB. Prefer HTTPS. A web manifest may refer only to remote archives. A local manifest can also refer to absolute local `file://` URLs. Keep the archives available for repairs. URLs containing a username or password are rejected.
+
+Enable custom engine imports in **Settings → Engine** only for a trusted publisher. The review shows the architecture, macOS requirement and download sources. Peat installs the exact manifest reviewed, verifies component digests and keeps licence decisions local. It refuses to replace an installed engine, take an ID reserved by the catalog or reuse the ID of an engine assigned to an environment. A new build needs a new ID. Choose the installed engine explicitly for an environment.
+
+A matching hash establishes that the downloaded bytes match the manifest. An untrusted manifest can supply hashes for untrusted software. See [the security notes](../SECURITY.md#custom-engines).

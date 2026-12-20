@@ -36,6 +36,8 @@ final class AppState {
     /// Which Settings tab to show. A deep link (the library's "Open Troubleshooting") sets it
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
+    let customEngineImport = CustomEngineImport()
+    private var installingCustomEngine = false
     var gamesByBottle: [String: [SteamGame]] = [:]
     /// The library can look empty while its first store scans are still running. Keep the
     /// connect/install empty state out of view until those scans have had a chance to populate it.
@@ -1439,6 +1441,36 @@ final class AppState {
               // be installed: highball#413) has nothing the bundled engine would update.
               engines.contains(where: { $0.manifest.arch == m.arch }) else { return nil }
         return m
+    }
+
+    /// This also protects an engine currently missing from disk but still assigned
+    /// to an environment. Installing an import must never implicitly select it.
+    func reservedEngineIDs() throws -> Set<String> {
+        try Set(BundledData.shared.engines.map(\.id))
+            .union(engines.map(\.id))
+            .union(bottleStore.list().map(\.settings.engineID))
+    }
+
+    func disableCustomEngineImports() {
+        customEngineImport.disable()
+        if installingCustomEngine { stopBusy() }
+    }
+
+    func installCustomEngine(_ review: CustomEngineImport.Review) {
+        guard customEngineImport.isEnabled, !busy else { return }
+        let title = String(format: L("Installing custom engine %@"), review.manifest.id)
+        let done = DoneState(title: L("Custom engine installed. Select it in an environment's settings."), ctaTitle: nil, cta: nil)
+        runBusy(title, expected: L("usually a few minutes"), done: done, stop: .cancelTask(label: L("Stop")),
+                cleanup: { [weak self] in
+                    self?.installingCustomEngine = false
+                    if self?.errorMessage != nil { (NSApp.delegate as? AppDelegate)?.showLibrary() }
+                }) { [self] in
+            installingCustomEngine = true
+            let installed = try await customEngineImport.install(review, in: engineStore, reservedIDs: reservedEngineIDs()) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+            appendLog("custom engine \(installed.id) installed")
+        }
     }
 
     /// Installs the bundled engine next to the current one. Bottles move to it only when the Wine

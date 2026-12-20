@@ -45,6 +45,7 @@ struct EnginePane: View {
                             }
                         }
                     }
+                    CustomEngineSettings()
                     if !state.bottles.isEmpty {
                         HStack(spacing: 16) {
                             Text(L("To switch engines, open an environment’s settings and choose Advanced."))
@@ -77,7 +78,11 @@ struct EnginePane: View {
                 Button(L("Remove"), role: .destructive) { state.removeEngine(target.id) }.disabled(state.busy)
                 Button(L("Cancel"), role: .cancel) {}
             } message: { target in
-                Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.id))
+                if !AppState.bundledManifests.contains(where: { $0.id == target.id }) {
+                    Text(L("Keep the original manifest and archives if you want to install this custom engine again."))
+                } else {
+                    Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.id))
+                }
             }
         } else {
             ContentUnavailableView(L("No engine installed"), systemImage: "gearshape.2",

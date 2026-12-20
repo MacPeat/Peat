@@ -118,6 +118,8 @@ public struct EngineManifest: Codable, Sendable, Identifiable {
     public var licenses: [String: License]?
     /// Filled in at install time with the license ids the user accepted.
     public var acceptedLicenses: [String]?
+    /// Local metadata. Engines imported from Settings require explicit selection.
+    public internal(set) var importedFromSettings: Bool?
 
     public struct License: Codable, Sendable {
         public var applies: [String]?

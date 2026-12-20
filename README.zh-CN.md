@@ -19,6 +19,14 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 调试版 **Peat Dev**（`de.himbeles.Peat.dev`）和正式版 **Peat**（`de.himbeles.Peat`） 各自使用 `~/Library/Application Support/` 下的同名目录。`PEAT_HOME` 可临时指定独立测试目录。运行 `unset PEAT_HOME` 后再启动即可恢复默认路径。默认的 Intel 引擎需要 Rosetta。
 
+## 选择引擎
+
+新建环境时可选择已安装的引擎或下载其他版本。要切换现有环境的引擎，请前往环境设置的“高级”部分。切换架构需新建环境，原有游戏、存档和登录信息保留在原环境中。
+
+CrossOver 26.3 的 r36 和 r37 共用 Wine 11 和 x87sidecar，分别使用 D3DMetal 4.0 beta 3 和 D3DMetal 3。两者都可直接从目录安装。《帝国时代 IV》的可选修复使用 r36，仅为此游戏设置 `HB_AOE4=1` 和 D3DMetal。游戏设置中手动选择的图形模式优先。
+
+自定义引擎导入默认关闭。在“设置 → 引擎 → 自定义引擎”中启用导入前，请先阅读警告。自定义引擎会运行可访问文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。请仅从可信来源导入，并在安装前核对清单和组件来源。安装后需要手动为环境选择引擎。关闭导入不会删除已安装的引擎。
+
 ## 数据和贡献
 
 [兼容性仓库](https://github.com/MacPeat/peat-compatibility) 维护游戏测试结果和安装配方。[目录仓库](https://github.com/MacPeat/peat-catalog) 提供软件包、校验值和引擎配置。[运行时仓库](https://github.com/MacPeat/peat-runtimes) 维护构建流程及补丁。

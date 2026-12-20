@@ -191,12 +191,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // is visible, the Dock click must also bring back the library.
     var openWindow: OpenWindowAction?
 
-    @discardableResult
-    func openLibraryIfNeeded() -> Bool {
-        guard let openWindow, !NSApp.windows.contains(where: {
+    private var libraryWindow: NSWindow? {
+        NSApp.windows.first {
             ($0.isVisible || $0.isMiniaturized) &&
                 ($0.identifier?.rawValue.hasPrefix("main") == true || $0.title == PeatIdentity.name)
-        }) else { return false }
+        }
+    }
+
+    func showLibrary() {
+        if let libraryWindow { libraryWindow.makeKeyAndOrderFront(nil) }
+        else { openLibraryIfNeeded() }
+    }
+
+    @discardableResult
+    func openLibraryIfNeeded() -> Bool {
+        guard let openWindow, libraryWindow == nil else { return false }
         openWindow(id: "main")
         return true
     }
