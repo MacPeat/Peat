@@ -338,8 +338,8 @@ public struct EngineStore: PackageStore {
         guard manifest.runs(onMacOS: EngineManifest.currentMacOS) else {
             throw PeatError.failed("The \(manifest.displayName) engine needs macOS \(manifest.minMacOS) or later, and this Mac runs macOS \(EngineManifest.currentMacOS).")
         }
-        // An arm64 engine runs through the signed loader in Peat.app and nothing else, so
-        // without it the download would only end in an engine that cannot start (WineLoaderHelper).
+        // Traditional ARM builds need Peat's provisioned helper. MetalSharp
+        // ships its own signed launcher on both architectures.
         if manifest.adapter.needsPeatLoader, WineLoaderHelper.locate() == nil {
             throw PeatError.failed("The \(manifest.displayName) engine runs through Peat's signed Wine loader, which comes with Peat.app. Install Peat in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
         }

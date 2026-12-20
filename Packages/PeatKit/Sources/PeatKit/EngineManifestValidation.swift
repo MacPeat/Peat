@@ -25,7 +25,8 @@ extension EngineManifest {
             throw PeatError.failed("The Wine component must have kind 'engine', be required, and extract into 'engine'.")
         }
         if family != .highball, components.values.contains(where: {
-            $0.kind == "renderer" || $0.extract?.into.split(separator: "/").first == "renderers"
+            let path = $0.extract?.into.split(separator: "/").filter { $0 != "." } ?? []
+            return $0.kind == "renderer" || path.first == "renderers" || path.starts(with: ["frameworks", "renderer"])
         }) {
             throw PeatError.invalid("Only legacy Highball manifests can install renderer overlays inside an engine.")
         }

@@ -34,9 +34,21 @@ echo "engine id: $ENGINE_ID"
 step "engine install from the bundled manifest (winetricks fetched live, never cached)"
 rm -f "$PEAT_HOME/downloads/winetricks"   # a cached copy would hide upstream drift
 "$CLI" engine install | tr '\r' '\n'
-"$CLI" engine list
-"$CLI" engine list | grep -q "^$ENGINE_ID" || { echo "engine not listed after install"; exit 1; }
-"$CLI" engine list | grep "^$ENGINE_ID" | grep -q "dxvk" || { echo "dxvk renderer missing from listing"; exit 1; }
+listing=$("$CLI" engine list)
+echo "$listing"
+echo "$listing" | grep -q "^$ENGINE_ID" || { echo "engine not listed after install"; exit 1; }
+test ! -e "$ENGINE/renderers" && test ! -e "$ENGINE/frameworks/renderer" || {
+  echo "Wine install included engine-local renderers"; exit 1; }
+if echo "$listing" | grep -q "dxvk"; then
+  echo "DXVK available before its separate install"; exit 1
+fi
+
+step "shared DXVK install for the default Wine runtime"
+dxvk=$("$CLI" renderer list --engine "$ENGINE_ID" | awk -F '\t' '$2 == "dxvk" && $4 == "available (standard)" {print $1}')
+test -n "$dxvk" || { echo "missing standard DXVK package for $ENGINE_ID"; exit 1; }
+"$CLI" renderer install "$dxvk"
+test -d "$PEAT_HOME/renderers/$dxvk/dxvk/wine"
+"$CLI" engine list | grep "^$ENGINE_ID" | grep -q "dxvk" || { echo "shared DXVK missing from listing"; exit 1; }
 rm -f "$PEAT_HOME/downloads/winetricks"   # and keep it out of the CI cache save
 
 step "symlink audit (the 0.7.9 staging bug: absolute targets orphaned by the rename)"
@@ -54,6 +66,8 @@ echo "symlinks ok: $n runtime links, none broken, none absolute"
 
 step "bottle create (wineboot)"
 "$CLI" bottle create e2e
+"$CLI" renderer list --engine "$ENGINE_ID" | grep -E '^d3dmetal-4\..*installed \(standard\)' || {
+  echo "the environment did not prepare shared D3DMetal 4"; exit 1; }
 
 # The 32-bit half is built by a 32-bit rundll32; when that fails, wineboot still exits 0 and
 # the bottle can't run any 32-bit installer — which is most of them (issue #37). The runner

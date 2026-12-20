@@ -172,7 +172,9 @@ extension Renderer {
         }
         // Never suggest D3DMetal on an engine that does not ship it (or has not accepted the
         // licence): setting it would make every launch in the environment fail (review #2).
-        if next == .d3dmetal && !d3dmetalAvailable { return current == .dxmt || current == .mullion ? (vkd3dAvailable ? .vkd3d : .dxvk) : .dxmt }
+        if next == .d3dmetal && !d3dmetalAvailable {
+            return vkd3dAvailable ? .vkd3d : .dxvk
+        }
         return next
     }
 

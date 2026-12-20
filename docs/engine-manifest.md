@@ -110,7 +110,11 @@ also checks parsed URL semantics and that version components fit `Int`.
 
 ## Installation checks and their limits
 
-Before committing the staged engine, installation checks `engine/bin/wine`,
+For MetalSharp, Peat verifies the signed application with `codesign` and checks
+for `Contents/Info.plist`, the Wine launcher, wineserver and `Contents/lib/wine`.
+The supplied app keeps its loader and signature on both architectures.
+
+For modular Wine and legacy Highball, installation checks `engine/bin/wine`,
 `engine/bin/wineserver`, 64-bit `kernel32.dll` and `ntdll.dll`, 32-bit
 `kernel32.dll`, and Unix `ntdll.so`. Intel libraries use `x86_64-windows` and
 `x86_64-unix`; arm64 uses `aarch64-windows` and `aarch64-unix`, with

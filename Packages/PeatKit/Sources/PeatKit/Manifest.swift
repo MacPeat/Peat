@@ -4,9 +4,9 @@ import PeatRuntimes
 
 public typealias RuntimeFamily = PeatRuntimes.RuntimeFamily
 
-/// An identified, architecture-specific Wine runtime assembled from checksum-pinned
-/// components. The required Wine core lives in `engine/`; supporting libraries,
-/// renderer overlays, patches and tools can come from additional components.
+/// An architecture-specific Wine runtime assembled from checksum-pinned
+/// components. Modular Wine uses shared renderer packages. Only legacy
+/// Highball profiles include graphics overlays among the engine components.
 /// Decoding preserves readability of older installs; `validate()` checks installability.
 /// See `docs/engine-manifest.md` and `schemas/engine-manifest-v0.schema.json`.
 public struct EngineManifest: Codable, Sendable, Identifiable {

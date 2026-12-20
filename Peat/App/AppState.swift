@@ -1461,8 +1461,12 @@ final class AppState {
     var installedRendererIDs: Set<String> = []
 
     func downloadEngine(_ manifest: EngineManifest) {
-        guard !busy, manifest.family != .highball, !engines.contains(where: { $0.id == manifest.id }),
+        guard !busy, manifest.family != .highball,
               Self.knownManifests.contains(where: { $0.id == manifest.id }) else { return }
+        if let installed = engines.first(where: { $0.id == manifest.id }) {
+            if !installed.isComplete { reinstallEngine(manifest.id) }
+            return
+        }
         runBusy(String(format: L("Downloading %@"), manifest.displayName), expected: L("usually a few minutes"),
                 done: DoneState(title: L("Engine ready"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
