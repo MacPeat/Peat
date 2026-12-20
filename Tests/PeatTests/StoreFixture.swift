@@ -3,7 +3,7 @@ import Foundation
 /// Run the test-only command as a real subprocess. Production code still exercises
 /// the same argument handling, pipes, termination, and on-disk state changes.
 enum StoreFixture: String {
-    case epicSaves, epicUpdates, gogSaves
+    case epicSaves, epicUpdates, gogSaves, syncProbe
 
     private final class Token {}
 

@@ -112,9 +112,8 @@ public enum ProcessTable {
     }
 
     /// Command line and environment of a process we own, from `KERN_PROCARGS2`. Nil when the
-    /// kernel refuses (not ours, restricted) or the process is gone. The environment comes back
-    /// empty for Apple platform binaries (`/bin/sleep`, `/bin/sh`); Wine's binaries are not
-    /// platform binaries, so theirs is readable.
+    /// kernel refuses or the process is gone. Which environment fields are
+    /// visible depends on the executable and the host's security configuration.
     public static func commandLineAndEnvironment(of pid: pid_t) -> (arguments: [String], environment: [String: String])? {
         var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
         var size = 0
@@ -151,13 +150,14 @@ public enum ProcessTable {
     /// `msync_init` ("Failed to open msync shared memory file", issue #32). Nil when no server
     /// runs or its environment cannot be read.
     public static func liveServerSync(forPrefix prefix: URL) -> SyncMode? {
-        guard let pid = liveServer(forPrefix: prefix),
-              let env = commandLineAndEnvironment(of: pid)?.environment,
-              // The kernel hides the environment of Apple platform binaries; Wine's server is not
-              // one, and Peat always sets both variables, so their absence means "unknown",
-              // never "off".
-              env["WINEMSYNC"] != nil || env["WINEESYNC"] != nil else { return nil }
-        return SyncMode(environment: env)
+        serverSyncMode(in: liveServerEnvironment(forPrefix: prefix))
+    }
+
+    /// Missing flags mean unknown. Peat always writes both for a controlled
+    /// launch, including the two explicit zeros that turn synchronization off.
+    static func serverSyncMode(in environment: [String: String]?) -> SyncMode? {
+        guard let environment, environment["WINEMSYNC"] != nil || environment["WINEESYNC"] != nil else { return nil }
+        return SyncMode(environment: environment)
     }
 
     /// The environment a running wineserver was started with, nil when none runs. Wine's

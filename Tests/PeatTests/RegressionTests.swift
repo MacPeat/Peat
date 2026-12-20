@@ -747,31 +747,31 @@ extension RegressionTests {
         XCTAssertEqual(SyncMode(environment: [:]), SyncMode.none, "unset means off for a launch we control")
         for mode in SyncMode.allCases { XCTAssertEqual(SyncMode(environment: mode.environment), mode) }
 
-        // The kernel hides the environment of Apple platform binaries, so the child is an
-        // ad-hoc signed copy of sleep, which is what a Wine binary looks like to the kernel.
-        let dir = FileManager.default.temporaryDirectory.appending(path: "hb-env-\(UUID().uuidString)")
+        // Exercise real process arguments without re-signing a system binary or
+        // depending on whether this Mac hides the environment of /bin/sleep.
+        let dir = URL.temporaryDirectory.appending(path: "peat-env-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
-        let sleeper = dir.appending(path: "sleeper")
-        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: sleeper)
-        let resign = Process(); resign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
-        resign.arguments = ["--force", "--sign", "-", sleeper.path]; try resign.run(); resign.waitUntilExit()
-        let p = Process()
-        p.executableURL = sleeper; p.arguments = ["30"]
-        p.environment = ["WINEMSYNC": "0", "WINEESYNC": "0", "HB_TEST_MARKER": "yes"]
-        try p.run(); defer { p.terminate() }
-        usleep(200_000)
-        guard p.isRunning else { throw XCTSkip("the re-signed copy of sleep does not run on this host; the reader is exercised on real Wine servers instead") }
-        let read = try XCTUnwrap(ProcessTable.commandLineAndEnvironment(of: p.processIdentifier))
-        XCTAssertEqual(read.arguments, [sleeper.path, "30"])
-        XCTAssertEqual(read.environment["HB_TEST_MARKER"], "yes")
-        XCTAssertEqual(SyncMode(environment: read.environment), SyncMode.none)
-
-        // A platform binary's environment is hidden: the reader must not invent one.
-        let platform = Process(); platform.executableURL = URL(fileURLWithPath: "/bin/sleep"); platform.arguments = ["30"]
-        platform.environment = ["WINEMSYNC": "1"]; try platform.run(); defer { platform.terminate() }
-        let hidden = try XCTUnwrap(ProcessTable.commandLineAndEnvironment(of: platform.processIdentifier))
-        XCTAssertNil(hidden.environment["WINEMSYNC"], "platform binaries hide their environment; adoption must treat that as unknown")
+        let executable = dir.appending(path: "sync probe")
+        try StoreFixture.syncProbe.install(at: executable)
+        let input = Pipe(), ready = Pipe()
+        let child = Process()
+        child.executableURL = executable
+        child.arguments = ["argument with spaces"]
+        child.environment = ["WINEMSYNC": "0", "WINEESYNC": "0", "PEAT_TEST_MARKER": "yes"]
+        child.standardInput = input
+        child.standardOutput = ready
+        try child.run()
+        defer { try? input.fileHandleForWriting.close(); child.waitUntilExit() }
+        XCTAssertEqual(try ready.fileHandleForReading.read(upToCount: 1), Data([1]))
+        let read = try XCTUnwrap(ProcessTable.commandLineAndEnvironment(of: child.processIdentifier))
+        XCTAssertEqual(read.arguments, [executable.path, "argument with spaces"])
+        XCTAssertEqual(read.environment["PEAT_TEST_MARKER"], "yes")
+        XCTAssertEqual(ProcessTable.serverSyncMode(in: read.environment), SyncMode.none)
+        XCTAssertEqual(ProcessTable.serverSyncMode(in: ["WINEMSYNC": "1"]), .msync)
+        XCTAssertEqual(ProcessTable.serverSyncMode(in: ["WINEESYNC": "1"]), .esync)
+        XCTAssertNil(ProcessTable.serverSyncMode(in: ["PEAT_TEST_MARKER": "yes"]))
+        XCTAssertNil(ProcessTable.serverSyncMode(in: nil))
 
         let prefix = FileManager.default.temporaryDirectory.appending(path: "hb-nosrv-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: prefix, withIntermediateDirectories: true)

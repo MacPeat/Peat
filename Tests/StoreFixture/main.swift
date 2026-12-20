@@ -74,5 +74,9 @@ switch fixture {
 case "epicSaves": try epicSaves()
 case "epicUpdates": try epicUpdates()
 case "gogSaves": try gogSaves()
+case "syncProbe":
+    // Keep an ordinary, non-platform child alive until the test closes its pipe.
+    FileHandle.standardOutput.write(Data([1]))
+    _ = try FileHandle.standardInput.read(upToCount: 1)
 default: exit(2)
 }

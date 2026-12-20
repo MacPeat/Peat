@@ -21,7 +21,7 @@ jobs:
       - name: Test Peat
         run: >-
           xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
-          -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
+          -derivedDataPath DerivedData -disableAutomaticPackageResolution
           -configuration Debug test
       - name: Verify the development app and read an existing bottle
         run: |
