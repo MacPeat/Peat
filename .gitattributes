@@ -1,0 +1,2 @@
+Vendor/cabextract/** -whitespace linguist-vendored
+Vendor/Windows/*.exe binary

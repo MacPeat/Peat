@@ -17,8 +17,10 @@
 #        Scripts/game-smoke.sh 730 4465480 (only these appids)
 set -u
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-HB="$ROOT/.build/debug/highball"; [ -x "$HB" ] || swift build --package-path "$ROOT" >/dev/null
-H="$HOME/Library/Application Support/Highball"
+HB="${HB:-$ROOT/DerivedData/Build/Products/Debug/peat}"
+[ -x "$HB" ] || { echo "Build the Peat scheme first" >&2; exit 2; }
+export PEAT_HOME="${PEAT_HOME:-$HOME/Library/Application Support/Peat Dev}"
+H="$PEAT_HOME"
 ST="$H/bottles/Gaming/drive_c/Program Files (x86)/Steam/steamapps"
 OUT="$ROOT/private/game-smoke"; mkdir -p "$OUT"
 WINLIST="$ROOT/Scripts/winlist"   # CGWindowList helper built by Scripts/build-winlist.sh
@@ -135,17 +137,13 @@ for row in "${GAMES[@]}"; do
   for p in $(ps -axo pid,command | grep -E 'steamapps[/\\\\]common' | grep -vE 'grep|steam\.exe|steamwebhelper|gameoverlayui' | awk '{print $1}'); do kill -9 $p 2>/dev/null; done
 done
 for b in Gaming canary-r6 re-w11; do $HB bottle kill "$b" >/dev/null 2>&1; done
-# Nothing installed is not a pass: say so and exit 3 so Scripts/gate.sh records "skipped".
+# Exit 3 when nothing ran.
 if ! printf '%s\n' "${results[@]}" | grep -qvE '"(not installed|bottle absent|account busy elsewhere)"'; then
   echo "GAME SMOKE SKIPPED: nothing in the table ran (not installed, or the account busy on another computer)"
-  python3 -c "import json,time;json.dump({'passed':False,'skipped':True,'epoch':int(time.time()),'date':time.strftime('%Y-%m-%d'),'results':[]},open('$OUT/latest.json','w'),indent=2)"
+  jq -n --arg date "$(date +%F)" '{passed:false, skipped:true, epoch:(now|floor), $date, results:[]}' > "$OUT/latest.json"
   exit 3
 fi
-python3 - "$OUT/latest.json" "$passed" "$(IFS=,; echo "${results[*]}")" <<'PY'
-import json,sys,time
-out, passed, res = sys.argv[1], sys.argv[2]=="true", sys.argv[3]
-json.dump({"passed": passed, "epoch": int(time.time()), "date": time.strftime("%Y-%m-%d"),
-           "engine": "shipped", "results": json.loads("["+res+"]")}, open(out,"w"), indent=2)
-print("GAME SMOKE", "PASSED" if passed else "FAILED", "->", out)
-PY
+printf '%s\n' "${results[@]}" | jq -s --argjson passed "$passed" --arg date "$(date +%F)" \
+  '{$passed,epoch:(now|floor),$date,engine:"shipped",results:.}' > "$OUT/latest.json"
+echo "Game smoke passed=$passed. See $OUT/latest.json"
 $passed

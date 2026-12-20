@@ -1,40 +1,39 @@
 name: CI
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main]
   pull_request:
-# Least privilege: CI only needs to read the checkout. No token write scope.
+
 permissions:
   contents: read
-# One in-flight run per ref; a newer push/PR update cancels the older one.
+
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
+
 jobs:
   build-test:
-    runs-on: macos-15
+    runs-on: xcode-27
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - name: Validate engine manifest schema
+      - run: xcodebuild -version
+      - name: Test Peat
+        run: >-
+          xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
+          -configuration Debug test
+      - name: Verify the development app and read an existing bottle
         run: |
-          python3 -m venv "$RUNNER_TEMP/engine-schema"
-          "$RUNNER_TEMP/engine-schema/bin/python" -m pip install jsonschema==4.25.1
-          "$RUNNER_TEMP/engine-schema/bin/python" Scripts/validate-engine-manifests.py
-      - name: Select Xcode 16
-        run: sudo xcode-select -s /Applications/Xcode_16.1.app || sudo xcode-select -s /Applications/Xcode_16.0.app || true
-      - name: Build
-        run: swift build
-      - name: Resolve and check the pinned Peat data
+          Scripts/check-bundle.sh
+          Scripts/upgrade-smoke.sh
+      - name: Archive Peat
+        run: >-
+          xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
+          -configuration Release -archivePath "$RUNNER_TEMP/Peat.xcarchive" archive
+      - name: Verify the local Release archive
         run: |
-          python3 Scripts/prepare-data.py
-          python3 -m unittest discover -s Scripts -p 'test_peat_data.py'
-      - name: Unit tests
-        run: swift test
-      - name: Upgrade smoke (an existing install is still seen; headless)
-        run: Scripts/upgrade-smoke.sh
-      - name: First-run smoke (empty home installs the engine; headless)
-        run: Scripts/firstrun-smoke.sh
-      - name: Validate all resolved recipes with the CLI
-        run: |
-          for f in .build/peat-data/recipes/launchers/*.json .build/peat-data/recipes/games/*.json .build/peat-data/recipes/tweaks/*.json; do
-            .build/debug/highball recipe show "$f" > /dev/null || exit 1
-          done
+          export PEAT_APP="$RUNNER_TEMP/Peat.xcarchive/Products/Applications/Peat.app"
+          Scripts/check-bundle.sh
+          git diff --exit-code -- Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved

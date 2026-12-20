@@ -19,10 +19,12 @@ BOTTLE=rsmoke
 # ENGINE=<id> runs the matrix on that installed engine; default is the newest installed.
 ENGINE="${ENGINE:-}"
 
-swift build --product highball
-HB=.build/debug/highball
+HB="${HB:-DerivedData/Build/Products/Debug/peat}"
+[ -x "$HB" ] || { echo "Build the Peat scheme first" >&2; exit 2; }
+export PEAT_HOME="${PEAT_HOME:-$HOME/Library/Application Support/Peat Dev}"
+mkdir -p "$PEAT_HOME/downloads"
 
-DL="$HOME/Library/Application Support/Highball/downloads/Unigine_Heaven-4.0.exe"
+DL="$PEAT_HOME/downloads/Unigine_Heaven-4.0.exe"
 if [ ! -f "$DL" ] || [ "$(shasum -a 256 "$DL" | awk '{print $1}')" != "$HEAVEN_SHA" ]; then
   echo "downloading Heaven (~260 MB, one-time)…"
   curl -fSL --retry 3 -o "$DL" "$HEAVEN_URL"
@@ -32,7 +34,7 @@ fi
 "$HB" bottle delete "$BOTTLE" 2>/dev/null || true
 "$HB" bottle create "$BOTTLE" ${ENGINE:+--engine "$ENGINE"}
 "$HB" run "$BOTTLE" "$DL" -- /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- || echo "Heaven installer exited $?; checking for Heaven.exe"
-EXE="$HOME/Library/Application Support/Highball/bottles/$BOTTLE/drive_c/Program Files (x86)/Unigine/Heaven Benchmark 4.0/bin/Heaven.exe"
+EXE="$PEAT_HOME/bottles/$BOTTLE/drive_c/Program Files (x86)/Unigine/Heaven Benchmark 4.0/bin/Heaven.exe"
 test -f "$EXE" || { echo "Heaven install failed"; exit 1; }
 ARGS_COMMON=(-project_name Heaven -data_path ../ -engine_config ../data/heaven_4.0.cfg
              -system_script heaven/unigine.cpp -sound_app null -video_multisample 0
@@ -88,16 +90,11 @@ run_case "dxvk-d3d9-async" dxvk direct3d9  "1"
 run_case "dxvk-d3d9-sync"  dxvk direct3d9  "0"
 run_case "dxmt-d3d9"       dxmt direct3d9  "-"
 
+ENGINE_ID=$(plutil -extract engineID raw -o - "$PEAT_HOME/bottles/$BOTTLE/bottle.json")
 "$HB" bottle kill "$BOTTLE" >/dev/null 2>&1 || true
 "$HB" bottle delete "$BOTTLE" || true
-
-ENGINE_ID="${ENGINE:-$(python3 -c "import json,os;print(json.load(open(os.path.expanduser(\"~/Library/Application Support/Highball/bottles/$BOTTLE/bottle.json\")))[\"engineID\"])" 2>/dev/null || "$HB" engine list | head -1 | cut -f1)}"
 mkdir -p private/render-smoke
-python3 - "$ENGINE_ID" "$ALL" "${RESULTS%,}" <<'PY'
-import json, sys, time
-engine, ok, results = sys.argv[1], sys.argv[2] == "1", json.loads("[" + sys.argv[3] + "]")
-json.dump({"epoch": int(time.time()), "date": time.strftime("%Y-%m-%d"), "engineId": engine,
-           "passed": ok, "results": results}, open("private/render-smoke/latest.json", "w"), indent=2)
-PY
+jq -n --arg engineId "$ENGINE_ID" --arg date "$(date +%F)" --argjson ok "$ALL" --argjson results "[${RESULTS%,}]" \
+  '{epoch:(now|floor),$date,$engineId,passed:($ok == 1),$results}' > private/render-smoke/latest.json
 echo
 [ "$ALL" -eq 1 ] && echo "RENDER SMOKE PASSED (private/render-smoke/latest.json)" || { echo "RENDER SMOKE FAILED"; exit 1; }

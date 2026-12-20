@@ -10,7 +10,7 @@ body:
     validations: { required: true }
   - type: input
     id: chip
-    attributes: { label: Chip and macOS, placeholder: "M1 Pro, macOS 14.6" }
+    attributes: { label: Chip and macOS, placeholder: "M1 Pro, macOS 27.0" }
     validations: { required: true }
   - type: input
     id: version
@@ -18,4 +18,4 @@ body:
     validations: { required: true }
   - type: textarea
     id: log
-    attributes: { label: Log, description: "Attach or paste the newest file from ~/Library/Application Support/Highball/logs/" }
+    attributes: { label: Log, description: "In Settings → Troubleshooting, choose Show the logs folder. Redact personal paths, credentials and tokens before attaching the relevant log." }

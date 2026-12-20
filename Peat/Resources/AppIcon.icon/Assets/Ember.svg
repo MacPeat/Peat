@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <radialGradient id="halo" gradientUnits="userSpaceOnUse" cx="559" cy="412" r="472">
+      <stop offset="0%" stop-color="#120007" stop-opacity="0.17"/>
+      <stop offset="19%" stop-color="#270009" stop-opacity="0.2"/>
+      <stop offset="44%" stop-color="#c50013" stop-opacity="0.69"/>
+      <stop offset="54%" stop-color="#ed0018" stop-opacity="0.51"/>
+      <stop offset="70%" stop-color="#c7001b" stop-opacity="0.17"/>
+      <stop offset="84%" stop-color="#99000e" stop-opacity="0.043"/>
+      <stop offset="100%" stop-color="#99000e" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="foot" gradientUnits="userSpaceOnUse" cx="315" cy="751" r="278">
+      <stop offset="0%" stop-color="#ff0818" stop-opacity="0.85"/>
+      <stop offset="29%" stop-color="#ff0018" stop-opacity="0.62"/>
+      <stop offset="55%" stop-color="#dd001a" stop-opacity="0.21"/>
+      <stop offset="84%" stop-color="#ac0016" stop-opacity="0.049"/>
+      <stop offset="100%" stop-color="#9b0014" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="spine" gradientUnits="userSpaceOnUse" cx="305" cy="569" r="246">
+      <stop offset="0%" stop-color="#e40012" stop-opacity="0.58"/>
+      <stop offset="44%" stop-color="#a70018" stop-opacity="0.29"/>
+      <stop offset="86%" stop-color="#ad0010" stop-opacity="0.031"/>
+      <stop offset="100%" stop-color="#9b0009" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="1024" height="1024" fill="url(#halo)"/>
+  <rect width="1024" height="1024" fill="url(#foot)"/>
+  <rect width="1024" height="1024" fill="url(#spine)"/>
+</svg>

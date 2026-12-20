@@ -1,46 +1,53 @@
 # Contributing to Peat
 
-## Choose a repository
+Open `Peat.xcodeproj` in Xcode 27 or later on macOS 27 Golden Gate. The shared **Peat** scheme builds the app and the standalone `peat` executable. **Product → Test** runs PeatTests, including a test-only executable that simulates Epic and GOG. The app build has no Run Script phases.
 
-- Report a game in [peat-compatibility](https://github.com/MacPeat/peat-compatibility/issues/new?template=report.yml). Include the engine, graphics mode and what you tried. A report can name a custom build.
-- Send recipe edits to [peat-compatibility](https://github.com/MacPeat/peat-compatibility). Reference packages by ID and record the conditions of your test.
-- Send new package sources and versioned runtime profiles to [peat-catalog](https://github.com/MacPeat/peat-catalog). Send Wine and renderer patches to [peat-runtimes](https://github.com/MacPeat/peat-runtimes).
-- Work on Swift, the engine contract and the build integration here. Follow the [code of conduct](CODE_OF_CONDUCT.md). The code is GPL-3.0 and curated compatibility data is CC0.
+The project uses Xcode 27's [JSON project format](https://developer.apple.com/documentation/xcode/updating-your-xcode-project-configuration-file-format). Xcode picks up files in the synchronized app, test and helper source folders. Use project settings or edit `Peat.xcodeproj/project.xcproj` directly. There is no project generator.
 
-The standalone Wine 10 fixes, x86_64 MoltenVK build, audio library and graphics shims are in [peat-runtimes/components](https://github.com/MacPeat/peat-runtimes/tree/main/components). Older profile notes refer to paths in that directory. The Wine loader, app helpers and engine smoke tests stay in Peat because they ship with or test the application.
+Swift targets build in Swift 6 language mode with complete concurrency checking. Keep UI updates on the main actor. Background work should take immutable inputs and return values to the view. PeatKit uses `Synchronization.Mutex` for synchronous state shared with subprocess and socket callbacks.
 
-## Work with data
+## Where to make changes
 
-Start with the [single-checkout build](README.md#build-from-a-single-checkout). To test unpublished changes, clone both data repositories next to this checkout and run these commands from the Peat directory.
+- `Peat/App` contains the SwiftUI views. Edit the ruby palette in `Peat/Resources/Assets.xcassets` and `Peat/App/PeatTheme.swift`. The layered icon lives in `AppIcon.icon`. The PNG is the in-app image.
+- `Packages/PeatKit` contains reusable Swift code and CLI commands. Use [the string catalog](docs/Localization.md) for translations.
+- `Config` holds shared Debug and Release settings. Peat Dev and Peat have separate identifiers, preferences, data directories, URL handlers and CLI links.
+- `WineLoader` and `Vendor/cabextract` build as native helper targets. Xcode embeds them in `Contents/Helpers`. See [helper provenance](Vendor/README.md).
+- [peat-compatibility](https://github.com/MacPeat/peat-compatibility) owns game results and recipes. [peat-catalog](https://github.com/MacPeat/peat-catalog) owns installer packages and engine profiles. [peat-runtimes](https://github.com/MacPeat/peat-runtimes) owns runtime and Windows helper builds.
 
-```sh
-git clone https://github.com/MacPeat/peat-catalog.git ../peat-catalog
-git clone https://github.com/MacPeat/peat-compatibility.git ../peat-compatibility
-python3 Scripts/prepare-data.py --local
-swift test
-.build/debug/highball recipe show steam
-```
+## Try a data change
 
-`--local` reads both working trees. `PEAT_LOCAL_DATA=1 Scripts/make-app.sh debug` bundles them. `Scripts/dev.sh` watches both siblings when present. Run `python3 Scripts/prepare-data.py` without flags to return to the pinned inputs.
+To test unpublished changes, clone only the package you need. Drag its local folder into the Xcode project navigator as a [local package override](https://developer.apple.com/documentation/xcode/editing-a-package-dependency-as-a-local-package). Keep the original folder name. Remove the local reference after testing and leave its files on disk. Keep personal paths out of the project and lockfile.
 
-## Promote a change
+To publish a coordinated change, release new catalog IDs first, then the compatibility package referencing them. In Xcode update the affected dependency versions, review the shared `Package.resolved` diff, and run both tests and the bundle checks below. Update the version requirements in `Packages/PeatKit/Package.swift` when the minimum compatible release changes. Leave previous IDs available for older clients.
 
-1. Publish new package or profile IDs in the catalog first. Keep the existing IDs available for older clients.
-2. Update recipes that need the new IDs. Validate the active references in the compatibility repository, including any preview routes.
-3. Set the appropriate commit IDs in [DataSources.json](DataSources.json). Run `python3 Scripts/prepare-data.py`. If a profile intentionally changed, use `--refresh-profiles` and review the resulting snapshots in `spike/`. Review removals by hand so a rollback profile cannot disappear silently.
-4. Include the pin changes and any updated snapshots in one app PR. Run the following checks and include the results.
+SwiftPM copies the resource directories. `BundledData` joins profile components and installer steps in memory, checks active and preview routes, and retains descriptive history. Export the same JSON the app consumes with `peat engine manifest [profile]` and `peat recipe show --json <id>`. Use `peat recipe list --kind launcher` to see launcher IDs. See [the engine manifest contract](docs/engine-manifest.md).
+
+## Verify a build
+
+Follow the [Terminal instructions](README.md#build-and-test-from-terminal) first. These checks use a different temporary home for each run. Set `PEAT_APP` to an absolute app path to check a different Xcode product.
 
 ```sh
-python3 Scripts/prepare-data.py
-python3 -m unittest discover -s Scripts -p 'test_peat_data.py'
-python3 Scripts/validate-engine-manifests.py
-swift build
-swift test
+Scripts/check-bundle.sh
+Scripts/upgrade-smoke.sh
 ```
 
-The manifest validator uses `jsonschema==4.25.1`. The [engine contract](docs/engine-manifest.md) and its [v0 schema](schemas/engine-manifest-v0.schema.json) live here alongside the Swift implementation.
+`Scripts/firstrun-smoke.sh` downloads the default engine. `Scripts/e2e-install.sh` also boots Wine and tests a real Visual C++ installation. Its optional `--with-dotnet48` flag exercises Winetricks. These networked checks require Rosetta. The main test suite uses local fixtures and skips environment-specific probes when their prerequisites are unavailable.
 
-**Automated verification** (`highball verify`): tests only games *you already installed*, one at a
-time, exactly as a player launching them would — via Steam's own documented `-applaunch` flag. It
-never touches the store, never installs anything, and skips anti-cheat titles by default. Keep it
-that way: batch auto-installing or store automation is out of scope by policy, not oversight.
+## Archive
+
+Select **Product → Archive** or run the following command.
+
+```sh
+xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Release \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath DerivedData \
+  -disableAutomaticPackageResolution -archivePath "$PWD/DerivedData/Peat.xcarchive" archive
+PEAT_APP="$PWD/DerivedData/Peat.xcarchive/Products/Applications/Peat.app" Scripts/check-bundle.sh
+```
+
+The archive contains one application. Local builds use **Sign to Run Locally**. They have no team ID, so hardened library validation would prevent loading Sparkle. These archives are for development only.
+
+For a Developer ID archive, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. Local builds omit the restricted entitlement. Check the actual signatures and entitlements in the archive and use Xcode Organizer for Developer ID distribution and notarization. The build never submits or publishes anything.
+
+Sparkle stays inactive until a Release build supplies Peat's own HTTPS `SUFeedURL` and `SUPublicEDKey`. Keep private keys and provisioning credentials out of Git.
+
+Xcode uses the [shared package lockfile in CI](https://developer.apple.com/documentation/xcode/building-swift-packages-or-apps-that-use-them-in-continuous-integration-workflows). See Apple's [build configuration files](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) and [distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases).

@@ -7,7 +7,7 @@
 # only the new test file run, broke RegressionTests.testRecoveryMapping, and left main red
 # until 2b90f81. Twenty seconds here would have caught it.
 #
-# Only Swift changes pay, and only on main: an appcast push, a README, a note under private/
+# Only Swift changes pay, and only on main: a README, a note under private/
 # goes straight through. Say --no-verify when you mean to skip it.
 
 set -u
@@ -23,7 +23,7 @@ while read -r _local_ref local_sha remote_ref remote_sha; do
   fi
   changed=$(git diff --name-only "$remote_sha" "$local_sha" 2>/dev/null)
   # anchored: a note filed under some other Sources/ directory is not a Swift change
-  if printf '%s\n' "$changed" | grep -qE '^(Sources/|Tests/|Package\.swift$|Package\.resolved$)'; then
+  if printf '%s\n' "$changed" | grep -qE '^(Peat/|Peat\.xcodeproj/|Packages/|Config/|Tests/|WineLoader/|Vendor/)'; then
     needs_tests=1
   fi
 done
@@ -31,7 +31,7 @@ done
 [ "$needs_tests" = 1 ] || exit 0
 
 echo "pre-push: Swift changed on main, running the suite first (--no-verify skips this)" >&2
-if swift test >/tmp/pre-push-test.log 2>&1; then
+if xcodebuild -project Peat.xcodeproj -scheme Peat -destination platform=macOS -disableAutomaticPackageResolution test >/tmp/pre-push-test.log 2>&1; then
   echo "pre-push: suite green" >&2
   exit 0
 fi

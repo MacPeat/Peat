@@ -12,7 +12,7 @@
 # per-launcher files in ~/.peat-nightly/Peat/private/launcher-nightly.
 # Usage: Scripts/install-nightly.sh [--remove]
 set -eu
-LABEL=org.macpeat.launcher-nightly
+LABEL=de.himbeles.launcher-nightly
 PLIST="$HOME/Library/LaunchAgents/$LABEL.plist"
 NIGHTLY="$HOME/.peat-nightly"
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
@@ -41,7 +41,7 @@ done
 sync_repo "$APP_URL" Peat || { echo "nightly: clone failed"; exit 1; }
 cd Peat || exit 1
 echo "nightly: app \$(git rev-parse --short HEAD), \$(date '+%F %T')"
-swift build > build.log 2>&1 || { tail -5 build.log; echo "nightly: build failed"; exit 1; }
+xcodebuild -project Peat.xcodeproj -scheme Peat -destination platform=macOS -configuration Debug -disableAutomaticPackageResolution -derivedDataPath DerivedData build > build.log 2>&1 || { tail -5 build.log; echo "nightly: build failed"; exit 1; }
 Scripts/build-winlist.sh
 Scripts/launcher-nightly.sh "\$@"
 cp private/launcher-nightly/latest.json "$NIGHTLY/latest.json" 2>/dev/null

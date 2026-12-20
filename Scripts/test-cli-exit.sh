@@ -4,7 +4,7 @@
 set -euo pipefail
 
 if [[ $# -ne 2 ]]; then
-    printf 'Usage: %s <highball-cli> <bottle>\n' "$0" >&2
+    printf 'Usage: %s <peat-cli> <bottle>\n' "$0" >&2
     exit 2
 fi
 

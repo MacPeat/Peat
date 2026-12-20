@@ -1,0 +1,295 @@
+{
+  "default-configuration": "Release",
+  "configurations": [
+    { "name": "Debug", "file": "Config/Debug.xcconfig" },
+    { "name": "Release", "file": "Config/Release.xcconfig" },
+  ],
+  "localizations": {
+    "development": "en",
+    "supported": [
+      "Base",
+      "fr",
+      "zh-Hans",
+    ],
+  },
+  "packages": [
+    {
+      "kind": "local",
+      "path": "Packages/PeatKit",
+    }, {
+      "kind": "remote",
+      "repository": "https://github.com/sparkle-project/Sparkle",
+      "version": {
+        "up-to-next-major-version": "2.10.1",
+      },
+    },
+  ],
+  "files": [
+    {
+      "kind": "group",
+      "path": "Peat",
+      "children": [
+        { "kind": "folder", "path": "App", "target-membership": [ "Peat" ] },
+        { "path": "PeatCommandLine.swift", "target-membership": [ "PeatCommandLine/compile-sources" ] },
+        {
+          "kind": "group",
+          "path": "Resources",
+          "children": [
+            { "path": "Assets.xcassets", "target-membership": [ "Peat/resources" ] },
+            { "path": "AppIcon.icon", "target-membership": [ "Peat/resources" ] },
+            { "path": "AppIcon.png", "target-membership": [ "Peat/resources" ] },
+            { "path": "d3dmetal-license.txt", "target-membership": [ "Peat/resources" ] },
+            { "path": "lipo", "target-membership": [ "Peat/copy/Copy Winetricks Tools" ] },
+          ],
+        },
+        { "path": "Info.plist" },
+        { "path": "Peat.entitlements" },
+      ],
+    },
+    { "path": "Packages/PeatKit" },
+    {
+      "kind": "group",
+      "path": "Config",
+      "children": [
+        { "path": "Base.xcconfig" },
+        { "path": "Debug.xcconfig" },
+        { "path": "Release.xcconfig" },
+      ],
+    }, {
+      "kind": "group",
+      "path": "WineLoader",
+      "children": [
+        { "path": "main.c", "target-membership": [ "WineLoader/compile-sources" ] },
+        { "path": "Info.plist" },
+        { "path": "wine_info.plist" },
+        { "path": "WineLoader.entitlements" },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Vendor",
+      "children": [
+        {
+          "kind": "group",
+          "path": "cabextract",
+          "children": [
+            { "kind": "folder", "path": "mspack", "target-membership": [ "cabextract" ] },
+            { "kind": "folder", "path": "src", "target-membership": [ "cabextract" ] },
+            { "path": "config.h" },
+            { "path": "getopt.h" },
+            { "path": "md5.c", "target-membership": [ "cabextract/compile-sources" ] },
+            { "path": "md5.h" },
+            { "path": "COPYING", "target-membership": [ "Peat/resources" ] },
+            { "path": "AUTHORS" },
+          ],
+        }, {
+          "kind": "group",
+          "path": "Windows",
+          "children": [
+            { "path": "EpicGamesLauncher.exe", "target-membership": [ "Peat/resources" ] },
+            { "path": "highball-discord-bridge.exe", "target-membership": [ "Peat/resources" ] },
+          ],
+        },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Tests",
+      "children": [
+        { "kind": "folder", "path": "PeatTests", "target-membership": [ "PeatTests" ] },
+        { "kind": "folder", "path": "StoreFixture", "target-membership": [ "StoreFixture" ] },
+        { "path": "Fixtures" },
+      ],
+    }, {
+      "kind": "group",
+      "name": "Products",
+      "children": [
+        { "path": "<PRODUCTS>/Peat Dev.app", "id": "ECD7635564CE3B980C764408", "type": "wrapper.application", "index": false },
+        { "path": "<PRODUCTS>/peat", "id": "F089CEBCEA4DAD4C956DFE04", "type": "compiled.mach-o.executable", "index": false },
+        { "path": "<PRODUCTS>/WineLoader.app", "id": "4719E70ED0B74063ABAF6CB7", "type": "wrapper.application", "index": false, "target-membership": [ { "build-phase": "Peat/copy/Embed Helpers", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/cabextract", "id": "9014AC6A8833F201548D608C", "type": "compiled.mach-o.executable", "index": false, "target-membership": [ { "build-phase": "Peat/copy/Embed Helpers", "code-sign-on-copy": true } ] },
+        { "path": "<PRODUCTS>/PeatTests.xctest", "id": "72783C0B3793811C9ED002D4", "type": "wrapper.cfbundle", "index": false },
+        { "path": "<PRODUCTS>/StoreFixture", "id": "AA7508FC25BDC4B46EE51297", "type": "compiled.mach-o.executable", "index": false, "target-membership": [ { "build-phase": "PeatTests/copy/Embed Test Fixture", "code-sign-on-copy": true } ] },
+      ],
+    },
+  ],
+  "targets": [
+    {
+      "name": "Peat",
+      "id": "5EEDC374E69B2167182F2071",
+      "product": "Products/Peat Dev.app",
+      "product-type": "application",
+      "dependencies": [
+        "WineLoader",
+        "cabextract",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Helpers",
+          "bundle-base-path": "root",
+          "relative-path": "Contents/Helpers",
+        }, {
+          "kind": "copy",
+          "name": "Copy Winetricks Tools",
+          "bundle-base-path": "resources-directory",
+          "relative-path": "tools",
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "PeatKit",
+          "product-name": "PeatCLI",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "PeatKit",
+          "product-name": "PeatKit",
+          "build-phase": { "build-phase": "frameworks" },
+        }, {
+          "package": "Sparkle",
+          "product-name": "Sparkle",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
+        "CODE_SIGN_ENTITLEMENTS": "Peat/Peat.entitlements",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "Peat/Info.plist",
+        "LD_RUNPATH_SEARCH_PATHS": [
+          "$(inherited)",
+          "@executable_path/../Frameworks",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(PEAT_BUNDLE_ID)",
+        "PRODUCT_MODULE_NAME": "PeatDesktop",
+        "PRODUCT_NAME": "$(PEAT_APP_NAME)",
+      },
+    }, {
+      "name": "PeatCommandLine",
+      "id": "722AB770E11DA2D95B0776E6",
+      "product": "Products/peat",
+      "product-type": "tool",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+      ],
+      "package-product-members": [
+        {
+          "package": "PeatKit",
+          "product-name": "PeatCLI",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "PRODUCT_MODULE_NAME": "PeatCommandLine",
+        "PRODUCT_NAME": "peat",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "WineLoader",
+      "id": "DA5C8C8AD09776BEAA831705",
+      "product": "Products/WineLoader.app",
+      "product-type": "application",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+      ],
+      "build-settings": {
+        "CODE_SIGN_ENTITLEMENTS": "$(PEAT_LOADER_ENTITLEMENTS)",
+        "ENABLE_DEBUG_DYLIB": "NO",
+        "EXECUTABLE_NAME": "wine",
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "INFOPLIST_FILE": "WineLoader/Info.plist",
+        "OTHER_LDFLAGS": [
+          "$(inherited)",
+          "-Wl,-platform_version,macos,$(MACOSX_DEPLOYMENT_TARGET),11.0",
+          "-Wl,-no_fixup_chains",
+          "-Wl,-pagezero_size,0x170000000",
+          "-Wl,-image_base,0x170000000",
+          "-Wl,-x86_64_layout_emulation",
+          "-Wl,-sectcreate,__TEXT,__info_plist,$(SRCROOT)/WineLoader/wine_info.plist",
+        ],
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(PEAT_BUNDLE_ID).WineLoader",
+        "PRODUCT_NAME": "WineLoader",
+        "PROVISIONING_PROFILE_SPECIFIER": "$(PEAT_LOADER_PROFILE)",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "cabextract",
+      "id": "EEBB3B211A6D27A4848FC94B",
+      "product": "Products/cabextract",
+      "product-type": "tool",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+      ],
+      "build-settings": {
+        "GCC_PREPROCESSOR_DEFINITIONS": [
+          "$(inherited)",
+          "HAVE_CONFIG_H",
+          "MSPACK_NO_DEFAULT_SYSTEM",
+        ],
+        "GCC_WARN_64_TO_32_BIT_CONVERSION": "NO",
+        "HEADER_SEARCH_PATHS": [
+          "$(SRCROOT)/Vendor/cabextract",
+          "$(SRCROOT)/Vendor/cabextract/mspack",
+        ],
+        "OTHER_LDFLAGS": [
+          "$(inherited)",
+          "-liconv",
+        ],
+        "PRODUCT_NAME": "cabextract",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "PeatTests",
+      "id": "E7AE59037D300C9BC818FF44",
+      "product": "Products/PeatTests.xctest",
+      "product-type": "bundle.unit-test",
+      "dependencies": [
+        "StoreFixture",
+      ],
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+        "resources",
+        {
+          "kind": "copy",
+          "name": "Embed Test Fixture",
+          "bundle-base-path": "root",
+          "relative-path": "Contents/Helpers",
+        },
+      ],
+      "package-product-members": [
+        {
+          "package": "PeatKit",
+          "product-name": "PeatKit",
+          "build-phase": { "build-phase": "frameworks" },
+        },
+      ],
+      "build-settings": {
+        "GENERATE_INFOPLIST_FILE": "YES",
+        "PRODUCT_BUNDLE_IDENTIFIER": "$(PEAT_BUNDLE_ID).Tests",
+        "PRODUCT_NAME": "PeatTests",
+        "SKIP_INSTALL": "YES",
+      },
+    }, {
+      "name": "StoreFixture",
+      "id": "ABB2385B7CFA7AC78F786034",
+      "product": "Products/StoreFixture",
+      "product-type": "tool",
+      "build-phases": [
+        "compile-sources",
+        "frameworks",
+      ],
+      "build-settings": {
+        "PRODUCT_NAME": "StoreFixture",
+        "SKIP_INSTALL": "YES",
+      },
+    },
+  ],
+  "last-upgrade": "27.0",
+}

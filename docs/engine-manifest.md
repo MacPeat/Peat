@@ -1,7 +1,7 @@
 # Engine manifest v0
 
 An **engine** is an identified, architecture-specific Wine runtime assembled from a
-manifest's checksum-pinned components into Highball's expected directory layout.
+manifest's checksum-pinned components into Peat's expected directory layout.
 It includes a required Wine core and may include supporting libraries, renderer
 overlays, patches and tools. An installed engine must contain the essential files
 for its architecture. Bottles reference engines; renderer selections and recipes
@@ -17,10 +17,10 @@ is installed.
 
 The repository-owned [v0 JSON Schema](../schemas/engine-manifest-v0.schema.json)
 describes the format. `$schema` in a manifest is an optional editor annotation;
-Highball does not fetch it or require a format-version field. Both the app and CLI
+Peat does not fetch it or require a format-version field. Both the app and CLI
 enforce `EngineManifest.validate()` before any installation side effects. JSON
 decoding itself remains permissive so older installed manifests stay readable.
-CI checks the shipped manifests against both the schema and Swift validation.
+CI resolves the pinned profiles from [peat-catalog](https://github.com/MacPeat/peat-catalog) and runs the same Swift validation on each resulting manifest and on the [contract examples](../Tests/Fixtures/engine-manifest-validation.json). The schema is a reference for editors. The existing v0 schema identifier remains stable for compatibility.
 
 Required fields are `id`, `displayName`, `arch`, `minMacOS` and `components`:
 
@@ -115,20 +115,21 @@ Before committing the staged engine, installation checks `engine/bin/wine`,
 `kernel32.dll`, and Unix `ntdll.so`. Intel libraries use `x86_64-windows` and
 `x86_64-unix`; arm64 uses `aarch64-windows` and `aarch64-unix`, with
 `i386-windows` shared by both. Arm64 also requires `xtajit64.dll`, `xtajit.dll`,
-`libarm64ecfex.so` and `libwow64fex.so`, and Highball's signed Wine loader. An
+`libarm64ecfex.so` and `libwow64fex.so`, and Peat's signed Wine loader. An
 incomplete staging tree is discarded before an existing engine is replaced.
 
 These checks establish a minimum expected layout and archive integrity. They do
 not execute Wine, verify every dependency or certify game compatibility.
 `verified` records human evidence rather than conferring runtime certification.
 
-To check source manifests without downloading engine archives:
+## Check a manifest
+
+Run these tests without downloading Wine archives.
 
 ```sh
-uv run --with jsonschema==4.25.1 python Scripts/validate-engine-manifests.py
-swift test --filter BundledEngineTests
+xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64' \
+  -disableAutomaticPackageResolution -only-testing:PeatTests/EngineManifestValidationTests \
+  -only-testing:PeatTests/BundledEngineTests test
 ```
 
-The schema script also accepts individual manifest paths. Publishing the schema
-at its `$id` URL is a separate hosting task; repository validation uses the local
-file and never depends on that URL being reachable.
+Use `peat engine manifest` to print the resolved default manifest. Pass a profile ID to inspect a particular revision. An engine's `minMacOS` describes the runtime independently of Peat's macOS 27 deployment target.

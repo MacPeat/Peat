@@ -1,0 +1,42 @@
+{
+  "originHash" : "e21d65ad1c2ceacdbe62a2fa096601a393cc192cce1476b45a2629b1cc40f4cd",
+  "pins" : [
+    {
+      "identity" : "peat-catalog",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MacPeat/peat-catalog.git",
+      "state" : {
+        "revision" : "1c6addb2ff0fde51e923584c3bc52e23d4af78b1",
+        "version" : "2.0.0"
+      }
+    },
+    {
+      "identity" : "peat-compatibility",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/MacPeat/peat-compatibility.git",
+      "state" : {
+        "revision" : "3c57f51d78bd47c502d83e09a369a84c2e5948c5",
+        "version" : "2.0.0"
+      }
+    },
+    {
+      "identity" : "sparkle",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/sparkle-project/Sparkle",
+      "state" : {
+        "revision" : "ab7d71291238df6e0492143b120c9b696a35f603",
+        "version" : "2.10.1"
+      }
+    },
+    {
+      "identity" : "swift-argument-parser",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/apple/swift-argument-parser.git",
+      "state" : {
+        "revision" : "6a52f3251125d74daf04fcbd5e6f08a75d074382",
+        "version" : "1.8.2"
+      }
+    }
+  ],
+  "version" : 3
+}

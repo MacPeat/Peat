@@ -9,36 +9,27 @@
 # owned by one of the environment's processes appeared, how much of it drew (only when the screen
 # is unlocked and this process may capture it; a locked session records "locked", a process
 # without Screen Recording access "no-screen-access", never a verdict), and the process-environment
-# invariant (`highball bottle ps --expect`). Writes private/launcher-nightly/latest.json and one
+# invariant (`peat bottle ps --expect`). Writes private/launcher-nightly/latest.json and one
 # line per launcher on stdout. Scheduled by Scripts/install-nightly.sh, which runs it from a clone
 # under ~/.peat-nightly. Usage: Scripts/launcher-nightly.sh [--only <id>...]
 set -u
-HB=${HB:-.build/debug/highball}
-if [ -z "${DB:-}" ]; then
-  python3 Scripts/prepare-data.py || exit 1
-  DB=.build/peat-data/recipes/launchers
-fi
+source Scripts/test-app.sh || exit 1
+HB="$CLI"
 OUT=private/launcher-nightly; mkdir -p "$OUT"
 only=(); [ "${1:-}" = "--only" ] && { shift; only=("$@"); }
 locked=$(ioreg -n Root -d1 2>/dev/null | grep -q 'CGSSessionScreenIsLocked"=Yes' && echo true || echo false)
 winlist=Scripts/winlist; [ -x "$winlist" ] || winlist=""
-# A recipe without an engine pin runs on the app's default engine (spike/engine-manifest.json),
-# not on the CLI's "newest installed": on the maintainer's Mac that was r6 (2026-09-19), which
-# is opt-in and not what a new user gets.
-DEFAULT_ENGINE=$(python3 -c "import json;print(json.load(open('spike/engine-manifest.json'))['id'])" 2>/dev/null)
+DEFAULT_ENGINE="$ENGINE_ID"
 results=()
-for f in "$DB"/*.json; do
-  id=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['id'])" "$f")
-  if [ ${#only[@]} -gt 0 ] && ! printf '%s\n' "${only[@]}" | grep -qx "$id"; then continue; fi
-  read -r engine pinname winre blocked <<< "$(python3 - "$f" <<'PY'
-import json,sys
-r=json.load(open(sys.argv[1]))
-pin=[s for s in r['steps'] if s['type']=='pin']
-name=pin[0]['pin']['name'] if pin else ''
-print((r.get('engine') or 'default').replace(' ','_'), name.replace(' ','_'), r.get('windowTitle', name.split()[0] if name else 'x').replace(' ','_'), 'yes' if r.get('blocked') else 'no')
-PY
-)"
-  pinname=${pinname//_/ }; winre=${winre//_/ }
+"$HB" recipe list --kind launcher > "$WORK/launchers" || exit 1
+while IFS= read -r id; do
+  if [ ${#only[@]} -gt 0 ] && ! printf '%s\n' "${only[@]}" | grep -Fxq "$id"; then continue; fi
+  f="$WORK/$id.json"
+  "$HB" recipe show "$id" --json > "$f" || exit 1
+  engine=$(jq -r '.engine // "default"' "$f")
+  pinname=$(jq -r '[.steps[] | select(.type == "pin")][0].pin.name // ""' "$f")
+  winre=$(jq -r --arg pin "$pinname" '.windowTitle // ($pin | split(" ")[0] // "x")' "$f")
+  blocked=$(jq -r 'if .blocked then "yes" else "no" end' "$f")
   b="nightly-$id"; t0=$(date +%s)
   $HB bottle delete "$b" >/dev/null 2>&1
   if [ "$blocked" = yes ]; then
@@ -50,13 +41,10 @@ PY
   # downloads it before Play; the nightly does the same from the bundled manifest, so the
   # engine download path is exercised too and a missing engine is not counted as a failure.
   if [ "$engine" != default ] && ! $HB engine list 2>/dev/null | grep -q "^$engine	"; then
-    # The default engine's manifest is spike/engine-manifest.json, not spike/engines/<id>.json, so a
-    # new default this Mac has not installed yet read as "not bundled" (r24, 2026-10-08).
-    mf="spike/engines/$engine.json"
-    [ -f "$mf" ] || { [ "$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["id"])' spike/engine-manifest.json 2>/dev/null)" = "$engine" ] && mf=spike/engine-manifest.json; }
-    if [ -f "$mf" ]; then
+    mf="$WORK/engine.json"
+    if "$HB" engine manifest "$engine" > "$mf"; then
       echo "[$id] installing engine $engine first"
-      $HB engine install "$mf" --accept-d3dmetal-license > "$OUT/$id-engine-install.log" 2>&1 || { echo "[$id] engine install FAILED (see $OUT/$id-engine-install.log)"; results+=("{\"id\":\"$id\",\"result\":\"engine-install-failed\"}"); continue; }
+      $HB engine install "$mf" > "$OUT/$id-engine-install.log" 2>&1 || { echo "[$id] engine install FAILED (see $OUT/$id-engine-install.log)"; results+=("{\"id\":\"$id\",\"result\":\"engine-install-failed\"}"); continue; }
     else
       echo "[$id] recipe engine $engine is not bundled"; results+=("{\"id\":\"$id\",\"result\":\"engine-unknown\"}"); continue
     fi
@@ -65,7 +53,7 @@ PY
   # person, 2026-09-19), which is right for the app's flow and endless here. The install gets
   # ten minutes; past that the installer's window title is recorded as the result and the run
   # moves on, so the nightly stays bounded and says exactly where the recipe needs a hand.
-  ( $HB bottle create "$b" "${engarg[@]}" --recipe "$f" > "$OUT/$id-install.log" 2>&1; echo $? > "$OUT/$id-install.rc" ) &
+  ( $HB bottle create "$b" "${engarg[@]}" --recipe "$id" > "$OUT/$id-install.log" 2>&1; echo $? > "$OUT/$id-install.rc" ) &
   ipid=$!; rm -f "$OUT/$id-install.rc"; it=0
   while [ ! -f "$OUT/$id-install.rc" ] && [ $it -lt 600 ]; do sleep 10; it=$((it+10)); done
   if [ ! -f "$OUT/$id-install.rc" ]; then
@@ -107,9 +95,7 @@ PY
     elif [ "$access" = false ]; then lit="no-screen-access"
     else
       wid=$(echo "$row" | awk '{print $1}')
-      screencapture -l "$wid" -o -x "$OUT/$id.png" 2>/dev/null && lit=$(python3 -c "
-from PIL import Image; im=Image.open('$OUT/$id.png').convert('RGBA'); px=list(im.getdata()); n=len(px)
-print('%.2f'%(sum(1 for q in px if q[3]>200 and (q[0]+q[1]+q[2])>90)/n))" 2>/dev/null || echo "n/a")
+      screencapture -l "$wid" -o -x "$OUT/$id.png" 2>/dev/null && lit=$("$winlist" --lit "$OUT/$id.png" 2>/dev/null || echo "n/a")
     fi
   done
   rm -f "$OUT/$id-ps.tick"
@@ -120,6 +106,6 @@ print('%.2f'%(sum(1 for q in px if q[3]>200 and (q[0]+q[1]+q[2])>90)/n))" 2>/dev
   $HB bottle kill "$b" >/dev/null 2>&1; $HB bottle delete "$b" >/dev/null 2>&1
   echo "[$id] installed, crash lines $crash, window $win, lit $lit, env invariant $env_ok, exited after $exited ($(( $(date +%s) - t0 ))s)"
   results+=("{\"id\":\"$id\",\"result\":\"ran\",\"crashLines\":$crash,\"window\":\"$win\",\"lit\":\"$lit\",\"envInvariant\":$env_ok,\"programSeen\":$seen,\"exitedAfter\":$exited}")
-done
+done < "$WORK/launchers"
 printf '{"date":"%s","epoch":%s,"locked":%s,"results":[%s]}\n' "$(date +%Y-%m-%d)" "$(date +%s)" "$locked" "$(IFS=,; echo "${results[*]}")" > "$OUT/latest.json"
 echo "launcher nightly: $OUT/latest.json"

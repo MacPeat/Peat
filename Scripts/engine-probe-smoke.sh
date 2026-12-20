@@ -14,7 +14,7 @@
 # installer refused to install on those engines (highball-db#272; fixed by 0016 in r15). The gate
 # passed on r12 for two weeks because the probe made no display call. Now it does.
 #
-# The probe runs on the newest x64-crossover26.3 manifest under spike/engines: the engine is
+# The probe runs on the newest x64-crossover26.3 profile bundled in Peat: the engine is
 # installed when it is missing, in a throwaway environment named after it, so what is probed is
 # what ships, not whatever environment happens to exist. The probe source is spike/lasterr/
 # lasterr.c; it is built here with mingw when the binary is missing.
@@ -22,7 +22,8 @@
 # Exit 0 when every probe passes, 1 on a wrong value, 3 (skipped) when mingw is absent or the
 # engine cannot be installed. Needs no screen and no sign-in.
 set -u
-HB=${HB:-.build/debug/highball}
+source Scripts/test-app.sh || exit 1
+HB="$CLI"
 OUT=private/engine-probe; mkdir -p "$OUT"
 PROBE=spike/lasterr/lasterr.exe
 if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then
@@ -30,8 +31,9 @@ if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then
   x86_64-w64-mingw32-gcc -O1 -o "$PROBE" spike/lasterr/lasterr.c || { echo "engine-probe: build of $PROBE failed"; exit 1; }
 fi
 # The newest Wine 11 manifest this build ships.
-manifest=$(for f in spike/engines/x64-crossover26.3-r*.json; do n=${f##*-r}; printf '%s\t%s\n' "${n%.json}" "$f"; done | sort -n | tail -1 | cut -f2)
-engine_id=$(python3 -c "import json,sys; print(json.load(open(sys.argv[1]))['id'])" "$manifest")
+engine_id=$("$HB" engine list --bundled | grep -E '^x64-crossover26\.3-r[0-9]+$' | sort -V | tail -1)
+manifest="$WORK/probe.json"
+"$HB" engine manifest "$engine_id" > "$manifest" || exit 1
 rev=${engine_id##*-r}
 [ "$rev" -ge 11 ] 2>/dev/null || { echo "engine-probe: $engine_id predates patch 0011 (lasterr not applicable)"; exit 3; }
 if ! $HB engine list 2>/dev/null | cut -f1 | grep -qx "$engine_id"; then
@@ -49,24 +51,14 @@ if ! $HB bottle list 2>/dev/null | cut -f1 | grep -qx "$bottle"; then
 fi
 $HB run "$bottle" "$PWD/$PROBE" --verbose > "$OUT/lasterr.txt" 2>&1
 grep -E "^(DeleteFileW|after )" "$OUT/lasterr.txt"
-python3 - "$OUT/lasterr.txt" "$bottle" "$engine_id" <<'PY'
-import re, sys
-text = open(sys.argv[1]).read()
-where = f"{sys.argv[2]} ({sys.argv[3]})"
-m1 = re.search(r'DeleteFileW ok=(\d+) GetLastError=(\d+) \(0x[0-9a-f]+\) TEB->LastErrorValue=(\d+) %gs:0x68=(\d+)', text)
-m2 = re.search(r'after SetLastError\(1234\): GetLastError=(\d+) %gs:0x68=(\d+)', text)
-if not (m1 and m2):
-    print(f"ENGINE PROBE FAILED on {where}: lasterr printed nothing usable"); sys.exit(1)
-ok, api, teb, gs = m1.groups(); api2, gs2 = m2.groups()
-if (ok, api, teb, gs) != ('0', '2', '2', '2') or (api2, gs2) != ('1234', '1234'):
-    print(f"ENGINE PROBE FAILED on {where}: expected 2/2/2 then 1234/1234, got {api}/{teb}/{gs} then {api2}/{gs2} (patch 0011 missing?)"); sys.exit(1)
-# After a callback the value may be a code Wine set on the way (0, 1400, 5 are all seen), never
-# a pointer: patch 0011 without 0016 put the thread's libc slot there, a number in the millions.
-after = dict(re.findall(r'after (GetSystemMetrics|CreateWindowExW|SendMessageW): GetLastError=(\d+)', text))
-if set(after) != {'GetSystemMetrics', 'CreateWindowExW', 'SendMessageW'}:
-    print(f"ENGINE PROBE FAILED on {where}: the callback lines are missing ({sorted(after)})"); sys.exit(1)
-bad = {k: v for k, v in after.items() if int(v) > 0xFFFF}
-if bad:
-    print(f"ENGINE PROBE FAILED on {where}: GetLastError returned a pointer after a window callback: {bad} (patch 0016 missing? the Rockstar installer refuses to install on this engine)"); sys.exit(1)
-print(f"ENGINE PROBE PASSED on {where}: lasterr 2/2/2 and 1234/1234, after callbacks {after}")
-PY
+log="$OUT/lasterr.txt"
+grep -Eq 'DeleteFileW ok=0 GetLastError=2 \(0x[0-9a-f]+\) TEB->LastErrorValue=2 %gs:0x68=2([^0-9]|$)' "$log" ||
+  { echo "Unexpected DeleteFileW result on $engine_id"; exit 1; }
+grep -Eq 'after SetLastError\(1234\): GetLastError=1234 %gs:0x68=1234([^0-9]|$)' "$log" ||
+  { echo "Unexpected SetLastError result on $engine_id"; exit 1; }
+for callback in GetSystemMetrics CreateWindowExW SendMessageW; do
+  value=$(sed -nE "s/.*after $callback: GetLastError=([0-9]+).*/\\1/p" "$log" | tail -1)
+  [ -n "$value" ] && [ "$value" -le 65535 ] ||
+    { echo "Missing or invalid GetLastError after $callback on $engine_id"; exit 1; }
+done
+echo "Engine probe passed on $engine_id"

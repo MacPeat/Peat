@@ -1,5 +1,27 @@
 import CoreGraphics
 import Foundation
+import ImageIO
+
+// Fraction of visible, non-dark pixels in a launcher's captured window.
+if CommandLine.arguments.count == 3, CommandLine.arguments[1] == "--lit" {
+    let path = URL(fileURLWithPath: CommandLine.arguments[2])
+    guard let source = CGImageSourceCreateWithURL(path as CFURL, nil),
+          let image = CGImageSourceCreateImageAtIndex(source, 0, nil) else { exit(1) }
+    let count = image.width * image.height
+    guard let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8,
+                                  bytesPerRow: image.width * 4, space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue),
+          let bytes = context.data?.assumingMemoryBound(to: UInt8.self) else { exit(1) }
+    context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+    var lit = 0
+    for i in stride(from: 0, to: count * 4, by: 4) where bytes[i + 3] > 200 {
+        let sum = Int(bytes[i]) + Int(bytes[i + 1]) + Int(bytes[i + 2])
+        if sum * 255 > 90 * Int(bytes[i + 3]) { lit += 1 }
+    }
+    print(String(format: "%.2f", Double(lit) / Double(count)))
+    exit(0)
+}
+
 // Window titles and captures need Screen Recording access. Say on stderr whether this process
 // has it, so a script run without it (a launchd agent, for instance) can tell blank titles and
 // blank captures from missing windows.
