@@ -6,12 +6,10 @@
 # For each entry in GAMES (appid, renderer, window regex, name, optional extra args): restart
 # Steam under the row's renderer (a game inherits the running client's renderer), launch, wait
 # for a window, then take three captures ten seconds apart and require that they differ (a
-# frozen or blank window fails) and that no Wine crash dialog appeared. Records
-# private/game-smoke/latest.json {passed, epoch, date, results[]}, which Scripts/release.sh
-# reads (warn-only, 14-day window). Captures land in private/game-smoke/.
+# frozen or blank window fails) and that no Wine crash dialog appeared. Captures and
+# latest.json stay in private/game-smoke/ on this Mac.
 #
-# Titles that are not installed are skipped (reported as "not installed"), so the gate only
-# ever measures what this machine has; the release note says what was covered.
+# The report marks missing titles as skipped. GitHub releases run independently.
 #
 # Usage: Scripts/game-smoke.sh            (the whole table)
 #        Scripts/game-smoke.sh 730 4465480 (only these appids)

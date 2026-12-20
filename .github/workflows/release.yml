@@ -20,7 +20,9 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main'
     runs-on: xcode-27
-    environment: release
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ inputs.version }}
     timeout-minutes: 75
     env:
       VERSION: ${{ inputs.version }}

@@ -1,12 +1,12 @@
 #!/bin/bash
-# On-demand renderer smoke (the release gate's evidence). Runs Unigine Heaven in a
+# This optional local check runs Unigine Heaven in a
 # scratch bottle across the renderer matrix that issue #21 taught us to cover:
 #   dxmt/D3D11, dxvk/D3D11, dxvk/D3D9 with async on, dxvk/D3D9 with async off,
 #   and dxmt/D3D9 — the combination that shipped broken from 0.7.9 to 0.7.16.
 # Pass criterion is liveness (still rendering at T+45 s, no dyld/library failure,
 # expected DXVK banner state) — a headless script cannot judge pixels; real-game
-# verification stays a human job. Result lands in private/render-smoke/latest.json,
-# which release.sh checks for freshness.
+# verification stays a human job. Results stay in private/render-smoke/latest.json
+# on this Mac. GitHub releases run independently.
 #
 # Run it on the dev machine when convenient (windows will appear briefly).
 set -euo pipefail
