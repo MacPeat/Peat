@@ -215,7 +215,7 @@ struct Bottle: AsyncParsableCommand {
             print("created \(bottle.url.path)")
             if let recipe {
                 var r = RecipeRunner(engine: eng, bottle: bottle)
-                let notes = try await r.apply(try loadRecipe(recipe), resolve: { try? loadRecipe($0) }) { print($0) }
+                let notes = try await applyRecipe(recipe, to: &r)
                 for n in notes { print("note: \(n)") }
             }
         }
@@ -599,15 +599,18 @@ struct Run: AsyncParsableCommand {
 // MARK: - peat recipe
 
 struct Recipe: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Inspect or apply a recipe.", subcommands: [List.self, Apply.self, Show.self])
+    static let configuration = CommandConfiguration(abstract: "Inspect or apply a recipe.",
+        subcommands: [List.self, Apply.self, Show.self, Export.self, Validate.self])
 
     struct List: AsyncParsableCommand {
         @Option(help: "Show only game, launcher or tweak recipe IDs.") var kind: String?
+        @Flag(help: "List recipes imported into this Peat home.") var local = false
         func run() async throws {
             if let kind, PeatKit.Recipe.Kind(rawValue: kind) == nil {
                 throw ValidationError("Expected game, launcher or tweak.")
             }
-            let recipes = try BundledData.shared.recipes.values
+            let recipes = try local ? LocalRecipeStore().entries().compactMap(\.document?.recipe)
+                                    : Array(BundledData.shared.recipes.values)
             for recipe in recipes.sorted(by: { $0.id < $1.id }) where kind == nil || kind == recipe.kind.rawValue {
                 print(recipe.id)
             }
@@ -616,29 +619,52 @@ struct Recipe: AsyncParsableCommand {
 
     struct Apply: AsyncParsableCommand {
         @Argument var bottle: String
-        @Argument(help: "Bundled recipe ID or path to a resolved JSON file.") var recipe: String
+        @Argument(help: "Built-in recipe ID or path to a recipe JSON file.") var recipe: String
+        @Flag(help: "Use the imported copy of this ID.") var local = false
         func run() async throws {
             let b = try BottleStore().get(bottle)
             let eng = try EngineStore().engine(b.settings.engineID)
             var r = RecipeRunner(engine: eng, bottle: b)
-            let notes = try await r.apply(try loadRecipe(recipe).routed(onEngine: b.settings.engineID), resolve: { try? loadRecipe($0) }) { print($0) }
+            let notes = try await applyRecipe(recipe, local: local, to: &r)
             for n in notes { print("note: \(n)") }
         }
     }
 
     struct Show: AsyncParsableCommand {
         @Argument var recipe: String
-        @Flag(help: "Print a bundled recipe with installer references resolved.") var json = false
+        @Flag(help: "Print a recipe with installer references resolved.") var json = false
+        @Flag(help: "Show the imported copy of this ID.") var local = false
         func run() async throws {
+            let document = try recipeDocument(recipe, local: local)
             if json {
-                print(String(decoding: try BundledData.shared.recipeJSON(recipe), as: UTF8.self))
+                print(String(decoding: document.resolved, as: UTF8.self))
                 return
             }
-            let r = try loadRecipe(recipe)
+            let r = document.recipe
             print("\(r.id) (\(r.kind.rawValue)) — \(r.title)")
             if let mode = r.gameRenderer { print("  renderer for this game: \(mode.rawValue)") }
             for (i, s) in r.steps.enumerated() { print("  \(i + 1). \(s)") }
             if let v = r.lastVerified { print("  verified \(v.date) on \(v.engine) / macOS \(v.macos) / \(v.chip): \(v.result)") }
+        }
+    }
+
+    struct Export: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Print a portable v1 recipe with catalog package IDs.")
+        @Argument var recipe: String
+        @Flag(help: "Export the imported copy of this ID.") var local = false
+
+        func run() throws {
+            print(String(decoding: try recipeDocument(recipe, local: local).source, as: UTF8.self))
+        }
+    }
+
+    struct Validate: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Check a recipe file against this release without saving or running it.")
+        @Argument var file: String
+
+        func run() throws {
+            let document = try LocalRecipeStore.read(URL(filePath: file))
+            print("Valid Peat recipe v\(RecipeDocument.version) — \(document.id) (\(document.recipe.kind.rawValue))")
         }
     }
 }
@@ -794,12 +820,19 @@ private func recipeMode(in settings: BottleSettings, itemID: String, entry: @aut
     return settings.launchRenderer(for: row, gameOverride: LibraryStore().rendererOverrides()[itemID])
 }
 
-func loadRecipe(_ idOrPath: String) throws -> PeatKit.Recipe {
-    if idOrPath.hasSuffix(".json") { return try PeatKit.Recipe.load(from: URL(fileURLWithPath: idOrPath)) }
-    guard let recipe = try BundledData.shared.recipes[idOrPath] else {
-        throw PeatError.missing("recipe '\(idOrPath)'")
+private func recipeDocument(_ idOrPath: String, local: Bool) throws -> RecipeDocument {
+    if local { return try LocalRecipeStore().document(idOrPath) }
+    if idOrPath.lowercased().hasSuffix(".json") { return try LocalRecipeStore.read(URL(filePath: idOrPath)) }
+    return try BundledData.shared.document(idOrPath)
+}
+
+private func applyRecipe(_ idOrPath: String, local: Bool = false, to runner: inout RecipeRunner) async throws -> [String] {
+    let document = try recipeDocument(idOrPath, local: local)
+    if local || idOrPath.lowercased().hasSuffix(".json") {
+        return try await runner.applyLocal(document) { print($0) }
     }
-    return recipe
+    let data = try BundledData.shared
+    return try await runner.apply(document.recipe.routed(onEngine: runner.engine.id), resolve: { data.recipes[$0] }) { print($0) }
 }
 
 struct Epic: AsyncParsableCommand {

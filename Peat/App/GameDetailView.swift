@@ -4,6 +4,7 @@ import PeatKit
 /// Media and store copy alongside the existing launch plan; game settings stay inline below.
 struct GameDetailView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.openSettings) private var openSettings
     let passedItem: LibraryItem
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var storeDetails: SteamGameDetails?
@@ -1099,6 +1100,12 @@ struct GameDetailView: View {
                         // Variables a fix scoped to this game (highball#198): the environment's own
                         // editor shows only the environment-wide ones, so the page says what this
                         // game gets on top of them.
+                        if let entry, bottle.settings.usesLocalRecipe(entry.id) {
+                            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                                Text(L("Local recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                                Button(L("Manage recipes…")) { state.settingsTab = .recipes; openSettings() }.controlSize(.small)
+                            }
+                        }
                         let scoped = bottle.settings.environment(forGame: entry?.id)
                         if !scoped.isEmpty {
                             HStack(alignment: .top, spacing: 12) {

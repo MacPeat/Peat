@@ -11,6 +11,12 @@ Peat runs Windows programs with Wine outside the macOS App Sandbox. A bottle sep
 - Some third-party installers use rolling URLs without a fixed checksum. These are marked explicitly in the [installer catalog](Packages/PeatCatalog/packages/installers.json).
 - Store sign-ins and saved credentials are sensitive. Check logs and compatibility reports before sharing them publicly. [Discord sharing](docs/discord-presence.md) is optional.
 
+## Local recipes
+
+Importing saves a reviewed JSON file in the current Peat home. Applying it can run Windows installers or Winetricks, change files and registry values, or affect future launches. Review the actual steps and installer sources before applying. The CLI runs a file or a saved local copy when explicitly requested, without a confirmation dialog.
+
+The [recipe format](docs/recipe.md) uses bundled installer IDs. A recipe cannot supply its own download URL or checksum. Built-ins remain available independently of local copies. Reapplying one cannot reverse arbitrary changes made by another installer.
+
 ## Custom engines
 
 Settings imports are disabled by default. An imported engine contains native Mac code that runs with your account’s access. Peat checks the component hashes supplied by the manifest author, removes quarantine attributes during engine setup and does not verify the author’s identity. You do not get Gatekeeper’s usual downloaded-app check for these components. Verify the developer and download locations independently before enabling imports. Prefer HTTPS.

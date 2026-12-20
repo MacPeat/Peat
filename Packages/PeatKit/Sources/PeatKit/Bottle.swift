@@ -496,9 +496,20 @@ public struct BottleSettings: Codable, Sendable {
     public var gameRenderers: [String: Renderer] = [:]
     public var pins: [Pin] = []
     public var recipes: [String] = []
+    /// Only explicitly applied local revisions. Play must not replace their settings
+    /// with a bundled fix or pick up a newer file without another review.
+    public private(set) var localRecipeRevisions: [String: String]?
+
+    public mutating func setLocalRevision(_ revision: String?, for id: String) {
+        var records = localRecipeRevisions ?? [:]
+        records[id] = revision
+        localRecipeRevisions = records.isEmpty ? nil : records
+    }
+
+    public func usesLocalRecipe(_ id: String) -> Bool { localRecipeRevisions?[id] != nil }
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -569,6 +580,7 @@ public struct BottleSettings: Codable, Sendable {
         gameRenderers = try c.decodeIfPresent([String: Renderer].self, forKey: .gameRenderers) ?? [:]
         pins = try c.decodeIfPresent([Pin].self, forKey: .pins) ?? []
         recipes = try c.decodeIfPresent([String].self, forKey: .recipes) ?? []
+        localRecipeRevisions = try c.decodeIfPresent([String: String].self, forKey: .localRecipeRevisions)
         created = try c.decodeIfPresent(Date.self, forKey: .created) ?? Date()
 
         // Every bottle written before format 2 carries dxvkAsync: true because that was the

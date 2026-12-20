@@ -1,6 +1,6 @@
 import Foundation
 
-/// A recipe is declarative data (JSON, CC0 in gin-db) describing how to install and configure
+/// A recipe is declarative data (see schemas/recipe-v1.schema.json) describing how to install and configure
 /// a launcher or game inside a bottle. Steps run in order; each is idempotent where possible.
 public struct Recipe: Codable, Sendable, Identifiable {
     public enum Kind: String, Codable, Sendable { case launcher, game, tweak }
@@ -464,7 +464,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
     public var flaky: Flaky?
 
     public static func load(from url: URL) throws -> Recipe {
-        try JSONDecoder.peat.decode(Recipe.self, from: Data(contentsOf: url))
+        try LocalRecipeStore.read(url).recipe
     }
 }
 
@@ -496,7 +496,32 @@ public struct RecipeRunner: Sendable {
         guard url.path.hasPrefix(engineRoot.standardizedFileURL.path + "/") else { return nil }
         var isDir: ObjCBool = false
         guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir), !isDir.boolValue else { return nil }
-        return url
+        let target = url.resolvingSymlinksInPath()
+        guard target.path.hasPrefix(engineRoot.resolvingSymlinksInPath().path + "/") else { return nil }
+        return target
+    }
+
+    /// Local steps may only target files under this environment's C drive. In
+    /// particular, never follow a linked game directory or remove a directory to
+    /// make room for a DLL. Check each component, including dangling links.
+    static func checkLocalTarget(_ url: URL, driveC: URL) throws {
+        let root = driveC.standardizedFileURL
+        let file = url.standardizedFileURL
+        guard file.path.hasPrefix(root.path + "/") else {
+            throw PeatError.invalid("Local recipe target is outside drive C: \(file.path)")
+        }
+        var current = file
+        let fm = FileManager.default
+        while current.path != root.deletingLastPathComponent().path {
+            if (try? fm.destinationOfSymbolicLink(atPath: current.path)) != nil {
+                throw PeatError.invalid("Local recipe target crosses a symbolic link: \(current.path)")
+            }
+            if current.path == root.path { break }
+            current.deleteLastPathComponent()
+        }
+        if fm.fileExists(atPath: file.path), try file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile != true {
+            throw PeatError.invalid("Local recipe target is not a regular file: \(file.path)")
+        }
     }
 
     /// The renderer a recipe may set, or nil when the user's explicit choice must stand (#29) or
@@ -552,6 +577,23 @@ public struct RecipeRunner: Sendable {
     public mutating func apply(_ recipe: Recipe,
                                resolve: (@Sendable (String) -> Recipe?)? = nil,
                                log: (@Sendable (String) -> Void)? = nil) async throws -> [String] {
+        try await apply(recipe, revision: nil, resolve: resolve, log: log)
+    }
+
+    /// Use the reviewed snapshot. Nested dependencies can only select built-ins.
+    public mutating func applyLocal(_ document: RecipeDocument,
+                                    log: (@Sendable (String) -> Void)? = nil) async throws -> [String] {
+        let data = try BundledData.shared
+        let recipe = document.recipe.routed(onEngine: engine.id)
+        if let wanted = recipe.engineToOffer(current: engine.manifest, known: data.engines) {
+            throw PeatError.invalid("\(recipe.title) needs a compatible engine (\(wanted.id)).")
+        }
+        return try await apply(recipe, revision: document.revision, resolve: { data.recipes[$0] }, log: log)
+    }
+
+    private mutating func apply(_ recipe: Recipe, revision: String?,
+                                resolve: (@Sendable (String) -> Recipe?)?,
+                                log: (@Sendable (String) -> Void)?) async throws -> [String] {
         if let b = recipe.blocked {
             var msg = "'\(recipe.title)' is blocked on this engine: \(b.reason)"
             if let t = b.tracking { msg += " Tracked at \(t)" }
@@ -571,6 +613,10 @@ public struct RecipeRunner: Sendable {
             guard let dep = resolve?(id), dep.kind == .tweak else { continue }
             log?("[\(recipe.id)] needs \(dep.id) first")
             notes += try await apply(dep, resolve: resolve, log: log)
+        }
+        if recipe.kind == .game, revision != nil || bottle.settings.usesLocalRecipe(recipe.id) {
+            // A different version can drop variables as well as add them.
+            _ = Recipe.syncScopedEnvironment(of: recipe, in: &bottle.settings)
         }
         // A recipe's renderer is a default, never an override: an explicit user choice wins
         // (issue #29 — the Steam recipe silently reset a d3dmetal bottle to dxmt).
@@ -731,7 +777,9 @@ public struct RecipeRunner: Sendable {
                 // scope: a launcher's variable is for the client and what it starts.
                 if recipe.kind == .game {
                     bottle.settings.gameEnvironment[recipe.id, default: [:]][name] = value
-                    if bottle.settings.environment[name] == value { bottle.settings.environment.removeValue(forKey: name) }
+                    if revision == nil, bottle.settings.environment[name] == value {
+                        bottle.settings.environment.removeValue(forKey: name)
+                    }
                 } else {
                     bottle.settings.environment[name] = value
                 }
@@ -744,6 +792,7 @@ public struct RecipeRunner: Sendable {
                 try await runner.setWindowsVersion(v)
             case let .file(path, contents):
                 let url = Recipe.target(of: path, driveC: bottle.driveC, steamGames: steamGames)
+                if revision != nil { try Self.checkLocalTarget(url, driveC: bottle.driveC) }
                 try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
                 try contents.write(to: url, atomically: true, encoding: .utf8)
                 if url != Recipe.target(of: path, driveC: bottle.driveC, steamGames: []) { log?("[\(recipe.id)] wrote \(url.path), the game's folder in another Steam library") }
@@ -765,6 +814,7 @@ public struct RecipeRunner: Sendable {
                     throw PeatError.invalid("copy step: '\(from)' is not a file inside the engine")
                 }
                 let dest = Recipe.target(of: to, driveC: bottle.driveC, steamGames: steamGames)
+                if revision != nil { try Self.checkLocalTarget(dest, driveC: bottle.driveC) }
                 if dest != bottle.driveC.appending(path: to) { log?("[\(recipe.id)] copying to \(dest.path), the game's folder in another Steam library") }
                 try FileManager.default.createDirectory(at: dest.deletingLastPathComponent(), withIntermediateDirectories: true)
                 if FileManager.default.fileExists(atPath: dest.path) { try FileManager.default.removeItem(at: dest) }
@@ -775,6 +825,7 @@ public struct RecipeRunner: Sendable {
                 }
                 log?("copied \(source.lastPathComponent) from the engine to \(to)\(asNative ? " as a native DLL" : "")")
             case let .pin(p):
+                if revision != nil { try Self.checkLocalTarget(bottle.driveC.appending(path: p.path), driveC: bottle.driveC) }
                 if !bottle.settings.pins.contains(where: { $0.path == p.path }) { bottle.settings.pins.append(p) }
                 // The pin is how this game is launched, so the game's variables ride the pin.
                 if recipe.kind == .game, let scoped = bottle.settings.gameEnvironment[recipe.id], !scoped.isEmpty,
@@ -803,6 +854,7 @@ public struct RecipeRunner: Sendable {
             bottle.settings.gameRenderers[recipe.id] = recipe.gameRenderer
         }
         if !bottle.settings.recipes.contains(recipe.id) { bottle.settings.recipes.append(recipe.id) }
+        bottle.settings.setLocalRevision(revision, for: recipe.id)
         try bottle.save()
         return notes
     }

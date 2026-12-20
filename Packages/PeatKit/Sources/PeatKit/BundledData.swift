@@ -20,7 +20,8 @@ public struct BundledData: Sendable {
 
     /// Keep the original descriptive fields when exporting a manifest or recipe.
     private let manifests: [String: Data]
-    private let instructions: [String: Data]
+    private let documents: [String: RecipeDocument]
+    private let installerCatalog: Data
 
     public func manifestJSON(_ id: String? = nil) throws -> Data {
         let name = id ?? defaultEngine.id
@@ -29,8 +30,22 @@ public struct BundledData: Sendable {
     }
 
     public func recipeJSON(_ id: String) throws -> Data {
-        guard let data = instructions[id] else { throw PeatError.missing("recipe '\(id)'") }
-        return data
+        try document(id).resolved
+    }
+
+    public func document(_ id: String) throws -> RecipeDocument {
+        guard let document = documents[id] else { throw PeatError.missing("recipe '\(id)'") }
+        return document
+    }
+
+    /// Importing never changes the bundled index or the recipes used by Play.
+    public func importRecipe(_ data: Data) throws -> RecipeDocument {
+        guard let installers = try JSONSerialization.jsonObject(with: installerCatalog) as? Object else {
+            throw PeatError.missing("catalog installer records")
+        }
+        let document = try RecipeDocument(data, profiles: Set(manifests.keys), installers: installers, importing: true)
+        try document.checkReferences(in: recipes)
+        return document
     }
 
     private init() throws {
@@ -57,6 +72,7 @@ public struct BundledData: Sendable {
         guard let installers = records.removeValue(forKey: "installers") else {
             throw PeatError.missing("catalog installer records")
         }
+        installerCatalog = try Self.json(installers)
         rendererPackages = try (index.rendererPackages ?? [:]).sorted { $0.key < $1.key }.map { id, record in
             try RendererPackage(id: id, record: record, packages: records)
         }
@@ -114,7 +130,7 @@ public struct BundledData: Sendable {
         self.manifests = manifests
 
         var recipes = [String: Recipe]()
-        var instructions = [String: Data]()
+        var documents = [String: RecipeDocument]()
         let known = Set(manifests.keys)
         var seen = Set<String>()
         for kind in [Recipe.Kind.game, .launcher, .tweak] {
@@ -124,23 +140,18 @@ public struct BundledData: Sendable {
                 guard seen.insert(id.lowercased()).inserted else {
                     throw PeatError.invalid("Duplicate recipe \(id)")
                 }
-                let object = try Self.resolve(Self.read(file), id: id, profiles: known, installers: installers)
-                let data = try Self.json(object)
-                let recipe = try JSONDecoder.peat.decode(Recipe.self, from: data)
+                let document = try RecipeDocument(Data(contentsOf: file), profiles: known, installers: installers)
+                let recipe = document.recipe
                 guard recipe.id == id, recipe.kind == kind else {
                     throw PeatError.invalid("Recipe \(file.lastPathComponent) has the wrong ID or kind")
                 }
                 recipes[id] = recipe
-                instructions[id] = data
+                documents[id] = document
             }
         }
-        for recipe in recipes.values {
-            for id in recipe.requires ?? [] where recipes[id] == nil {
-                throw PeatError.invalid("\(recipe.id) requires missing recipe \(id)")
-            }
-        }
+        for document in documents.values { try document.checkReferences(in: recipes) }
         self.recipes = recipes
-        self.instructions = instructions
+        self.documents = documents
     }
 
     typealias Object = [String: Any]

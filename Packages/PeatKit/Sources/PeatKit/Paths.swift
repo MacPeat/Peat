@@ -169,6 +169,7 @@ public struct PeatPaths: Sendable {
     public var bottles: URL { home.appending(path: "bottles", directoryHint: .isDirectory) }
     public var logs: URL { home.appending(path: "logs", directoryHint: .isDirectory) }
     public var manifests: URL { home.appending(path: "manifests", directoryHint: .isDirectory) }
+    public var recipes: URL { home.appending(path: "recipes", directoryHint: .isDirectory) }
     /// Staging for bottles on their way out. A sibling of `bottles/` rather than a child, so
     /// nothing that enumerates bottles ever sees a half-purged tree, and inside `home` rather
     /// than `~/.Trash` so the move is always same-filesystem — `rename(2)` cannot cross one,

@@ -49,6 +49,12 @@ Custom imports are off by default. In **Settings → Engine → Custom engines**
 
 Choose **Install from file…** for a local [manifest](docs/engine-manifest.md) or **Install from URL…** for a direct JSON link. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Environment settings → Advanced → Engine**. Turning imports off blocks new imports and leaves installed engines available.
 
+## Try a recipe
+
+Open **Settings → Recipes** to export a built-in recipe or choose **Import Recipe…** to review a JSON file. Saving a local override keeps the original available. Use **Review…** on the local copy to apply it to one environment. You can restore the built-in version from its own row.
+
+See the [recipe guide](docs/recipe.md) for a [sample file](docs/examples/local-note.json), the [v1 schema](schemas/recipe-v1.schema.json), and CLI commands to validate and export recipes.
+
 ## Build and test from Terminal
 
 Run these commands from the directory containing `Peat.xcodeproj`.

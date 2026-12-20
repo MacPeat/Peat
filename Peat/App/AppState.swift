@@ -5,7 +5,7 @@ import Observation
 import os
 
 /// The Settings tabs, so a deep link can select one.
-enum SettingsTab: Hashable { case general, environments, engine, downloads, troubleshooting }
+enum SettingsTab: Hashable { case general, environments, engine, recipes, downloads, troubleshooting }
 
 /// A cloud-save conflict: this Mac's saves and the cloud's both changed since the last sync, so
 /// nothing moved and the player picks which copy wins (GOGSaves, EpicSaves).
@@ -619,10 +619,19 @@ final class AppState {
                                      appInfo: item.steamAppID.flatMap { macAppInfoByAppID[$0] })
     }
 
+    /// Only bundled recipes participate in automatic fixes, route offers and
+    /// variable reconciliation. A reviewed local version stays as applied.
+    private func automaticRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
+        guard let entry = gameDB.entry(for: item),
+              bottles.first(where: { $0.name == item.bottleName })?.settings.usesLocalRecipe(entry.id) != true,
+              let recipe = Self.recipe(entry.id), recipe.kind == .game else { return nil }
+        return recipe
+    }
+
     /// The verified fix recipe for a library item, if the db has one (db entry id == recipe id).
     func fixRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
-        guard let entry = gameDB.entry(for: item),
-              let recipe = Self.recipe(entry.id).map({ routed($0, for: item) }), recipe.kind == .game else { return nil }
+        guard let base = automaticRecipe(for: item) else { return nil }
+        let recipe = routed(base, for: item)
         // A recipe pinned to an engine this install does not see (a line still in preview) is not
         // offered: the game page and Play stay as they were before the recipe existed.
         let defaults = UserDefaults.standard
@@ -637,10 +646,8 @@ final class AppState {
     /// pinned to a hidden engine), for what Play checks before anything else. An opt-in recipe stays the page's
     /// business, as everywhere.
     func gameRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
-        guard let entry = gameDB.entry(for: item), let recipe = Self.recipe(entry.id).map({ routed($0, for: item) }),
-              recipe.kind == .game, !recipe.isOptIn
-        else { return nil }
-        return recipe
+        guard let recipe = automaticRecipe(for: item), !recipe.isOptIn else { return nil }
+        return routed(recipe, for: item)
     }
 
     /// The recipe the environment `item` plays in goes by (Recipe.routed).
@@ -651,7 +658,7 @@ final class AppState {
     /// The preview route a game's recipe offers (Recipe.previewRoute) where this Mac can run it and the game does not
     /// play on it already, with the newest revision of its line.
     func routeOffer(for item: LibraryItem) -> (recipe: PeatKit.Recipe, manifest: EngineManifest)? {
-        guard let entry = gameDB.entry(for: item), let base = Self.recipe(entry.id), base.kind == .game, !base.isOptIn,
+        guard let base = automaticRecipe(for: item), !base.isOptIn,
               let route = base.route, let pin = route.engine,
               !routed(base, for: item).isPreviewRoute else { return nil }
         let revisions = Self.bundledManifests.filter { EngineManifest.line(of: $0.id) == EngineManifest.line(of: pin) && $0.runs(onMacOS: EngineManifest.currentMacOS) }
@@ -2392,13 +2399,34 @@ final class AppState {
         if let missing = recipe.engineUnknown(current: engine.manifest, known: Self.knownManifests) {
             pendingUpdate = (recipe, missing, nil); return
         }
+        runRecipe(recipe, in: bottle, engine: engine, done: done)
+    }
+
+    /// Use the same install UI and cancellation as a built-in fix, but never
+    /// resolve a reviewed local ID through the built-in lookup after a prompt.
+    func applyLocalRecipe(_ document: RecipeDocument, to bottle: Bottle) {
+        guard let engine = engine(for: bottle), engine.id == bottle.settings.engineID else {
+            fail(PeatError.missing(bottle.settings.engineID))
+            return
+        }
+        runRecipe(document.recipe.routed(onEngine: engine.id), in: bottle, engine: engine, local: document)
+    }
+
+    private func runRecipe(_ recipe: PeatKit.Recipe, in bottle: Bottle, engine: InstalledEngine,
+                           local: RecipeDocument? = nil, done: DoneState? = nil) {
         runBusy(String(format: L("Installing %@"), recipe.title),
                 done: done ?? DoneState(title: String(format: L("%@ installed"), recipe.title), ctaTitle: nil, cta: nil),
                 stop: .killBottleThenRepair(bottle, label: L("Stop and repair")),
                 cleanup: { [weak self] in self?.applyingRecipe = nil }) { [self] in
             applyingRecipe = (recipe.id, bottle.name)
             var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
-            let notes = try await runner.apply(recipe, resolve: { Self.recipe($0) }) { line in Task { @MainActor in self.appendLog(line) } }
+            let log: @Sendable (String) -> Void = { line in Task { @MainActor in self.appendLog(line) } }
+            let notes: [String]
+            if let local {
+                notes = try await runner.applyLocal(local, log: log)
+            } else {
+                notes = try await runner.apply(recipe, resolve: { Self.recipe($0) }, log: log)
+            }
             for n in notes { await MainActor.run { self.appendLog("note: \(n)") } }
         }
     }
@@ -6115,6 +6143,7 @@ final class AppState {
             await MainActor.run {
                 var copy = self.bottles.first { $0.name == bottle.name } ?? bottle
                 copy.settings.recipes.removeAll { $0 == recipe.id }
+                copy.settings.setLocalRevision(nil, for: recipe.id)
                 self.update(copy)
                 self.appendLog("\(recipe.title) removed from \(bottle.name): its registry values are gone, so Wine uses its defaults again"
                                + (stopped ? "; the idle environment stopped so its next start reads them." : ". Stop the environment once so programs see it."))

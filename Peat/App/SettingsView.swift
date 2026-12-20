@@ -19,6 +19,9 @@ struct SettingsView: View {
                 Tab(L("Engine"), systemImage: "gearshape.2", value: SettingsTab.engine) {
                     EnginePane()
                 }
+                Tab(L("Recipes"), systemImage: "list.bullet.rectangle", value: SettingsTab.recipes) {
+                    RecipesPane()
+                }
                 Tab(L("Downloads"), systemImage: "arrow.down.circle", value: SettingsTab.downloads) {
                     DownloadsPane()
                 }

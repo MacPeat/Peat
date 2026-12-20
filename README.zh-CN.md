@@ -35,6 +35,12 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 自定义引擎导入默认关闭。在“设置 → 引擎 → 自定义引擎”中启用导入前，请先阅读警告。自定义引擎会运行可访问文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。请仅从可信来源导入，并在安装前核对清单和组件来源。安装后需要手动为环境选择引擎。关闭导入不会删除已安装的引擎。
 
+## 试用本地配方
+
+在**设置 → 配方**中导出内置配方，或选择**导入配方…**来检查 JSON 文件。保存本地覆盖版本会保留内置版本，不会立即执行配方。在本地副本旁选择**检查…**，再选择要应用的环境，即可单独试用。需要时可从内置配方所在行恢复内置版本。
+
+请参阅[配方指南](docs/recipe.md)、[示例文件](docs/examples/local-note.json)和 [v1 格式定义](schemas/recipe-v1.schema.json)。
+
 ## 数据和贡献
 
 [兼容性仓库](https://github.com/MacPeat/peat-compatibility) 维护游戏测试结果和安装配方。本仓库的 [PeatCatalog 本地 Swift 包](Packages/PeatCatalog) 提供软件包、校验值和引擎配置。[运行时仓库](https://github.com/MacPeat/peat-runtimes) 维护构建流程及补丁。

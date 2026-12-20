@@ -17,6 +17,8 @@ Swift targets build in Swift 6 language mode with complete concurrency checking.
 
 ## Try a data change
 
+To try one recipe, use **Settings → Recipes** or `peat recipe export <id>`. Edit the JSON and check it with `peat recipe validate <file.json>`. See the [recipe guide](docs/recipe.md) and [v1 schema](schemas/recipe-v1.schema.json). Keep the schema, PeatKit validator and compatibility checks in sync when changing the format.
+
 For a catalog change, edit `Packages/PeatCatalog/catalog.json`, `packages/` or `profiles/`. Run `swift test --package-path Packages/PeatCatalog` and build Peat. The app and its catalog ship together. Keep old package and profile IDs available for existing environments.
 
 For unpublished compatibility changes, clone `peat-compatibility` and drag it into the Xcode project navigator as a [local package override](https://developer.apple.com/documentation/xcode/editing-a-package-dependency-as-a-local-package). Keep the original folder name. Remove the local reference after testing and leave its files on disk. Keep personal paths out of the project and lockfile.
