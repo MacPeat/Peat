@@ -303,10 +303,7 @@ struct EnvironmentSettingsPage: View {
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(bottle.name).font(.title2.bold())
-                    // "Wine 10.0", as the engine prompts say it: the full build name and revision are
-                    // under Advanced, and at full length they crowded the title.
-                    Text(state.engines.first { $0.id == liveBottle.settings.engineID }
-                        .map { GamePageCopy.shortEngineName($0.manifest) } ?? liveBottle.settings.engineID)
+                    Text(state.engineMenu(currentID: liveBottle.settings.engineID)?.assignmentLabel ?? liveBottle.settings.engineID)
                         .font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer()
@@ -330,26 +327,8 @@ struct EnvironmentSettingsPage: View {
             Form {
                 if selectedSection == .graphics {
                     Section(L("Graphics")) {
-                        // Not the generic binding: picking a renderer here is an explicit choice,
-                        // which recipes must never clobber afterwards (#29).
-                        Picker(L("Renderer"), selection: Binding(
-                            get: { (state.bottles.first { $0.name == bottle.name } ?? bottle).settings.renderer },
-                            set: { newValue in
-                                var copy = state.bottles.first { $0.name == bottle.name } ?? bottle
-                                copy.settings.renderer = newValue
-                                copy.settings.rendererExplicit = true
-                                if let engine, !copy.supportsDLSS(engine: engine, renderer: newValue) {
-                                    copy.settings.dlssEnabled = false
-                                }
-                                Task { @MainActor in state.update(copy) }
-                            })) {
-                            let modes = engine?.graphicsModes ?? []
-                            ForEach(modes, id: \.self) { mode in
-                                Text(engine?.graphicsName(mode) ?? Renderer.displayName(mode)).tag(mode)
-                            }
-                            if !modes.contains(currentRenderer) {
-                                Text(Renderer.displayName(currentRenderer)).tag(currentRenderer)
-                            }
+                        LabeledContent(L("Graphics backend")) {
+                            GraphicsModePicker(bottle: liveBottle)
                         }
                         Toggle(L("Enable DLSS (MetalFX)"), isOn: Binding(
                             get: { dlssAvailable && liveBottle.settings.dlssEnabled },
@@ -367,7 +346,7 @@ struct EnvironmentSettingsPage: View {
                         }
                         if !d3dmetalAvailable && d3dmetalPossible {
                             HStack {
-                                Text(L("D3DMetal (needed for DirectX 12) requires accepting Apple’s Game Porting Toolkit license."))
+                                Text(L("To use D3DMetal, review and accept Apple’s Game Porting Toolkit license."))
                                     .font(.caption).foregroundStyle(.secondary)
                                 Button(L("Review license…")) {
                                     Task { @MainActor in
@@ -519,7 +498,9 @@ struct EnvironmentSettingsPage: View {
                 }
                 if selectedSection == .advanced {
                     Section(L("Advanced")) {
-                        EnvironmentEnginePicker(engineID: liveBottle.settings.engineID, bottleName: liveBottle.name)
+                        LabeledContent(L("Engine")) {
+                            EnvironmentEnginePicker(engineID: liveBottle.settings.engineID, bottleName: liveBottle.name)
+                        }
                         TextField(L("DLL overrides"), text: binding(\.dllOverrides), prompt: Text(verbatim: "version=n,b;winmm=n,b"))
                             .font(.body.monospaced())
                         Text(L("Extra Wine DLL overrides for this environment, semicolon separated. Mods like Cyber Engine Tweaks need version=n,b."))
@@ -922,7 +903,7 @@ struct PinSettingsSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Picker(L("Renderer"), selection: $pin.renderer) {
+            Picker(L("Graphics backend"), selection: $pin.renderer) {
                 Text(L("Environment default")).tag(Renderer?.none)
                 ForEach(state.engine(for: bottle)?.graphicsModes ?? [], id: \.self) { r in
                     Text(state.engine(for: bottle)?.graphicsName(r) ?? Renderer.displayName(r)).tag(Renderer?.some(r))

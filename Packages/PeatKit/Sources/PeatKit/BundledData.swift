@@ -14,6 +14,7 @@ public struct BundledData: Sendable {
 
     public let defaultEngine: EngineManifest
     public let engines: [EngineManifest]
+    public let engineFamilies: [EngineFamily]
     public let rendererPackages: [RendererPackage]
     public let recipes: [String: Recipe]
 
@@ -42,6 +43,7 @@ public struct BundledData: Sendable {
             let formatVersion: Int
             let defaultProfile: String
             let manifestSchema: String
+            let engineFamilies: [EngineFamily]?
             let rendererPackages: [String: RendererPackage.Record]?
         }
         let index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: metadata))
@@ -92,6 +94,20 @@ public struct BundledData: Sendable {
         }
         guard let primary = engines.first(where: { $0.id == index.defaultProfile }) else {
             throw PeatError.invalid("Missing default profile \(index.defaultProfile)")
+        }
+        engineFamilies = index.engineFamilies ?? []
+        var offered = Set<String>()
+        for family in engineFamilies {
+            var architectures = Set<String>()
+            for id in family.profiles {
+                guard let engine = engines.first(where: { $0.id == id }),
+                      offered.insert(id).inserted, architectures.insert(engine.arch).inserted else {
+                    throw PeatError.invalid("Missing or duplicate engine choice \(family.name) / \(id)")
+                }
+            }
+        }
+        guard engineFamilies.isEmpty || offered.contains(primary.id) else {
+            throw PeatError.invalid("Default engine is missing from engine families")
         }
         self.defaultEngine = primary
         self.engines = [primary] + engines.filter { $0.id != primary.id }

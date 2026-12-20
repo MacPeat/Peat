@@ -1476,14 +1476,17 @@ final class AppState {
         }
     }
 
-    func downloadRenderer(_ package: RendererPackage) {
-        guard !busy, !rendererStore.installed(package) else { return }
+    func downloadRenderer(_ package: RendererPackage, onInstalled: @escaping @MainActor () -> Void = {}) {
+        guard !busy else { return }
+        guard !rendererStore.installed(package) else { onInstalled(); return }
         runBusy(String(format: L("Downloading %@"), package.displayName), expected: L("usually a few minutes"),
                 done: DoneState(title: L("Renderer installed"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
             try await rendererStore.install(package) { name, received, total in
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
+            try checkStopped()
+            onInstalled()
         }
     }
 
@@ -2298,23 +2301,14 @@ final class AppState {
                              taken: Set(bottles.map(\.name) + damagedBottles.map(\.name)))
     }
 
-    /// Shared creation/switch catalog. Only the assigned engine may be added from a hidden
-    /// bundled line, so its architecture remains known without exposing other hidden engines.
-    func engineChoices(currentID: String? = nil, selectedID: String? = nil, allRevisions: Bool = false) -> [EngineChoice] {
-        let bundled = Self.bundledManifests
-        var known = Self.knownManifests
-        if let currentID, !known.contains(where: { $0.id == currentID }),
-           let current = bundled.first(where: { $0.id == currentID }) { known.append(current) }
-        return EngineStore.engineChoices(installed: engines, known: known, bundledIDs: Set(bundled.map(\.id)),
-                                         currentID: currentID, selectedID: selectedID, allRevisions: allRevisions)
+    func engineMenu(currentID: String? = nil) -> EngineMenu? {
+        guard let catalog = try? BundledData.shared else { return nil }
+        return EngineMenu(catalog: catalog, visible: Self.knownManifests, installed: engines, currentID: currentID)
     }
 
     /// An explicit selection applies to this environment only; nil uses the creation default.
     /// An engine that is not installed downloads first, carrying accepted licences forward.
-    func createBottle(name: String, recipeID: String?, engineID: String? = nil, completed: @escaping @MainActor () -> Void = {}) {
-        guard let fallback = defaultEngine else {
-            fail(PeatError.failed(L("No engine is installed yet. Reinstall Peat, or restart it to finish setup."))); return
-        }
+    func createBottle(name: String, recipeID: String?, engineID: String? = nil, renderer: Renderer? = nil, completed: @escaping @MainActor () -> Void = {}) {
         guard !busy else {
             fail(PeatError.failed(L("Peat is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
         }
@@ -2323,7 +2317,10 @@ final class AppState {
         if let engineID, chosen == nil, download == nil {
             fail(PeatError.failed(String(format: L("Engine %@ is not offered by this version of Peat."), String(describing: engineID)))); return
         }
-        let target = chosen?.manifest ?? download ?? fallback.manifest
+        let existing = chosen ?? defaultEngine
+        guard let target = download ?? existing?.manifest else {
+            fail(PeatError.failed(L("No engine is installed yet. Reinstall Peat, or restart it to finish setup."))); return
+        }
         guard target.runs(onMacOS: EngineManifest.currentMacOS) else {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
@@ -2340,8 +2337,8 @@ final class AppState {
                 await MainActor.run { self.appendLog("engine \(installed.id) installed"); self.refresh() }
                 fresh = installed
             }
-            let engine = fresh ?? chosen ?? fallback
-            let bottle = try await bottleStore.create(name: name, engine: engine)
+            guard let engine = fresh ?? existing else { throw PeatError.missing("engine \(target.id)") }
+            let bottle = try await bottleStore.create(name: name, engine: engine, renderer: renderer)
             await MainActor.run { self.appendLog("bottle created") }
             if let recipeID, let recipe = Self.recipe(recipeID) {
                 var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
@@ -6174,12 +6171,6 @@ final class AppState {
         let id = bottle.settings.engineID
         let arch = engines.first { $0.id == id }?.manifest.arch ?? Self.bundledManifests.first { $0.id == id }?.arch
         return EngineStore.sameArch(current: arch, target: target.arch)
-    }
-
-    /// The compact picker on game pages keeps its compatible-engine menu.
-    func offeredEngines(for bottle: Bottle) -> [EngineStore.OfferedEngine] {
-        EngineStore.offeredEngines(installed: engines, known: Self.knownManifests, current: bottle.settings.engineID,
-                                   allRevisions: UserDefaults.standard.bool(forKey: EngineStore.showOlderRevisionsKey))
     }
 
     /// Moves a bottle to an engine by id, installing it first when it is only known from a

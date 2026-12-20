@@ -207,7 +207,7 @@ struct EnvironmentsPane: View {
                             Text(L("deleting…")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
-                    Text([state.engine(for: bottle)?.displayName ?? bottle.settings.engineID,
+                    Text([state.engineMenu(currentID: bottle.settings.engineID)?.assignmentLabel ?? bottle.settings.engineID,
                           String(format: L("%d installed"), titles),
                           sizeText(bottle)].filter { !$0.isEmpty }.joined(separator: " · "))
                         .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
@@ -233,7 +233,9 @@ struct EnvironmentsPane: View {
 
     private func details(_ bottle: Bottle) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            row(L("Graphics mode")) { GraphicsModePicker(bottle: bottle) }
+            row(L("Engine")) { EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name) }
+            Divider().padding(.vertical, 8)
+            row(L("Graphics backend")) { GraphicsModePicker(bottle: bottle) }
             Divider().padding(.vertical, 8)
             row(L("Windows components")) { WindowsComponentsRow(bottle: bottle) }
             Divider().padding(.vertical, 8)

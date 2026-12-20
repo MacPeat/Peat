@@ -21,7 +21,11 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 ## 选择引擎
 
-新建环境时可选择已安装的引擎或下载其他版本。要切换现有环境的引擎，请前往环境设置的“高级”部分。切换架构需新建环境，原有游戏、存档和登录信息保留在原环境中。
+在“新建环境”中选择 Sikarugir、CrossOver 或 MetalSharp。选择 MetalSharp 后，可以在“CPU 转译”中选择 FEX 或 Rosetta。独立的 FEX 引擎只在启用预览时显示。已导入的自定义引擎使用自己的名称。
+
+“图形后端”菜单仅列出当前引擎可用的后端，并显示版本号或构建编号。选择“自动”时，Peat 优先使用游戏的推荐设置。创建环境时才会下载所选的可选组件。也可以在环境或游戏的图形菜单中直接下载其他兼容后端。
+
+通过环境设置或游戏“高级”页面上的“更改…”切换引擎。旧环境保留原来的引擎版本。切换 CPU 架构需新建环境，原有游戏、存档和登录信息保留在原环境中。
 
 在“设置 → 下载”中可以分别下载 Wine 引擎和共享渲染器。Sikarugir Wine 10 r32 和 CrossOver Wine 11 r38 共用图形组件。新环境默认使用 DXMT，选择 D3DMetal 时使用 4.0 beta 3，需先接受 Apple 的许可协议。还可以下载实验性的 Mullion、MetalVulkan 和 WineMetalGL。旧版 Highball 引擎保留原来的渲染器。
 

@@ -34,9 +34,9 @@ struct EngineTransitionSheet: View {
                 PeatTheme.eyebrow(L("Engine"))
                 Text(String(format: L("Switch '%@' to %@"), transition.bottleName, targetName))
                     .font(.title2.bold())
-                Text(verbatim: transition.targetID).font(.caption.monospaced()).foregroundStyle(.tertiary)
-                if let currentID = bottle?.settings.engineID {
-                    Text(String(format: L("From %@ to %@"), currentID, transition.targetID))
+                if let currentID = bottle?.settings.engineID, !started {
+                    let current = state.engineMenu(currentID: currentID)?.assignmentLabel ?? currentID
+                    Text(String(format: L("From %@ to %@"), current, targetName))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -44,7 +44,7 @@ struct EngineTransitionSheet: View {
             section(L("What moves"), programs.isEmpty
                     ? L("The environment and everything in it. Programs installed later run on the new engine too.")
                     : String(format: L("Everything in this environment moves to the new engine, including %@."), programList))
-            section(L("What stays"), L("Everything installed, your saves and Steam's sign-in. The engine you leave stays installed, so switching back is the same step."))
+            section(L("What stays"), L("Your installed programs, saves and Steam sign-in stay in this environment. Peat keeps the previous engine installed."))
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Steps")).font(.callout.weight(.medium))
@@ -101,7 +101,13 @@ struct EngineTransitionSheet: View {
         }
     }
 
-    private var targetName: String { target.map(GamePageCopy.shortEngineName) ?? transition.targetID }
+    private var targetName: String {
+        guard let menu = state.engineMenu(), let group = menu.group(for: transition.targetID),
+              let choice = menu.choice(for: transition.targetID) else {
+            return target.map(GamePageCopy.shortEngineName) ?? transition.targetID
+        }
+        return group.variants.count > 1 ? "\(group.name) · \(choice.cpuName)" : group.name
+    }
 
     /// Up to four names, then how many more, so a big library does not turn into a wall of text.
     private var programList: String {

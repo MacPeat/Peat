@@ -1,156 +1,78 @@
-import AppKit
-import SwiftUI
 import PeatKit
+import SwiftUI
 
-/// Displays the engine selected for a new environment.
-struct EngineSummary: View {
-    let choice: EngineChoice?
-    let isDefault: Bool
+extension EngineChoice {
+    var cpuName: String {
+        if requiresRosetta { return "Rosetta" }
+        if arch == "arm64", !custom { return "FEX" }
+        return arch == "arm64" ? L("Native Apple silicon") : "x86_64"
+    }
+
+    var statusLabel: String {
+        if missing { return L("Missing") }
+        if installed { return L("Installed") }
+        guard downloadBytes > 0 else { return L("Download") }
+        let size = ByteCountFormatter.string(fromByteCount: Int64(downloadBytes), countStyle: .file)
+        return "\(L("Download")) · \(size)"
+    }
+}
+
+struct EngineCPUChooser: View {
+    let group: EngineMenu.Group
+    let selected: EngineChoice
+    let select: @MainActor @Sendable (String) -> Void
 
     var body: some View {
-        if let choice {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(verbatim: choice.displayName).font(.headline).textSelection(.enabled)
-                if choice.displayName != choice.id {
-                    Text(verbatim: choice.id).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
+        if group.variants.count > 1 {
+            Picker(L("CPU translation"), selection: Binding(get: { selected.id }, set: select)) {
+                ForEach(group.variants) { variant in
+                    Text(verbatim: variant.cpuName).tag(variant.id)
                 }
-                EngineChoiceDetails(choice: choice, isDefault: isDefault)
             }
-            .fixedSize(horizontal: false, vertical: true)
-        } else {
-            Text(L("No engine is installed yet. Reinstall Peat, or restart it to finish setup."))
-                .font(.callout).foregroundStyle(.secondary)
+            .pickerStyle(.segmented)
         }
     }
 }
 
-private struct EngineChoiceDetails: View {
-    let choice: EngineChoice
-    let isDefault: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            if choice.arch != nil {
-                Text(choice.arch == "arm64" ? L("Native Apple silicon") : L("Runs through Rosetta"))
-                    .foregroundStyle(.secondary)
-            }
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 8) { EngineChoiceBadges(choice: choice, isDefault: isDefault) }
-                VStack(alignment: .leading, spacing: 4) { EngineChoiceBadges(choice: choice, isDefault: isDefault) }
-            }
-            if !choice.supported, let floor = choice.minMacOS {
-                Text(String(format: L("This engine requires macOS %@ or later."), floor)).foregroundStyle(PeatTheme.accent)
-            }
-        }.font(.caption)
-    }
-}
-
-private struct EngineChoiceBadges: View {
-    let choice: EngineChoice
-    let isDefault: Bool
-
-    var body: some View {
-        Text(choice.missing ? L("Missing") : choice.installed ? L("Installed") : L("Download"))
-        if !choice.installed, !choice.missing, choice.downloadBytes > 0 {
-            Text(verbatim: ByteCountFormatter.string(fromByteCount: Int64(choice.downloadBytes), countStyle: .file))
-        }
-        if isDefault { Text(L("Default")) }
-        if choice.custom { Text(L("Custom")) }
-        if choice.channel == EngineChannels.preview { Text(L("Preview")) }
-        if choice.channel == EngineChannels.beta { Text(L("Beta")) }
-    }
-}
-
-/// Creation keeps the selected engine as a draft until the user applies it.
+/// One row per product. The concrete profile is resolved only after choosing
+/// the CPU variant, independently of any graphics package.
 struct EngineChooser: View {
-    @Environment(AppState.self) private var state
-    @Environment(\.dismiss) private var dismiss
-    let onSelect: (String) -> Void
-    @State private var draftID: String
-    @AppStorage(EngineStore.showOlderRevisionsKey) private var showOlderRevisions = false
-
-    init(selectionID: String, onSelect: @escaping (String) -> Void) {
-        self.onSelect = onSelect
-        _draftID = State(initialValue: selectionID)
-    }
+    let menu: EngineMenu
+    let selected: EngineChoice
+    let select: @MainActor @Sendable (String) -> Void
 
     var body: some View {
-        let choices = state.engineChoices(selectedID: draftID, allRevisions: showOlderRevisions)
-        let selected = choices.first { $0.id == draftID }
-        VStack(alignment: .leading, spacing: 16) {
-            Text(L("Choose an engine")).font(.title2.bold())
-            Text(L("Choose what this environment will run with."))
-                .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    EngineChoiceList(choices: choices, selection: $draftID, defaultID: state.defaultEngine?.id)
-                    if !choices.contains(where: { $0.selectable && $0.id != draftID }) {
-                        Text(L("No other compatible engines are available for this Mac."))
-                            .font(.caption).foregroundStyle(.secondary)
+        if let group = menu.group(for: selected.id) {
+            VStack(alignment: .leading, spacing: 10) {
+                Picker(L("Engine"), selection: Binding(
+                    get: { group.id },
+                    set: { id in
+                        let next = menu.groups.first { $0.id == id }
+                        if let choice = next?.preferred(arch: menu.current?.arch) { select(choice.id) }
                     }
-                    Toggle(L("Show older engine revisions"), isOn: $showOlderRevisions)
-                }.padding(2)
-            }
-            .frame(maxHeight: 390)
-            EngineChooserActivity()
-            HStack {
-                Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                Spacer()
-                Button(L("Use engine")) {
-                    guard let selected, selected.selectable else { return }
-                    onSelect(selected.id)
-                    dismiss()
+                )) {
+                    ForEach(menu.groups) { option in
+                        Text(verbatim: option.name).tag(option.id)
+                    }
                 }
-                .keyboardShortcut(.defaultAction)
-                .disabled(state.busy || selected?.selectable != true)
-            }
-        }
-        .padding(22)
-        .frame(width: 560)
-    }
-}
-
-private struct EngineChoiceList: View {
-    let choices: [EngineChoice]
-    @Binding var selection: String
-    let defaultID: String?
-
-    var body: some View {
-        VStack(spacing: 8) {
-            ForEach(choices) { choice in
-                EngineChoiceRow(choice: choice, selected: choice.id == selection,
-                                isDefault: choice.id == defaultID) {
-                    selection = choice.id
-                    NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested,
-                                         userInfo: [.announcement: String(format: L("Selected engine: %@"), choice.displayName), .priority: NSAccessibilityPriorityLevel.medium.rawValue])
-                }
+                EngineCPUChooser(group: group, selected: selected, select: select)
+                Text(verbatim: details(group))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
-}
 
-private struct EngineChoiceRow: View {
-    let choice: EngineChoice
-    let selected: Bool
-    let isDefault: Bool
-    let select: () -> Void
-
-    var body: some View {
-        Button(action: select) {
-            HStack(alignment: .top, spacing: 12) {
-                Image(systemName: selected ? "largecircle.fill.circle" : "circle").padding(.top, 2).accessibilityHidden(true)
-                EngineSummary(choice: choice, isDefault: isDefault)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(12)
-            .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 10).fill(selected ? PeatTheme.accent.opacity(0.12) : PeatTheme.card))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(selected ? PeatTheme.accent : PeatTheme.cardStroke))
-        }
-        .buttonStyle(.plain)
-        .disabled(!choice.selectable)
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+    private func details(_ group: EngineMenu.Group) -> String {
+        var labels = [String]()
+        if let version = group.version { labels.append(version) }
+        if group.variants.count == 1, group.name != selected.cpuName { labels.append(selected.cpuName) }
+        if selected.custom { labels.append(L("Custom")) }
+        if selected.channel == EngineChannels.preview { labels.append(L("Preview")) }
+        if selected.channel == EngineChannels.beta { labels.append(L("Beta")) }
+        if selected.id == menu.defaultID { labels.append(L("Default")) }
+        labels.append(selected.statusLabel)
+        return labels.joined(separator: " · ")
     }
 }
 
@@ -158,73 +80,91 @@ struct EnvironmentEnginePicker: View {
     @Environment(AppState.self) private var state
     let engineID: String
     let bottleName: String
-    @AppStorage(EngineStore.showOlderRevisionsKey) private var showOlderRevisions = false
-    @State private var pendingEngine: EngineChoice?
+    @State private var choosing = false
 
     var body: some View {
-        let choices = state.engineChoices(currentID: engineID, allRevisions: showOlderRevisions)
-        let current = choices.first { $0.id == engineID }
-        Picker(L("Engine"), selection: Binding(
-            get: { engineID },
-            set: { id in
-                guard !state.busy, id != engineID,
-                      let choice = choices.first(where: { $0.id == id }), choice.selectable else { return }
-                pendingEngine = choice
+        let menu = state.engineMenu(currentID: engineID)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text(verbatim: menu?.assignmentLabel ?? engineID)
+                    .lineLimit(2)
+                Spacer()
+                Button(L("Change…")) { choosing = true }
+                    .disabled(state.busy || menu?.groups.isEmpty != false)
+                if let current = menu?.current, current.missing {
+                    Button(L("Install again")) { state.reinstallEngine(engineID) }
+                        .disabled(state.busy || !current.supported)
+                }
             }
-        )) {
-            ForEach(choices) { choice in
-                Text(verbatim: label(for: choice))
-                    .tag(choice.id)
-                    .disabled(!choice.selectable)
-            }
+            Text(L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes."))
+                .font(.caption).foregroundStyle(.secondary)
         }
-        .pickerStyle(.menu)
-        .disabled(state.busy)
-        .sheet(item: $pendingEngine) { choice in
-            if choice.requiresNewEnvironment {
-                CreateBottleSheet(engineID: choice.id, suggestedName: state.availableEnvironmentName(bottleName + " - " + choice.displayName),
-                                  sourceEnvironment: bottleName)
-            } else {
-                EngineTransitionSheet(transition: .init(bottleName: bottleName, targetID: choice.id))
+        .sheet(isPresented: $choosing) {
+            if let menu {
+                ChangeEngineSheet(menu: menu, bottleName: bottleName)
             }
         }
-
-        Toggle(L("Show older engine revisions"), isOn: $showOlderRevisions)
-        if current?.installed == false {
-            Button(L("Install again")) { state.reinstallEngine(engineID) }
-                .disabled(state.busy || current?.supported != true)
-        }
-        Text(L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes."))
-            .font(.caption).foregroundStyle(.secondary)
-    }
-
-    private func label(for choice: EngineChoice) -> String {
-        var details: [String] = []
-        if choice.missing { details.append(L("Missing")) }
-        else if !choice.installed { details.append(L("Download")) }
-        if choice.custom { details.append(L("Custom")) }
-        if choice.requiresNewEnvironment { details.append(L("Requires a new environment")) }
-        if !choice.supported, let floor = choice.minMacOS {
-            details.append(String(format: L("This engine requires macOS %@ or later."), floor))
-        }
-        let name = choice.displayName == choice.id ? choice.id : "\(choice.displayName) · \(choice.id)"
-        guard !details.isEmpty else { return name }
-        return "\(name) (\(details.joined(separator: " · ")))"
     }
 }
 
-/// Keep ongoing work visible while the chooser is open for inspection.
-private struct EngineChooserActivity: View {
+extension EngineMenu {
+    var assignmentLabel: String? {
+        guard let current, let currentName else { return nil }
+        var labels = [currentName]
+        if let group = group(for: current.id) {
+            if let version = group.version { labels.append(version) }
+            if group.variants.count > 1 { labels.append(current.cpuName) }
+        } else if !current.custom, current.arch != nil {
+            labels.append(L("Previous build"))
+        }
+        if current.missing { labels.append(L("Missing")) }
+        return labels.joined(separator: " · ")
+    }
+}
+
+private struct ChangeEngineSheet: View {
+    @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var state
+    let menu: EngineMenu
+    let bottleName: String
+    @State private var draftID: String?
+    @State private var pending: EngineChoice?
 
     var body: some View {
-        if state.busy {
-            HStack {
-                ProgressView().controlSize(.small)
-                Text(L(state.busyTitle)).font(.caption)
-                Spacer()
-                if let stop = state.busyStop { Button(stop.label) { state.stopBusy() } }
+        if let pending {
+            if pending.requiresNewEnvironment {
+                let name = menu.group(for: pending.id)?.name ?? pending.displayName
+                CreateBottleSheet(engineID: pending.id, suggestedName: state.availableEnvironmentName(bottleName + " - " + name),
+                                  sourceEnvironment: bottleName)
+            } else {
+                EngineTransitionSheet(transition: .init(bottleName: bottleName, targetID: pending.id))
             }
+        } else {
+            let selected = menu.choice(for: draftID ?? menu.current?.id) ?? menu.choice(for: menu.defaultID)
+            VStack(alignment: .leading, spacing: 16) {
+                Text(L("Choose an engine")).font(.title2.bold())
+                if let current = menu.assignmentLabel {
+                    Text(String(format: L("Currently using %@"), current)).foregroundStyle(.secondary)
+                }
+                if let selected {
+                    EngineChooser(menu: menu, selected: selected) { draftID = $0 }
+                    if selected.requiresNewEnvironment {
+                        Text(L("Moving between FEX and Rosetta requires a separate environment."))
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                }
+                HStack {
+                    Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                    Spacer()
+                    Button(selected?.requiresNewEnvironment == true ? L("New environment…") : L("Review switch…")) {
+                        pending = selected
+                    }
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(state.busy || selected == nil || selected?.id == menu.current?.id)
+                }
+            }
+            .padding(22)
+            .frame(width: 460)
         }
     }
 }

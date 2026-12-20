@@ -199,9 +199,6 @@ public struct EngineStore: PackageStore {
     /// gone) keeps every engine offered, as before.
     public static func sameArch(current: String?, target: String) -> Bool { current == nil || current == target }
 
-    /// The UserDefaults key behind Show older engine revisions in the shared engine chooser.
-    public static let showOlderRevisionsKey = "showOlderEngineRevisions"
-
     /// One row per engine the app can put a bottle on: every installed engine, then every
     /// bundled manifest that is not installed yet (it downloads when chosen). Newest first
     /// within each group, by numeric-aware id order. When the bottle's own engine is in

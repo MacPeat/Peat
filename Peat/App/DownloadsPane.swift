@@ -6,36 +6,33 @@ import SwiftUI
 struct DownloadsPane: View {
     @Environment(AppState.self) private var state
 
-    private var engines: [EngineManifest] {
-        AppState.knownManifests.filter { $0.family != .highball && $0.runs(onMacOS: EngineManifest.currentMacOS) }
-    }
-
     var body: some View {
         let releases = (try? BundledData.shared.rendererPackages) ?? []
+        let profiles = Dictionary(uniqueKeysWithValues: AppState.knownManifests.map { ($0.id, $0) })
+        let groups = state.engineMenu()?.groups.filter { group in
+            group.variants.contains { variant in
+                profiles[variant.id].map { $0.family != .highball } == true
+            }
+        } ?? []
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 PreferenceSection(title: L("Wine engines"),
                                   subtitle: L("Choose a downloaded engine when you create or edit an environment.")) {
-                    ForEach(engines) { manifest in
-                        if manifest.id != engines.first?.id { Divider() }
-                        let integrated = manifest.family == .metalSharp
-                        DownloadRow(title: manifest.displayName,
-                                    detail: integrated
-                                        ? L("Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
-                                        : L("Uses shared renderers. Requires Rosetta."),
-                                    symbol: integrated ? "shippingbox.fill" : "shippingbox",
-                                    bytes: manifest.downloadBytes,
-                                    installed: state.engines.contains { $0.id == manifest.id && $0.isComplete }) {
-                            state.downloadEngine(manifest)
-                        }
+                    ForEach(groups) { group in
+                        if group.id != groups.first?.id { Divider() }
+                        EngineDownloadRow(group: group)
                     }
                 }
                 PreferenceSection(title: L("Shared renderers"),
                                   subtitle: L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends.")) {
                     ForEach(releases) { package in
                         if package.id != releases.first?.id { Divider() }
-                        let hosts = engines.filter { !$0.compatibleRenderers(in: [package]).isEmpty }
-                        let names = hosts.map(\.displayName).formatted(.list(type: .and))
+                        let hosts = groups.filter { group in
+                            group.variants.contains { choice in
+                                profiles[choice.id]?.compatibleRenderers(in: [package]).isEmpty == false
+                            }
+                        }
+                        let names = hosts.map(\.name).formatted(.list(type: .and))
                         let detail = switch package.mode {
                         case .vkd3d: L("VKD3D-Proton and DXVK • Experimental")
                         case .mullion: L("Direct3D 10–12 on Metal • Experimental")
@@ -53,6 +50,33 @@ struct DownloadsPane: View {
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             .padding(24)
+        }
+    }
+}
+
+private struct EngineDownloadRow: View {
+    @Environment(AppState.self) private var state
+    let group: EngineMenu.Group
+    @State private var selectedID: String?
+
+    var body: some View {
+        if let choice = group.variants.first(where: { $0.id == selectedID })
+            ?? group.variants.first(where: \.installed) ?? group.variants.first,
+           let manifest = AppState.knownManifests.first(where: { $0.id == choice.id }) {
+            let integrated = manifest.family == .metalSharp
+            VStack(alignment: .leading, spacing: 0) {
+                DownloadRow(title: [group.name, group.version].compactMap { $0 }.joined(separator: " · "),
+                            detail: integrated
+                                ? L("Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
+                                : L("Uses shared renderers. Requires Rosetta."),
+                            symbol: integrated ? "shippingbox.fill" : "shippingbox",
+                            bytes: manifest.downloadBytes,
+                            installed: state.engines.contains { $0.id == manifest.id && $0.isComplete }) {
+                    state.downloadEngine(manifest)
+                }
+                EngineCPUChooser(group: group, selected: choice) { selectedID = $0 }
+                    .frame(maxWidth: 350).padding(.leading, 44).padding(.bottom, 8)
+            }
         }
     }
 }

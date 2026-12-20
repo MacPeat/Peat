@@ -3709,6 +3709,24 @@
         }
       }
     },
+    "CPU translation" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traduction du processeur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 转译"
+          }
+        }
+      }
+    },
     "Create" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3795,6 +3813,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在 %2$@ 上创建“%1$@”环境"
+          }
+        }
+      }
+    },
+    "Currently using %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur actuel : %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前使用 %@"
           }
         }
       }
@@ -4663,6 +4699,24 @@
         }
       }
     },
+    "Download & use" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger et utiliser"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载并使用"
+          }
+        }
+      }
+    },
     "Download %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4695,6 +4749,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新下载"
+          }
+        }
+      }
+    },
+    "Download during setup" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement lors de la configuration"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置时下载"
           }
         }
       }
@@ -5133,6 +5205,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎已重新安装"
+          }
+        }
+      }
+    },
+    "Engine missing" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur manquant"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎缺失"
           }
         }
       }
@@ -5709,6 +5799,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已展开"
+          }
+        }
+      }
+    },
+    "Experimental" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expérimental"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实验性"
           }
         }
       }
@@ -6705,6 +6813,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图形与兼容性"
+          }
+        }
+      }
+    },
+    "Graphics backend" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur graphique"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图形后端"
           }
         }
       }
@@ -8641,6 +8767,24 @@
         }
       }
     },
+    "License required" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Licence requise"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要接受许可"
+          }
+        }
+      }
+    },
     "License text unavailable locally. Read it at github.com/Gcenx/game-porting-toolkit (License.pdf) before accepting." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -9399,6 +9543,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在将 %@ 移到“%@”"
+          }
+        }
+      }
+    },
+    "Moving between FEX and Rosetta requires a separate environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le passage de FEX à Rosetta ou inversement nécessite un environnement distinct."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 FEX 和 Rosetta 之间切换需要单独的环境。"
           }
         }
       }
@@ -11821,6 +11983,24 @@
         }
       }
     },
+    "Previous build" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version précédente"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧版"
+          }
+        }
+      }
+    },
     "Previous image" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -13005,6 +13185,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查看许可协议…"
+          }
+        }
+      }
+    },
+    "Review switch…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier le changement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看切换详情…"
           }
         }
       }
@@ -16753,6 +16951,24 @@
         }
       }
     },
+    "To use D3DMetal, review and accept Apple’s Game Porting Toolkit license." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour utiliser D3DMetal, consultez et acceptez la licence du Game Porting Toolkit d’Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要使用 D3DMetal，请阅读并接受 Apple 的 Game Porting Toolkit 许可协议。"
+          }
+        }
+      }
+    },
     "today" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -16887,6 +17103,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "游戏在 comet 运行时立即退出，关闭 comet 后正常启动，因此已自动禁用。你可以重新开启以再次尝试。"
+          }
+        }
+      }
+    },
+    "Unavailable" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indisponible"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可用"
           }
         }
       }
@@ -17257,6 +17491,24 @@
         }
       }
     },
+    "Use %@ unless a game has its own override or requires Direct3D 12." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@ sauf si un jeu a son propre réglage ou requiert Direct3D 12."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 %@，除非游戏有单独设置或需要 Direct3D 12。"
+          }
+        }
+      }
+    },
     "Use %@, the environment's setting (set by you)" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -17475,6 +17727,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用预览版引擎"
+          }
+        }
+      }
+    },
+    "Use the recommended backend for each game and %@ for other games." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le moteur graphique recommandé pour chaque jeu et %@ en l’absence de recommandation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用每款游戏的推荐图形后端。若无推荐，则使用 %@。"
           }
         }
       }
@@ -18447,6 +18717,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你在 GOG 购买的游戏包含 Mac 版本"
+          }
+        }
+      }
+    },
+    "Your installed programs, saves and Steam sign-in stay in this environment. Peat keeps the previous engine installed." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vos programmes, sauvegardes et votre session Steam restent dans cet environnement. Peat conserve le moteur précédent."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装的程序、存档和 Steam 登录状态将保留在此环境中。Peat 也会保留先前的引擎。"
           }
         }
       }

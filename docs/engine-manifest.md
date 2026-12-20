@@ -2,13 +2,19 @@
 
 An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
-The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.1.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
+The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](https://github.com/MacPeat/peat-catalog/blob/3.2.0/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
 
 | Family | Layout and selection |
 | --- | --- |
-| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Optional overlays come from Settings → Downloads or `peat renderer install`. |
+| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Choose an optional overlay during setup, in the graphics menu, in Settings → Downloads or via `peat renderer install`. |
 | `metalSharp` | Peat extracts the upstream ZIP intact, verifies the app signature and uses `Contents/MacOS/wine` and `wineserver`. The signed launcher owns its loader. `GRAPHICS_BACKEND` selects an included backend. Its `dxmt` value activates Mullion. |
 | `highball` or missing | Legacy manifests may include renderer components. Peat looks under `renderers/<name>` before `frameworks/renderer/<name>` inside that engine. |
+
+## Engine choices and version labels
+
+The catalog’s `engineFamilies` array drives the creation, switch and download menus. Each entry points to one current profile per CPU architecture. `profiles` order determines the initial CPU option. When switching, Peat prefers the architecture in use. Preview visibility and the macOS minimum still apply. The actual environment continues to store the exact profile ID. Historical IDs remain available for restoring a missing engine and for CLI use.
+
+`builtInGraphics` gives the version labels for a family’s current profiles. A renderer shared between Wine installations gets its version from `rendererPackages`. Both setup and launch resolve compatibility against the Wine checksum and architecture. Choosing a backend during creation records an explicit preference. An optional download must finish before Peat creates the environment or changes an existing preference.
 
 ## Contract and identity
 

@@ -1016,20 +1016,15 @@ struct GameDetailView: View {
                         if entry?.nativeVulkan == true {
                             row(L("Graphics mode"), L("Does not apply: this game draws with Vulkan directly, not through any Direct3D layer."))
                         } else {
-                            if let engine = state.engine(for: bottle) {
+                            if let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
                                 HStack(alignment: .top, spacing: 12) {
                                     Text(L("Mode for this game")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
-                                    Picker("", selection: Binding(
-                                        get: { state.rendererOverride(for: item)?.rawValue ?? "" },
-                                        set: { state.setRendererOverride(Renderer(rawValue: $0), for: item.id) })) {
-                                        Text(recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
-                                             ?? L("Environment's mode")).tag("")
-                                        // Shipped modes, licence accepted or not: a pick that still
-                                        // needs Apple's licence is asked for at Play (highball#138).
-                                        ForEach(engine.graphicsModes, id: \.self) { r in
-                                            Text(engine.graphicsName(r)).tag(r.rawValue)
-                                        }
-                                    }.labelsHidden().frame(maxWidth: 360)
+                                    GraphicsBackendPicker(
+                                        bottle: bottle, manifest: engine.manifest, options: engine.graphicsChoices,
+                                        automatic: recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
+                                            ?? L("Environment's mode"),
+                                        selection: Binding(get: { state.rendererOverride(for: item) },
+                                                           set: { state.setRendererOverride($0, for: item.id) })).labelsHidden()
                                 }
                             }
                             HStack(alignment: .top, spacing: 12) {
@@ -1096,32 +1091,10 @@ struct GameDetailView: View {
                                 }.disabled(state.busy)
                             }
                         }
-                        // The engine is the environment's, so the page says so and can change it
-                        // through the same switch page as the environment's settings, which lists
-                        // every program that moves along (highball#262: an engine shown here that
-                        // could not be changed read as a dead end).
-                        let offered = state.offeredEngines(for: bottle)
                         HStack(alignment: .top, spacing: 12) {
-                            Text(L("Engine")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, offered.count > 1 ? 4 : 0)
-                            VStack(alignment: .leading, spacing: 4) {
-                                if offered.count > 1 {
-                                    Picker("", selection: Binding(
-                                        get: { bottle.settings.engineID },
-                                        set: { newID in
-                                            guard newID != bottle.settings.engineID else { return }
-                                            state.engineTransition = AppState.EngineTransition(bottleName: bottle.name, targetID: newID)
-                                        })) {
-                                        ForEach(offered, id: \.id) { e in
-                                            Text(verbatim: e.missing ? "\(e.label) (\(L("missing")))" : e.installed ? e.label : "\(e.label) (\(L("download")))").tag(e.id)
-                                        }
-                                    }.labelsHidden().frame(maxWidth: 360).disabled(state.busy)
-                                } else {
-                                    Text(verbatim: (state.engine(for: bottle)?.displayName).map { "\($0) · \(bottle.settings.engineID)" } ?? bottle.settings.engineID)
-                                        .font(.callout)
-                                }
-                                Text(String(format: L("The engine belongs to the environment '%@', so a change here applies to every game in it. The page that opens lists them before anything moves."), bottle.name))
-                                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
+                            Text(L("Engine")).font(.caption).foregroundStyle(.secondary)
+                                .frame(width: 110, alignment: .leading).padding(.top, 4)
+                            EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name)
                         }
                         // Variables a fix scoped to this game (highball#198): the environment's own
                         // editor shows only the environment-wide ones, so the page says what this

@@ -108,11 +108,19 @@ public struct BottleStore: Sendable {
         // user could not see in the list.
         var existing = stat()
         guard lstat(url.path, &existing) != 0 else { throw PeatError.invalid("bottle '\(name)' already exists") }
-        try await RendererStore(paths: paths).prepare(for: engine.manifest)
+        let store = RendererStore(paths: paths)
+        if let renderer {
+            guard let option = engine.graphicsChoices.first(where: { $0.mode == renderer }) else {
+                throw PeatError.invalid("\(Renderer.displayName(renderer)) is unavailable for \(engine.manifest.displayName)")
+            }
+            if let package = option.download, !package.isStandard { try await store.install(package) }
+        }
+        try await store.prepare(for: engine.manifest)
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var settings = BottleSettings(name: name, engineID: engine.id)
         settings.renderer = renderer ?? Renderer.defaultMode(for: engine)
+        settings.rendererExplicit = renderer != nil
         settings.windowsVersion = windowsVersion
         let bottle = Bottle(url: url, settings: settings)
         try bottle.save()

@@ -21,16 +21,20 @@ Peat leaves Highball's settings and data alone. To test with a completely empty 
 
 ## Choose an engine
 
-In **New environment**, choose **Change…** to see installed engines and available downloads. For an existing environment, use **Environment settings → Advanced → Engine** and review the change before applying it. Every program in that environment uses the selected engine. Switching between Rosetta and native Apple silicon opens the form for a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
+In **New environment**, choose **Sikarugir**, **CrossOver** or **MetalSharp**. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
+
+The **Graphics backend** menu shows versions for the chosen engine. **Automatic** uses the recommended mode for each game and shows the fallback for everything else. Peat downloads any selected optional package when you create the environment.
+
+To switch engines, choose **Change…** in the environment’s settings or on a game’s advanced page. You can review the change before it affects the programs in that environment. Switching CPU architecture creates a separate environment. Games, saves, settings and Steam sign-in stay in the original environment. Older builds stay assigned until you choose to switch.
 
 ## Download Wine and graphics
 
-**Settings → Downloads** lists the Wine engines and shared renderer packages separately. A download leaves your existing environments alone. Choose the engine when you create an environment, then choose its graphics mode or override the mode for one game.
+**Settings → Downloads** lists the Wine engines and shared renderer packages separately. A download leaves your existing environments alone. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
 
 | Engine | Graphics |
 | --- | --- |
-| Sikarugir Wine 10 r32 and [CrossOver Wine 11 r38](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 3. DXMT is the initial mode. |
-| [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. |
+| Sikarugir Wine 10 and [CrossOver 26.3 with Wine 11](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 3. DXMT is the initial mode. |
+| [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. MetalSharp includes D3DMetal 4.0 beta 4 on macOS 27. |
 | Older Highball profiles | The original engine-local renderers remain available for compatibility and rollback. |
 
 For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. When several compatible versions of a renderer are installed, you can pin one in the environment’s graphics settings.

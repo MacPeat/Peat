@@ -10,6 +10,30 @@ final class EngineChoiceTests: XCTestCase {
         manifests.map { InstalledEngine(manifest: $0, root: URL(fileURLWithPath: "/unused/\($0.id)")) }
     }
 
+    func testFamilyChoicesKeepHistoricalInstallsOutOfSetupAndPreserveAssignments() throws {
+        let catalog = try BundledData.shared
+        let visible = catalog.engines.filter { EngineChannels.visible($0, beta: false, preview: false, optedIn: []) }
+        let older = try XCTUnwrap(visible.first { $0.id == "x64-crossover26.3-r33" })
+        let oldDefault = try BundledData.highballOverlayFixture()
+        let custom = manifest("custom-build")
+        let local = installed(older, oldDefault, custom)
+        let menu = EngineMenu(catalog: catalog, visible: visible, installed: local, currentID: older.id, macOS: "27.0")
+        XCTAssertEqual(menu.groups.map(\.name), ["Sikarugir", "CrossOver", "MetalSharp", custom.displayName])
+        XCTAssertEqual(menu.current?.id, older.id)
+        XCTAssertEqual(menu.currentName, "CrossOver")
+        XCTAssertNil(menu.group(for: older.id))
+        XCTAssertEqual(menu.choice(for: older.id)?.id, "x64-crossover26.3-r38")
+        XCTAssertEqual(menu.choice(for: oldDefault.id)?.id, catalog.defaultEngine.id)
+        XCTAssertTrue(menu.choice(for: custom.id)?.custom == true)
+        let metal = try XCTUnwrap(menu.groups.first { $0.name == "MetalSharp" })
+        XCTAssertEqual(metal.variants.map(\.arch), ["arm64", "x86_64"])
+        XCTAssertTrue(metal.preferred(arch: nil)?.requiresNewEnvironment == true)
+        XCTAssertFalse(try XCTUnwrap(metal.preferred(arch: menu.current?.arch)).requiresNewEnvironment)
+        let preview = EngineMenu(catalog: catalog, visible: catalog.engines, installed: [], macOS: "27.0")
+        XCTAssertEqual(preview.groups.map(\.name), ["Sikarugir", "CrossOver", "MetalSharp", "FEX"])
+        XCTAssertEqual(preview.groups.last?.variants.count, 1)
+    }
+
     func testCreationIncludesSameArchitectureCustomAndEveryInstalledRevision() {
         let standard = manifest("x64-test-r10"), old = manifest("x64-test-r2"), custom = manifest("my-custom-build")
         let rows = EngineStore.engineChoices(installed: installed(standard, old, custom), known: [standard], bundledIDs: [standard.id, old.id],

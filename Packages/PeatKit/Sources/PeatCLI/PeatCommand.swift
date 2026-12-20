@@ -124,12 +124,16 @@ struct RendererCommand: AsyncParsableCommand {
                 }
                 if profile.family == .metalSharp {
                     for mode in PeatKit.Renderer.allCases where profile.adapter.source(for: mode) != nil {
-                        print("\(mode.rawValue)\tbuilt into \(profile.displayName)")
+                        print("\(mode.rawValue)\t\(profile.graphicsName(mode))\tbuilt into \(profile.displayName)")
                     }
                     return
                 }
                 if profile.family == .highball {
-                    print(local?.graphicsModes.map(\.rawValue).joined(separator: ", ") ?? "Legacy engine-local renderers")
+                    if let local {
+                        for mode in local.graphicsModes {
+                            print("\(mode.rawValue)\t\(local.graphicsName(mode))\tengine-local")
+                        }
+                    } else { print("Legacy engine-local renderers") }
                     return
                 }
                 packages = profile.compatibleRenderers(in: packages)
@@ -207,11 +211,7 @@ struct Bottle: AsyncParsableCommand {
             let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: BundledData.shared.defaultEngine.id)
             guard let eng else { fail("no engine installed") }
             print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
-            var bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer)
-            if renderer != nil {   // a flag the user typed is an explicit choice (#29)
-                bottle.settings.rendererExplicit = true
-                try bottle.save()
-            }
+            let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer)
             print("created \(bottle.url.path)")
             if let recipe {
                 var r = RecipeRunner(engine: eng, bottle: bottle)

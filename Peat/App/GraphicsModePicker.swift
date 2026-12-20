@@ -1,70 +1,150 @@
 import SwiftUI
 import PeatKit
 
-/// One picker for an environment's graphics mode (canvas "Advanced: Settings"). Automatic
-/// means the compatibility database decides per game, with the environment's own mode for games
-/// without a verdict; picking a mode makes it explicit, and recipes then leave it alone.
+/// Shared by the environment and per-game selectors. Each mode appears once.
+/// An optional package becomes the active choice only after installation.
+struct GraphicsBackendPicker: View {
+    @Environment(AppState.self) private var state
+    let bottle: Bottle?
+    let manifest: EngineManifest
+    let options: [GraphicsChoice]
+    let automatic: String
+    @Binding var selection: Renderer?
+
+    var body: some View {
+        let downloads = options.filter { $0.download != nil }
+        Picker(L("Graphics backend"), selection: Binding(
+            get: { selection },
+            set: { mode in
+                guard let mode else { selection = nil; return }
+                guard let choice = options.first(where: { $0.mode == mode }) else { return }
+                if let bottle, let package = choice.download {
+                    state.downloadRenderer(package) {
+                        guard let live = state.bottles.first(where: { $0.name == bottle.name }),
+                              live.settings.engineID == manifest.id, let engine = state.engine(for: live),
+                              engine.id == manifest.id, engine.selectedPackage(for: mode)?.id == package.id
+                        else { return }
+                        selection = mode
+                    }
+                } else {
+                    selection = mode
+                }
+            }
+        )) {
+            Text(automatic).tag(Renderer?.none)
+            Divider()
+            ForEach(options.filter { $0.download == nil }) { option in
+                Text(label(option)).tag(Renderer?.some(option.mode))
+            }
+            if !downloads.isEmpty {
+                Section(bottle == nil ? L("Download during setup") : L("Download & use")) {
+                    ForEach(downloads) { option in
+                        Label(label(option), systemImage: "arrow.down.circle")
+                            .tag(Renderer?.some(option.mode))
+                    }
+                }
+            }
+            if let selection, !options.contains(where: { $0.mode == selection }) {
+                Text("\(Renderer.displayName(selection)) · \(L("Unavailable"))")
+                    .tag(Renderer?.some(selection)).disabled(true)
+            }
+        }
+        .pickerStyle(.menu)
+        .disabled(state.busy)
+    }
+
+    private func label(_ choice: GraphicsChoice) -> String {
+        let detail = switch choice.mode {
+        case .dxmt: "Direct3D 11"
+        case .mullion: manifest.family == .metalSharp ? "Direct3D 9–12" : "Direct3D 10–12"
+        case .dxvk: "Vulkan"
+        case .vkd3d: manifest.family == .highball ? "Direct3D 12" : "VKD3D-Proton + DXVK"
+        case .d3dmetal: "Direct3D 11–12"
+        case .winemetalgl, .wined3d: "OpenGL"
+        }
+        var parts = [choice.name, detail]
+        if manifest.family == .wine, [.mullion, .vkd3d, .winemetalgl].contains(choice.mode) {
+            parts.append(L("Experimental"))
+        }
+        if choice.needsLicense { parts.append(L("License required")) }
+        if let download = choice.download {
+            let size = ByteCountFormatter.string(fromByteCount: Int64(download.downloadBytes), countStyle: .file)
+            parts.append(download.downloadBytes > 0 ? "\(L("Download")) \(size)" : L("Download"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
 struct GraphicsModePicker: View {
     @Environment(AppState.self) private var state
     let bottle: Bottle
 
     private var live: Bottle { state.bottles.first { $0.name == bottle.name } ?? bottle }
-    private var engine: InstalledEngine? { state.engine(for: live) }
 
-    private func name(_ mode: Renderer) -> String {
-        engine?.graphicsName(mode) ?? GamePageCopy.plainName(mode)
-    }
-
-    private func packageSelection(for mode: Renderer) -> Binding<String> {
-        Binding(get: { live.settings.rendererPackages[mode.rawValue] ?? "" }, set: { id in
-            var copy = live
-            copy.settings.rendererPackages[mode.rawValue] = id.isEmpty ? nil : id
-            state.update(copy)
-        })
-    }
-
-    /// nil = Automatic.
+    /// nil means that per-game compatibility recommendations can override the default.
     private var selection: Binding<Renderer?> {
         Binding(get: { live.settings.rendererExplicit ? live.settings.renderer : nil },
                 set: { newValue in
                     var copy = live
-                    if let r = newValue { copy.settings.renderer = r; copy.settings.rendererExplicit = true }
-                    else { copy.settings.rendererExplicit = false }
+                    copy.settings.rendererExplicit = newValue != nil
+                    if let mode = newValue {
+                        copy.settings.renderer = mode
+                        if let engine = state.engine(for: copy), !copy.supportsDLSS(engine: engine, renderer: mode) {
+                            copy.settings.dlssEnabled = false
+                        }
+                    }
                     state.update(copy)
                 })
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 10) {
-                Picker(L("Graphics mode"), selection: selection) {
-                    Text(L("Automatic")).tag(Renderer?.none)
-                    ForEach(engine?.graphicsModes ?? [], id: \.self) { mode in
-                        Text(name(mode)).tag(Renderer?.some(mode))
-                    }
-                }
-                .labelsHidden().frame(maxWidth: 260)
-            }
-            if let engine, engine.manifest.family == .wine {
-                let packages = (try? BundledData.shared.rendererPackages) ?? []
-                let installed = engine.manifest.compatibleRenderers(in: packages).filter { state.installedRendererIDs.contains($0.id) }
-                ForEach(engine.graphicsModes, id: \.self) { mode in
-                    let choices = installed.filter { $0.mode == mode }
-                    if choices.count > 1 {
-                        Picker(Renderer.displayName(mode), selection: packageSelection(for: mode)) {
-                            Text(L("Standard")).tag("")
-                            ForEach(choices) { package in
-                                Text(package.displayName).tag(package.id)
-                            }
-                        }
-                        .frame(maxWidth: 310)
-                    }
+        if let engine = state.engine(for: live), engine.id == live.settings.engineID {
+            VStack(alignment: .leading, spacing: 6) {
+                GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
+                                      automatic: L("Automatic"), selection: selection)
+                    .labelsHidden()
+                let name = engine.graphicsName(live.settings.renderer)
+                Text(live.settings.rendererExplicit
+                     ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
+                     : String(format: L("Use the recommended backend for each game and %@ for other games."), name))
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                if engine.manifest.family == .wine {
+                    versionPickers(engine)
                 }
             }
-            Text(live.settings.rendererExplicit
-                 ? String(format: L("%@ for every game in this environment, whatever the database says. A game that only has DirectX 12 still gets a mode that has it."), name(live.settings.renderer))
-                 : String(format: L("The mode verified for each game; %@ for games without a verdict."), name(live.settings.renderer)))
-                .font(.caption).foregroundStyle(.secondary)
+        } else {
+            Text(L("Engine missing")).foregroundStyle(.secondary)
+        }
+    }
+
+    /// Exact pins are independent of the selected mode. A game can still use
+    /// that mode when the environment itself is set to Automatic.
+    @ViewBuilder private func versionPickers(_ engine: InstalledEngine) -> some View {
+        let packages = (try? BundledData.shared.rendererPackages) ?? []
+        let compatible = engine.manifest.compatibleRenderers(in: packages)
+        let installed = compatible.filter { state.installedRendererIDs.contains($0.id) }
+        ForEach(Renderer.allCases, id: \.self) { mode in
+            let choices = installed.filter { $0.mode == mode }
+            let pin = live.settings.rendererPackages[mode.rawValue]
+            if choices.count > 1 || pin != nil {
+                Picker(Renderer.displayName(mode), selection: Binding(
+                    get: { pin ?? "" },
+                    set: { id in
+                        var copy = live
+                        copy.settings.rendererPackages[mode.rawValue] = id.isEmpty ? nil : id
+                        state.update(copy)
+                    }
+                )) {
+                    Text(L("Standard")).tag("")
+                    ForEach(choices) { package in
+                        Text(package.displayName).tag(package.id)
+                    }
+                    if let pin, !choices.contains(where: { $0.id == pin }) {
+                        Text("\(pin) · \(L("Missing"))").tag(pin).disabled(true)
+                    }
+                }
+                .disabled(state.busy)
+            }
         }
     }
 }

@@ -23,6 +23,15 @@ final class RuntimeGraphicsTests: XCTestCase {
             let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
             XCTAssertEqual(engine.selectedPackage(for: .d3dmetal)?.id, d3d.id)
             XCTAssertFalse(engine.canRun(.mullion))
+            let options = engine.graphicsChoices
+            XCTAssertEqual(manifest.graphicsChoices(in: store).map(\.name), options.map(\.name))
+            XCTAssertEqual(Set(options.map(\.mode)).count, options.count)
+            XCTAssertEqual(options.first { $0.mode == .d3dmetal }?.name, "D3DMetal 4.0 beta 3")
+            XCTAssertNil(options.first { $0.mode == .d3dmetal }?.download)
+            XCTAssertEqual(options.first { $0.mode == .mullion }?.download?.id, "mullion-0.5.1")
+            XCTAssertEqual(options.first { $0.mode == .vkd3d }?.name, "MetalVulkan 14.0")
+            XCTAssertEqual(options.first { $0.mode == .dxmt }?.name,
+                           manifest.id == data.defaultEngine.id ? "DXMT 331c552" : "DXMT a444716")
             XCTAssertNil(engine.rendererDir("d3dmetal"))
             XCTAssertNil(engine.selecting(["d3dmetal": "missing"]).selectedPackage(for: .d3dmetal))
         }
@@ -46,6 +55,10 @@ final class RuntimeGraphicsTests: XCTestCase {
             XCTAssertEqual(Renderer.defaultMode(for: engine), .mullion)
             XCTAssertEqual(Renderer.forDirect3D12Only(chosen: .mullion, engine: engine), .mullion)
             XCTAssertNil(engine.rendererDir("dxvk"))
+            XCTAssertTrue(engine.graphicsChoices.allSatisfy { $0.download == nil })
+            XCTAssertEqual(manifest.graphicsChoices(in: engine.rendererStore).map(\.name), engine.graphicsChoices.map(\.name))
+            XCTAssertEqual(engine.graphicsChoices.map(\.name), ["Mullion aaa41972", "DXVK 3.2.1",
+                "MetalVulkan 14.0", "D3DMetal 4.0 beta 4", "WineD3D · WineMetalGL 4.9.1"])
             XCTAssertThrowsError(try Renderer.d3dmetal.environment(engine: engine))
             let bottle = Bottle(url: home, settings: BottleSettings(name: "test", engineID: engine.id))
             for (mode, backend) in [(Renderer.mullion, "dxmt"), (.dxvk, "dxvk"), (.vkd3d, "vkd3d"), (.wined3d, "wine")] {
