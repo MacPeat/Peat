@@ -913,6 +913,24 @@
         }
       }
     },
+    "Saves stay on this Mac until you turn on Sync saves with GOG." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les sauvegardes restent sur ce Mac tant que la synchronisation avec GOG est désactivée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启“与 GOG 同步存档”前，存档会保留在此 Mac 上。"
+          }
+        }
+      }
+    },
     "Search recipes" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -999,6 +1017,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "调整"
+          }
+        }
+      }
+    },
+    "Windows version settings" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages de la version Windows"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 版本设置"
           }
         }
       }
@@ -4111,20 +4147,20 @@
         }
       }
     },
-    "comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Peat starts it again without." : {
+    "comet sends achievements, stats and play time to your GOG account." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "comet remplace GOG Galaxy pendant que le jeu tourne, pour que les succès, les statistiques et le temps de jeu arrivent sur votre compte GOG. Si le jeu ne démarre pas avec, Peat le relance sans."
+            "value" : "comet envoie vos succès, vos statistiques et votre temps de jeu à votre compte GOG."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "游戏运行时，comet 代替 GOG Galaxy 将成就、统计数据和游玩时间传送到你的 GOG 账户。如果游戏无法在启用 comet 时启动，Peat 会关闭 comet 后重新启动游戏。"
+            "value" : "comet 会将成就、统计数据和游玩时间发送到你的 GOG 账户。"
           }
         }
       }
@@ -9375,24 +9411,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存放于 %@"
-          }
-        }
-      }
-    },
-    "Kept on this Mac: Sync saves with GOG, under Game settings, syncs them." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Gardées sur ce Mac : Synchroniser avec GOG, dans les réglages du jeu, les synchronise."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保存在此 Mac 上：可通过“游戏设置”中的“与 GOG 同步存档”进行同步。"
           }
         }
       }

@@ -19,8 +19,12 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
     /// "steam:<appid>" | "epic:<app_name>" | "gog:<product id>" | "pin:<bottle>:<uuid>" | "battlenet:<product code>".
     public let id: String
     public let title: String
-    /// Where it lives. nil only for an Epic or GOG title owned but not installed in any bottle.
+    /// Where Windows launch or installation is routed. Steam can assign a future
+    /// install destination even when the only installed copy is native.
     public let bottleName: String?
+    /// The environment to display and configure. A Mac-only install has none.
+    /// Keep the original destination for a later Windows install.
+    public var windowsEnvironmentName: String? { installedOnMac && !installed ? nil : bottleName }
     public let installed: Bool
     /// The native build is installed: Steam for Mac's (MacSteam), or for GOG the Mac build gogdl
     /// put in the Mac games folder (GOGStore.macInstalledGames), or for Epic the Mac build

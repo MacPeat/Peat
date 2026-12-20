@@ -185,7 +185,7 @@ struct LibrarySortInput: Equatable {
         switch column {
         case .title: .text(title)
         case .store: .text(item.source.rawValue)
-        case .environment: .text(folded(item.bottleName ?? ""))
+        case .environment: .text(folded(item.windowsEnvironmentName ?? ""))
         case .installed: .number(item.installedAnywhere ? 1 : 0)
         case .lastPlayed: .number(item.lastPlayed?.timeIntervalSince1970 ?? -.infinity)
         case .size: sizes.size(for: item).map { Key.number(Double($0)) } ?? .unknown
@@ -443,7 +443,7 @@ struct LibraryListRow: View {
             SourceBadge(source: item.source, mac: state.macSteamBuild(for: item), macListed: state.macListed(item),
                         macInstalled: (item.source == .gog || item.source == .epic) && item.installedOnMac)
         case .environment:
-            Text(item.bottleName ?? "—").lineLimit(1).foregroundStyle(.secondary)
+            Text(item.windowsEnvironmentName ?? "—").lineLimit(1).foregroundStyle(.secondary)
         case .installed:
             Text(installedText).lineLimit(1).foregroundStyle(.secondary)
         case .lastPlayed:

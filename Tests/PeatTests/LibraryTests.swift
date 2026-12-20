@@ -6,6 +6,19 @@ import ImageIO
 /// The unified library's data layer (One Library Phase 2): aggregation, dedup, per-bottle
 /// Epic resolution, launcher-pin filtering, and last-played persistence.
 final class LibraryTests: XCTestCase {
+    func testNativeSteamInstallDoesNotExposeAFutureWindowsEnvironment() throws {
+        let game = steam(620, "Portal 2")
+        let games = [bottle("Games")]
+        let mac = try XCTUnwrap(LibraryIndex.build(bottles: games, steamByBottle: [:], macInstalled: [game],
+                                                  epicOwned: [], epicInstalls: [:]).first)
+        XCTAssertEqual(mac.bottleName, "Games", "Keep a destination for an explicit Windows install")
+        XCTAssertNil(mac.windowsEnvironmentName)
+        let both = try XCTUnwrap(LibraryIndex.build(bottles: games, steamByBottle: ["Games": [game]], macInstalled: [game],
+                                                   epicOwned: [], epicInstalls: [:]).first)
+        XCTAssertTrue(both.installedOnMac)
+        XCTAssertEqual(both.windowsEnvironmentName, "Games")
+    }
+
     private func bottle(_ name: String) -> Bottle {
         Bottle(url: URL(fileURLWithPath: "/tmp/hb-lib-tests/bottles/\(name)"),
                settings: BottleSettings(name: name, engineID: "e"))

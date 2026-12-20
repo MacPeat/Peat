@@ -69,7 +69,12 @@ struct GameDetailView: View {
         }
         return row
     }
-    private var bottle: Bottle? { item.bottleName.flatMap { name in state.bottles.first { $0.name == name } } }
+    private var bottle: Bottle? { item.windowsEnvironmentName.flatMap { name in state.bottles.first { $0.name == name } } }
+    // A Mac download offered by the store also has no Wine settings until
+    // the player installs the Windows version.
+    private var showsWindowsSettings: Bool {
+        bottle != nil && (item.installed || !hasMacVersion)
+    }
     private var blocked: Bool { entry?.isBlocked == true }
     /// Steam already has an appmanifest for it (downloading or updating), as opposed to a game
     /// that is only owned.
@@ -77,7 +82,7 @@ struct GameDetailView: View {
         guard let name = item.bottleName, let appid = item.steamAppID else { return false }
         return state.gamesByBottle[name]?.contains { $0.appid == appid } == true
     }
-    private var fixRecipe: PeatKit.Recipe? { state.fixRecipe(for: item) }
+    private var fixRecipe: PeatKit.Recipe? { item.installedOnMac && !item.installed ? nil : state.fixRecipe(for: item) }
     private var fixApplied: Bool {
         guard let fixRecipe, let bottle else { return false }
         return bottle.settings.recipes.contains(fixRecipe.id) && fixRecipe.artifactsPresent(driveC: bottle.driveC, steamGames: state.gamesByBottle[bottle.name] ?? [])
@@ -117,7 +122,7 @@ struct GameDetailView: View {
     }
 
     private var accountWatch: AccountWatch {
-        let name = item.source == .steam && item.steamAppID != nil ? item.bottleName : nil
+        let name = item.source == .steam && item.steamAppID != nil ? item.windowsEnvironmentName : nil
         return AccountWatch(bottle: name, running: name.map { state.steamClients.contains($0) } ?? false,
                             severalAccounts: name.map { (state.steamAccountsByBottle[$0]?.count ?? 0) > 1 } ?? false)
     }
@@ -126,7 +131,7 @@ struct GameDetailView: View {
     /// account that may not have it: "is signed in" only while that Steam runs, and an account
     /// the Account row counts as having the game is never warned about.
     private func accountNote(_ owners: SteamAccounts.Owners?) -> SteamAccounts.GameNote? {
-        guard item.source == .steam, let name = item.bottleName, let read = activeUserRead, read.bottle == name else { return nil }
+        guard item.source == .steam, let name = item.windowsEnvironmentName, let read = activeUserRead, read.bottle == name else { return nil }
         return SteamAccounts.note(installedBy: state.steamInstaller(for: item),
                                   accounts: state.steamAccountsByBottle[name] ?? [], activeUser: read.user,
                                   steamRunning: state.steamClients.contains(name),
@@ -153,7 +158,7 @@ struct GameDetailView: View {
                                              selectedURL: $selectedGalleryURL, choseImage: $choseGalleryImage)
                         }
                         aboutGame
-                        if bottle != nil {
+                        if showsWindowsSettings {
                             advanced.id("game-settings")
                         }
                     }
@@ -269,10 +274,12 @@ struct GameDetailView: View {
             } else if let outdated = GamePageCopy.outdatedMacBuild(appInfo: item.steamAppID.flatMap { state.macAppInfoByAppID[$0] }, entry: entry) {
                 Label(L(outdated), systemImage: "apple.logo").font(.callout).foregroundStyle(.secondary)
             }
-            verdictBlock
+            if !item.installedOnMac {
+                verdictBlock
+            }
             HStack(alignment: .top, spacing: 10) {
                 playRow.frame(maxWidth: .infinity, alignment: .leading)
-                if bottle != nil {
+                if showsWindowsSettings && !item.installedOnMac {
                     Button {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
                             showAdvanced = true
@@ -285,6 +292,12 @@ struct GameDetailView: View {
                     .buttonStyle(.bordered).controlSize(.large)
                     .accessibilityLabel(L("Game settings"))
                     .help(L("Game settings"))
+                }
+            }
+            if item.installedOnMac, item.installed {
+                VStack(alignment: .leading, spacing: 8) {
+                    PeatTheme.eyebrow(L("Windows version"))
+                    verdictBlock
                 }
             }
             if item.readyOnWindows, !blocked { willDoCard }
@@ -312,7 +325,10 @@ struct GameDetailView: View {
     private func syncedAt() async -> Date? {
         switch item.source {
         case .gog:
-            guard let game = item.bottleName.flatMap({ name in state.gogInstalledByBottle[name]?.first { $0.id == item.gogID } }) else { return nil }
+            guard let id = item.gogID else { return nil }
+            let windows = item.windowsEnvironmentName.flatMap { state.gogInstalledByBottle[$0]?.first { $0.id == id } }
+            let mac = state.gogMacInstalled[id]?.asInstalledGame
+            guard let game = state.prefersMacBuild(item) ? mac ?? windows : windows ?? mac else { return nil }
             let saves = GOGSaves(store: state.gogStore)
             return await Task.detached { saves.lastSynced(game) }.value
         case .epic:
@@ -337,36 +353,37 @@ struct GameDetailView: View {
         lastSyncedLine(on: !state.epicCloudSavesOff.contains(app))
     }
 
-    /// A GOG game's own settings, one row each like the rest of the page: comet (achievements and
-    /// stats), cloud saves, which launch task Play runs, and an update for a game gogdl installed.
-    @ViewBuilder private func gogSettings(_ game: GOGStore.InstalledGame) -> some View {
-        let cometOff = state.gogSettings.cometOff[game.id]
+    /// Both GOG launchers use the same per-game account preferences.
+    @ViewBuilder private func gogAchievements(_ id: String) -> some View {
+        let cometOff = state.gogSettings.cometOff[id]
         HStack(alignment: .top, spacing: 12) {
             Text(L("Achievements")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(L("Achievements and stats (comet)"), isOn: Binding(
-                    get: { cometOff == nil }, set: { state.gogSetComet($0, for: game.id) }))
+                    get: { cometOff == nil }, set: { state.gogSetComet($0, for: id) }))
                     .toggleStyle(.checkbox).disabled(!state.gogSignedIn)
                 Text(cometOff == GOGSettings.crashedWithComet
                      ? L("Turned off after the game closed at once with comet running and then started fine without it. Turn it back on to try again.")
-                     : L("comet stands in for GOG Galaxy while the game runs, so achievements, stats and play time reach your GOG account. If the game won't start with it, Peat starts it again without."))
+                     : L("comet sends achievements, stats and play time to your GOG account."))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        HStack(alignment: .top, spacing: 12) {
-            Text(L("Cloud saves")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
-            VStack(alignment: .leading, spacing: 4) {
-                Toggle(L("Sync saves with GOG"), isOn: Binding(
-                    get: { !state.gogSettings.cloudSavesOff.contains(game.id) }, set: { state.gogSetCloudSaves($0, for: game.id) }))
-                    .toggleStyle(.checkbox).disabled(!state.gogSignedIn)
-                Text(L("Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Peat asks which one wins."))
-                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                lastSyncedLine(on: !state.gogSettings.cloudSavesOff.contains(game.id))
                 if !state.gogSignedIn {
                     Button(L("Connect GOG")) { state.showGOGSignIn = true }.controlSize(.small)
                 }
             }
         }
+    }
+
+    @ViewBuilder private func gogCloudControls(_ id: String) -> some View {
+        Toggle(L("Sync saves with GOG"), isOn: Binding(
+            get: { !state.gogSettings.cloudSavesOff.contains(id) }, set: { state.gogSetCloudSaves($0, for: id) }))
+            .toggleStyle(.checkbox).disabled(!state.gogSignedIn)
+        Text(L("Saves come down from GOG's cloud before Play and go back up when the game ends. If both copies changed, Peat asks which one wins."))
+            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        lastSyncedLine(on: !state.gogSettings.cloudSavesOff.contains(id))
+    }
+
+    /// Launch tasks and in-place updates apply to the Windows installation.
+    @ViewBuilder private func gogSettings(_ game: GOGStore.InstalledGame) -> some View {
         if !game.launchChoices.isEmpty {
             HStack(alignment: .top, spacing: 12) {
                 Text(L("Launch option")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
@@ -400,7 +417,7 @@ struct GameDetailView: View {
             row(L("Source"), item.source == .steam ? "Steam" : item.source == .epic ? "Epic Games"
                 : item.source == .gog ? "GOG" : item.source == .battlenet ? "Battle.net" : L("Windows program"))
             let owners = state.steamOwners(for: item)
-            if let owners, (state.steamAccountsByBottle[item.bottleName ?? ""]?.count ?? 0) > 1 { steamAccountRow(owners) }
+            if let owners, accountWatch.severalAccounts { steamAccountRow(owners) }
             if let note = accountNote(owners) {
                 VStack(alignment: .leading, spacing: 6) {
                     row(L("Installed by"), note.installedBy.displayName)
@@ -423,7 +440,9 @@ struct GameDetailView: View {
             if hasMacVersion {
                 row(L("Size (Mac)"), macSize)
             }
-            if item.source == .steam || item.source == .epic || (item.source == .gog && item.installedAnywhere), !cloudSaveLines.isEmpty { cloudSavesRow }
+            if item.source == .gog, item.installedAnywhere, let id = item.gogID { gogAchievements(id) }
+            if item.source == .steam || item.source == .epic || (item.source == .gog && item.installedAnywhere),
+               !cloudSaveLines.isEmpty { cloudSavesRow }
             if let saves = sizes?.saves {
                 row(item.source == .steam ? L("Steam Cloud saves") : L("Saves"), Self.bytes(saves))
             }
@@ -645,6 +664,10 @@ struct GameDetailView: View {
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(cloudSaveLines, id: \.self) { Text($0).font(.callout).fixedSize(horizontal: false, vertical: true) }
                 if item.source == .epic, epicCloudSaves, let app = item.epicAppName { epicCloudControls(app) }
+                if item.source == .gog, let id = item.gogID,
+                   (item.installed && cloudSetup?.windows.isEmpty == false) || !macSyncedSaves.isEmpty {
+                    gogCloudControls(id)
+                }
             }
             Button { showCloudHelp = true } label: { Image(systemName: "info.circle") }
                 .buttonStyle(.plain).foregroundStyle(.secondary).help(L("How this game's saves sync"))
@@ -682,7 +705,7 @@ struct GameDetailView: View {
         }
         let syncing = !state.gogSettings.cloudSavesOff.contains(id)
         func line(_ folders: [GOGSaves.Location], synced: String, own: String) -> String {
-            folders.isEmpty ? own : syncing ? synced : L("Kept on this Mac: Sync saves with GOG, under Game settings, syncs them.")
+            folders.isEmpty ? own : syncing ? synced : L("Saves stay on this Mac until you turn on Sync saves with GOG.")
         }
         var lines: [String] = []
         if item.installed {
@@ -691,10 +714,11 @@ struct GameDetailView: View {
         }
         if item.installedOnMac {
             // GOG names Mac folders none of which is clearly the game's own: nothing syncs them.
-            lines.append(!setup.mac.isEmpty && macSyncedSaves.isEmpty
+            let macLine = !setup.mac.isEmpty && macSyncedSaves.isEmpty
                 ? L("GOG names a folder for the Mac version's saves that other apps may share, so Peat does not sync it: the saves stay on this Mac.")
                 : line(macSyncedSaves, synced: L("The Mac version's saves sync with GOG's cloud before and after you play."),
-                       own: L("The game handles the Mac version's saves; some games sync them with GOG's cloud themselves while comet runs.")))
+                       own: L("The game handles the Mac version's saves; some games sync them with GOG's cloud themselves while comet runs."))
+            if macLine != lines.last { lines.append(macLine) }
         }
         return lines
     }
@@ -792,10 +816,12 @@ struct GameDetailView: View {
         }
     }
 
-    /// Only when the Windows build is the installed one: otherwise the play row already offers
-    /// the Mac build (Play on Mac, Install on Mac).
+    /// Keep access to native Steam files independent of the Windows settings.
     @ViewBuilder private var macButton: some View {
-        if item.installed, !item.installedOnMac {
+        if let folder = state.macFolder(for: item) {
+            Button(L("Show in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([folder]) }
+                .controlSize(.small)
+        } else if item.installed, !item.installedOnMac {
             Button(state.steamForMacInstalled ? L("Install on Mac") : L("Get Steam for Mac")) { state.installOnMac(item) }
                 .controlSize(.small)
         }
@@ -1170,7 +1196,10 @@ struct GameDetailView: View {
                             }
                             Button(L("Show the Windows drive")) { NSWorkspace.shared.open(bottle.driveC) }.controlSize(.small)
                             if item.installed {
-                                Button(L("Uninstall…"), role: .destructive) { state.askUninstall(item) }.controlSize(.small)
+                                Button(item.installedOnMac ? L("Uninstall the Windows version…") : L("Uninstall…"), role: .destructive) {
+                                    state.askUninstall(item)
+                                }
+                                    .controlSize(.small)
                                     .disabled(state.uninstallWaitsFor(item) != nil)
                                     .help(state.uninstallWaitsFor(item).map { String(format: L("Available once “%@” has finished."), $0) }
                                           ?? L("Steam and the Epic tools do their own uninstalling, so their libraries stay right."))
@@ -1206,7 +1235,7 @@ struct GameDetailView: View {
                 // The whole row toggles, not only the chevron.
                 Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { showAdvanced.toggle() } } label: {
                     HStack(spacing: 8) {
-                        Text(L("Game settings")).font(.headline)
+                        Text(item.installedOnMac ? L("Windows version settings") : L("Game settings")).font(.headline)
                         Text(L("graphics mode · engine · environment · files")).font(.caption.monospaced()).foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
                     }
