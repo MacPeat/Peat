@@ -22,6 +22,12 @@ To publish a coordinated change, release new catalog IDs first, then the compati
 
 SwiftPM copies the resource directories. `BundledData` joins profile components and installer steps in memory, checks active and preview routes, and retains descriptive history. Export the same JSON the app consumes with `peat engine manifest [profile]` and `peat recipe show --json <id>`. Use `peat recipe list --kind launcher` to see launcher IDs. See [the engine manifest contract](docs/engine-manifest.md).
 
+### Choose a graphics mode for one game
+
+Set `gameRenderer` on a `"kind": "game"` recipe whose `id` matches the game record. Pick a mode the selected profile supports (`dxmt`, `d3dmetal`, `dxvk`, `vkd3d` or `wined3d`). A one-time launch choice takes precedence, followed by the player's **Mode for this game** setting, then the recipe. A game with `nativeVulkan` set to `true` ignores this field. Reapply the recipe without `gameRenderer` to clear its choice.
+
+The top-level `renderer` suggests an environment default. Omit the `renderer` step for a game-only fix because that step changes the entire environment.
+
 ## Verify a build
 
 Follow the [Terminal instructions](README.md#build-and-test-from-terminal) first. These checks use a different temporary home for each run. Set `PEAT_APP` to an absolute app path to check a different Xcode product.

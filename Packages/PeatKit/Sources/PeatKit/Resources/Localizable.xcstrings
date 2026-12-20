@@ -5401,6 +5401,24 @@
         }
       }
     },
+    "Game fix (%@)" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Correctif du jeu (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏修复方案（%@）"
+          }
+        }
+      }
+    },
     "Game information and screenshots from Steam." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -14101,6 +14119,24 @@
         }
       }
     },
+    "The fix for %@ requests D3DMetal for this game only." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le correctif de %@ demande D3DMetal pour ce jeu uniquement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的修复方案仅为此游戏请求使用 D3DMetal。"
+          }
+        }
+      }
+    },
     "The game didn't start. Try again, or turn off Sync saves with Epic on the game's page to play with this Mac's saves." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -14577,6 +14613,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此游戏自行管理存档，保存在此 Mac 上或发行商的服务中。"
+          }
+        }
+      }
+    },
+    "This game's fix uses %@. The environment stays on %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le correctif de ce jeu utilise %@. L’environnement reste sur %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按修复方案为此游戏使用 %@。当前环境仍使用 %@"
           }
         }
       }
