@@ -14467,6 +14467,24 @@
         }
       }
     },
+    "The Windows version is installed. Finish the update in Steam’s Downloads before playing." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version Windows est installée. Terminez la mise à jour dans les téléchargements de Steam avant de jouer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装 Windows 版。请先在 Steam 的“下载”页面完成更新，再开始游戏。"
+          }
+        }
+      }
+    },
     "The Windows version's saves sync with GOG's cloud before and after you play." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -15081,6 +15099,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从 GOG 更新"
+          }
+        }
+      }
+    },
+    "Update required" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À mettre à jour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要更新"
           }
         }
       }
