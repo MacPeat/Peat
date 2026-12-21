@@ -232,6 +232,10 @@ public struct WineRunner: Sendable {
             )
         }
         process.environment = processEnvironment
+        let overrides = processEnvironment["WINEDLLOVERRIDES"] ?? ""
+        let report: @Sendable (String) -> Void = { line in
+            if !Self.expectedMenuBuilderMessage(line, overrides: overrides) { onOutput?(line) }
+        }
         // drive_c only exists after the first wineboot — fall back to the bottle root on fresh prefixes.
         process.currentDirectoryURL = workingDirectory
             ?? (FileManager.default.fileExists(atPath: bottle.driveC.path) ? bottle.driveC : bottle.url)
@@ -274,8 +278,8 @@ public struct WineRunner: Sendable {
             // write(contentsOf:) can't raise; a failed log write is dropped, never fatal.
             DispatchQueue.global(qos: .utility).async {
                 var buffer = Data()
-                // Repeated lines are collapsed and the log is capped (LogFilter, highball#224),
-                // for the file and for the live log alike.
+                // Keep Wine's original diagnostics in the file even when an expected
+                // disabled-helper message is omitted from the live launch details.
                 var filter = LogFilter()
                 while true {
                     let chunk = reader.availableData
@@ -288,14 +292,14 @@ public struct WineRunner: Sendable {
                         if line.contains("import_dll") { importFailures.append(line) }
                         for kept in filter.feed(line) {
                             out += kept + "\n"
-                            onOutput?(kept)
+                            report(kept)
                         }
                     }
                     if !out.isEmpty { try? logHandle.write(contentsOf: Data(out.utf8)) }
                 }
                 var rest = filter.finish()
                 if !buffer.isEmpty { rest += filter.feed(String(decoding: buffer, as: UTF8.self)) + filter.finish() }
-                for kept in rest { onOutput?(kept) }
+                for kept in rest { report(kept) }
                 if !rest.isEmpty { try? logHandle.write(contentsOf: Data((rest.joined(separator: "\n") + "\n").utf8)) }
                 try? logHandle.close()
             }
@@ -628,6 +632,16 @@ public struct WineRunner: Sendable {
         lines = collector.lines
         guard let line = lines.first(where: { $0.contains("REG_") }) else { return nil }
         return line.split(whereSeparator: \.isWhitespace).last.map(String.init)
+    }
+
+    // wineboot tries the desktop shortcut helper even when Bottle disabled it.
+    // Respect the last override and keep every other Run key failure visible.
+    static func expectedMenuBuilderMessage(_ line: String, overrides: String) -> Bool {
+        guard line.contains("winemenubuilder.exe"),
+              line.trimmingCharacters(in: .whitespacesAndNewlines).hasSuffix(
+                #":err:wineboot:process_run_key Error running cmd L"C:\\windows\\system32\\winemenubuilder.exe -a -r" (126)."#),
+              let entry = parseDllOverrides(overrides).last(where: { $0.name == "winemenubuilder.exe" }) else { return false }
+        return ["", "d", "disabled"].contains(entry.order)
     }
 
     /// Parses a WINEDLLOVERRIDES-style string ("version=n,b;dxgi,d3d9=n") into per-dll registry

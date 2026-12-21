@@ -4,6 +4,18 @@ import XCTest
 /// highball#224: one msync warning repeated millions of times made a 1.4 GB log. Repeats are
 /// collapsed into a count, and a runaway log stops at a cap and says so.
 final class LogFilterTests: XCTestCase {
+    func testOnlyTheIntentionallyDisabledDesktopHelperIsQuiet() {
+        let line = #"002c:err:wineboot:process_run_key Error running cmd L"C:\\windows\\system32\\winemenubuilder.exe -a -r" (126)."#
+        let disabled = "winemenubuilder.exe=d;version=n,b"
+        XCTAssertTrue(WineRunner.expectedMenuBuilderMessage(line, overrides: disabled))
+        XCTAssertFalse(WineRunner.expectedMenuBuilderMessage(line, overrides: disabled + ";winemenubuilder.exe=b"))
+        XCTAssertFalse(WineRunner.expectedMenuBuilderMessage(line, overrides: ""))
+        XCTAssertFalse(WineRunner.expectedMenuBuilderMessage(line.replacingOccurrences(of: "126", with: "5"), overrides: disabled))
+        XCTAssertFalse(WineRunner.expectedMenuBuilderMessage(line.replacingOccurrences(of: "winemenubuilder", with: "launcher"), overrides: disabled))
+        var log = LogFilter()
+        XCTAssertEqual(log.feed(line), [line])
+    }
+
     func testRepeatedLinesCollapseIntoACount() {
         var f = LogFilter(progressEvery: 1000)
         var out: [String] = []

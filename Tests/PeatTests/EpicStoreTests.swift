@@ -2,6 +2,21 @@ import XCTest
 @testable import PeatKit
 
 final class EpicStoreTests: XCTestCase {
+    func testManagedLegendaryKeepsGameUpdatesAndOtherSettings() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let store = EpicStore(paths: PeatPaths(home: home))
+        let file = store.configDir.appending(path: "config.ini")
+        store.configureUpdateNotice()
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "[Legendary]\ndisable_update_notice = true\n")
+        let original = "[Legendary]\ndisable_update_check = false\ndisable_update_notice = false\n[Game]\nstart_params = -windowed\n"
+        try Data(original.utf8).write(to: file)
+        store.configureUpdateNotice()
+        store.configureUpdateNotice()
+        XCTAssertEqual(try String(contentsOf: file, encoding: .utf8),
+                       original.replacingOccurrences(of: "notice = false", with: "notice = true"))
+    }
+
     /// highball#409: an install legendary refused reached the player as "epic install exited with 1".
     func testLegendaryInstallFailuresBecomeSentences() {
         XCTAssertEqual(EpicStore.installFailure("[cli] CRITICAL: Not enough available disk space! 51200.00 MiB < 122880.00 MiB"),

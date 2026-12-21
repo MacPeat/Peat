@@ -38,6 +38,39 @@ public struct EpicStore: Sendable {
 
     var environment: [String: String] { ["LEGENDARY_CONFIG_PATH": configDir.path] }
 
+    // Peat pins the helper and verifies its checksum. Legendary's interactive
+    // self-update footer otherwise appears at the end of every cloud save sync.
+    // Only opt out of that notice. Game updates and all errors stay visible.
+    private static let configLock = NSLock()
+    func configureUpdateNotice() {
+        Self.configLock.withLock {
+            let file = configDir.appending(path: "config.ini")
+            let fm = FileManager.default
+            guard fm.fileExists(atPath: file.path) else {
+                try? fm.createDirectory(at: configDir, withIntermediateDirectories: true)
+                try? Data("[Legendary]\ndisable_update_notice = true\n".utf8).write(to: file, options: .withoutOverwriting)
+                return
+            }
+            guard (try? file.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true,
+                  let original = try? String(contentsOf: file, encoding: .utf8) else { return }
+            var lines = original.components(separatedBy: "\n")
+            guard let start = lines.firstIndex(where: { $0.trimmingCharacters(in: .whitespacesAndNewlines) == "[Legendary]" })
+            else { return }
+            let section = lines.dropFirst(start + 1).prefix { !$0.trimmingCharacters(in: .whitespaces).hasPrefix("[") }
+            let option = "disable_update_notice"
+            let setting = "\(option) = true"
+            if let index = section.firstIndex(where: {
+                $0.split(separator: "=", maxSplits: 1).first?.trimmingCharacters(in: .whitespaces) == option
+            }) {
+                guard lines[index] != setting else { return }
+                lines[index] = setting
+            } else {
+                lines.insert(setting, at: start + 1)
+            }
+            try? lines.joined(separator: "\n").write(to: file, atomically: true, encoding: .utf8)
+        }
+    }
+
     /// Captures stdout only. Legendary writes its log lines to stderr and JSON to stdout;
     /// merging them (Shell.capture) breaks JSON parsing.
     @discardableResult
@@ -76,6 +109,7 @@ public struct EpicStore: Sendable {
     @discardableResult
     public func runStreaming(_ args: [String], control: LegendaryControl? = nil, environment extra: [String: String] = [:],
                              onLine: (@Sendable (String) -> Void)? = nil) throws -> Int32 {
+        configureUpdateNotice()
         let p = Process()
         p.executableURL = binary
         p.arguments = args
