@@ -32,6 +32,7 @@ struct GeneralPane: View {
                                      detail: L("Play a sound and briefly show a badge when you unlock an achievement."),
                                      isOn: $achievementPopups, preview: state.previewAchievementPopup)
                 }
+                StoragePreferences()
                 if let updater = (NSApp.delegate as? AppDelegate)?.updaterController?.updater {
                     PreferenceSection(title: L("Peat updates")) {
                         PreferenceToggle(title: L("Get beta builds"),
@@ -46,6 +47,73 @@ struct GeneralPane: View {
             .padding(28)
             .frame(maxWidth: 820)
         }
+    }
+}
+
+private struct StoragePreferences: View {
+    @Environment(AppState.self) private var state
+    @State private var destination: URL?
+    @State private var problem: String?
+
+    var body: some View {
+        let location = state.homeUnavailable ?? state.paths.home
+        PreferenceSection(title: L("Storage"), subtitle: L("This folder contains Peat’s engines, renderers, downloads and all environments.")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text(verbatim: location.path).font(.callout).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "folder").foregroundStyle(PeatTheme.accent)
+                }
+                if state.paths.homeSource == .environment {
+                    Text(L("PEAT_HOME sets this location for the current session."))
+                        .font(.callout).foregroundStyle(.secondary)
+                } else if state.homeUnavailable != nil {
+                    Text(L("Your Peat folder is not connected")).foregroundStyle(PeatTheme.warning)
+                } else {
+                    HStack {
+                        Button(L("Move Peat Data…"), action: chooseFolder)
+                        if state.paths.homeSource == .configured {
+                            Button(L("Move Back to Default…")) { destination = PeatPaths.defaultHome }
+                                .help(PeatPaths.defaultHome.path)
+                        }
+                    }
+                    .disabled(state.busy)
+                }
+                if let problem {
+                    Text(problem).foregroundStyle(PeatTheme.warning).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .padding(.vertical, 12)
+        }
+        .alert(destination.map { String(format: L("Move Peat's data to %@?"), $0.lastPathComponent) } ?? "",
+               isPresented: Binding(get: { destination != nil }, set: { if !$0 { destination = nil } }),
+               presenting: destination) { target in
+            Button(L("Move now")) { state.moveHome(to: target) }.disabled(state.busy)
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { target in
+            let copy = String(format: L("Peat will copy all data to %@ and verify it before removing the originals from %@. Relaunch Peat when the move finishes."), target.path, state.paths.home.path)
+            if let warning = PeatPaths.locationWarning(target) {
+                Text(L(warning) + "\n\n" + copy)
+            } else {
+                Text(copy)
+            }
+        }
+    }
+
+    private func chooseFolder() {
+        problem = nil
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.canCreateDirectories = true
+        panel.prompt = L("Use this folder")
+        panel.message = L("Peat will keep its engines and environments in this folder. Pick a drive with room to spare: Peat checks the folder before moving anything, and says so if the drive cannot hold an environment.")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let folder = URL(filePath: url.path, directoryHint: .isDirectory)
+        guard folder.standardizedFileURL != state.paths.home.standardizedFileURL else { return }
+        if let reason = PeatPaths.locationProblem(folder) { problem = L(reason); return }
+        destination = folder
     }
 }
 

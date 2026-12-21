@@ -139,7 +139,7 @@ extension EngineMenu {
     }
 }
 
-private struct ChangeEngineSheet: View {
+struct ChangeEngineSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AppState.self) private var state
     let menu: EngineMenu

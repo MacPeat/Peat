@@ -7,7 +7,6 @@ import UniformTypeIdentifiers
 
 struct BottleView: View {
     @Environment(AppState.self) private var state
-    @Environment(\.dismiss) private var dismiss
     let bottle: Bottle
 
     // epic-games is deliberately absent: its installer cannot pass its permission audit
@@ -20,10 +19,8 @@ struct BottleView: View {
         ("rockstar", "r.circle.fill", "Rockstar"),
     ]
 
-    @Binding var navigationPath: NavigationPath
     @State private var editingPin: Pin?
 
-    private var engine: InstalledEngine? { state.engine(for: bottle) }
     /// Pins that aren't one of the known launchers (dropped .exe files, custom programs).
     /// The filter itself lives in the Kit so the unified library shares one definition.
     private var customPins: [Pin] {
@@ -33,32 +30,22 @@ struct BottleView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 34) {
-                HStack(spacing: 12) {
-                    Button { dismiss() } label: {
-                        Label(L("Back"), systemImage: "chevron.left")
-                    }
-                    Button {
-                        navigationPath.append(EnvironmentSettingsDestination(name: bottle.name))
-                    } label: { Label(L("Environment settings"), systemImage: "slider.horizontal.3") }
-                        .buttonStyle(.bordered)
-                        .help(L("Renderer, synchronization, Windows version…"))
-                    Menu {
-                        Button(L("Show the Windows drive")) { NSWorkspace.shared.open(bottle.driveC) }
-                        Button(L("Uninstall Windows programs…")) { state.openUninstaller(in: bottle) }
-                        Button(L("Test controllers…")) { state.openControllerTest(in: bottle) }
-                        Button(L("Stop all processes")) { state.killBottle(bottle) }
-                    } label: { Label(L("More"), systemImage: "ellipsis.circle") }
-                    Spacer()
-                    if state.busy { ProgressView().controlSize(.small) }
-                }
                 launchersSection
                 if !customPins.isEmpty { programsSection }
-                HStack(spacing: 6) {
-                    Button { state.chooseProgramToRun(in: bottle.name) } label: {
-                        Label(L("Run a Windows program…"), systemImage: "folder")
-                    }.buttonStyle(.link).foregroundStyle(PeatTheme.accent)
-                    Text(L("— or drop any .exe or .msi on this window")).font(.caption).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 10) {
+                    Button(L("Run a Windows program…"), systemImage: "folder.badge.plus") {
+                        state.chooseProgramToRun(in: bottle.name)
+                    }
+                    Text(L("You can also drop an .exe or .msi file here."))
+                        .font(.caption).foregroundStyle(.secondary)
+                    Divider()
+                    Button(L("Uninstall Windows programs…"), systemImage: "minus.circle") {
+                        state.openUninstaller(in: bottle)
+                    }
                 }
+                .buttonStyle(.link)
+                .tint(PeatTheme.accent)
+                .disabled(state.busy)
             }
             .padding(.horizontal, 28)
             .padding(.top, 18)
@@ -66,12 +53,6 @@ struct BottleView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .background(PeatBackdrop())
-        .navigationTitle(bottle.name)
-        .navigationSubtitle(engine?.displayName ?? "")
-        .navigationBarBackButtonHidden()
-        // Settings' TabView owns the centered window toolbar. This page already has Back;
-        // adding a confirmation item here creates a redundant Done beside the three tabs.
-        .background { if navigationPath.count == 1 { PageCancelShortcut { dismiss() } } }
         .sheet(item: $editingPin) { p in PinSettingsSheet(pin: p, bottle: bottle) }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
@@ -253,28 +234,22 @@ struct RendererBadge: View {
 // MARK: - Environment settings page
 
 private enum EnvironmentSettingsSection: CaseIterable {
-    case graphics, display, compatibility, components, advanced
+    case graphics, display, compatibility, overrides
 
     var title: String {
         switch self {
         case .graphics: L("Graphics")
         case .display: L("Display")
         case .compatibility: L("Compatibility")
-        case .components: L("Windows components")
-        case .advanced: L("Advanced")
+        case .overrides: L("DLLs & Variables")
         }
     }
 }
 
-struct EnvironmentSettingsPage: View {
+struct AdvancedEnvironmentSettings: View {
     @Environment(AppState.self) private var state
-    @Environment(\.openSettings) private var openSettings
-    @Environment(\.dismiss) private var dismiss
     let bottle: Bottle
-    // Settings' TabView owns the window toolbar; its generated navigation arrow does not pop.
-    var showsInlineBack = false
     @State private var selectedSection: EnvironmentSettingsSection = .graphics
-    @State private var confirmDelete = false
     @State private var showFrameGenInfo = false
 
     /// small ⓘ next to a frame-generation control; the detail lives in the popover,
@@ -296,25 +271,6 @@ struct EnvironmentSettingsPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
-                if showsInlineBack {
-                    Button { dismiss() } label: {
-                        Label(L("Back"), systemImage: "chevron.left")
-                    }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(bottle.name).font(.title2.bold())
-                    Text(state.engineMenu(currentID: liveBottle.settings.engineID)?.assignmentLabel ?? liveBottle.settings.engineID)
-                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                }
-                Spacer()
-                Text(L("Changes save automatically")).font(.caption).foregroundStyle(.secondary)
-                // In the Settings window the page already has Back, which does the same thing.
-                if !showsInlineBack {
-                    Button(L("Done")) { dismiss() }.keyboardShortcut(.defaultAction)
-                }
-            }
-            .padding(.horizontal, 20).padding(.top, 16)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 6) {
                     ForEach(EnvironmentSettingsSection.allCases, id: \.self) { section in
@@ -328,9 +284,6 @@ struct EnvironmentSettingsPage: View {
             Form {
                 if selectedSection == .graphics {
                     Section(L("Graphics")) {
-                        LabeledContent(L("Renderer")) {
-                            GraphicsModePicker(bottle: liveBottle)
-                        }
                         Toggle(L("Enable DLSS (MetalFX)"), isOn: Binding(
                             get: { dlssAvailable && liveBottle.settings.dlssEnabled },
                             set: { enabled in
@@ -497,11 +450,8 @@ struct EnvironmentSettingsPage: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-                if selectedSection == .advanced {
-                    Section(L("Advanced")) {
-                        LabeledContent(L("Engine")) {
-                            EnvironmentEnginePicker(engineID: liveBottle.settings.engineID, bottleName: liveBottle.name)
-                        }
+                if selectedSection == .overrides {
+                    Section(L("DLLs & Variables")) {
                         TextField(L("DLL overrides"), text: binding(\.dllOverrides), prompt: Text(verbatim: "version=n,b;winmm=n,b"))
                             .font(.body.monospaced())
                         Text(L("Extra Wine DLL overrides for this environment, semicolon separated. Mods like Cyber Engine Tweaks need version=n,b."))
@@ -514,51 +464,10 @@ struct EnvironmentSettingsPage: View {
                         Text(L("Environment variables, one KEY=VALUE per line. Applied to everything launched in this environment."))
                             .font(.caption).foregroundStyle(.secondary)
                     }
-                    Section {
-                        Button(L("Delete environment…"), role: .destructive) { confirmDelete = true }
-                    }
-                }
-                if selectedSection == .components {
-                    let tweaks = AppState.tweakRecipes()
-                    if !tweaks.isEmpty {
-                        Section(L("Windows components")) {
-                            ForEach(tweaks, id: \.id) { r in
-                                HStack {
-                                    Text(r.title)
-                                    Spacer()
-                                    let live = state.bottles.first { $0.name == bottle.name } ?? bottle
-                                    if state.isApplying(r, in: live) {
-                                        // A component reads as installed once every step has run, not when its files first appear.
-                                        HStack(spacing: 6) {
-                                            ProgressView().controlSize(.small)
-                                            Text(L("Installing…")).foregroundStyle(.secondary)
-                                        }
-                                    } else if live.settings.usesLocalRecipe(r.id) {
-                                        Text(L("Local recipe")).foregroundStyle(PeatTheme.accent)
-                                        Button(L("Manage recipes…")) { state.settingsTab = .recipes; openSettings() }.controlSize(.small)
-                                    } else if live.settings.recipes.contains(r.id) || state.tweakIsInstalled(r, in: live) {
-                                        Label(L("Installed"), systemImage: "checkmark.circle.fill").foregroundStyle(.green).labelStyle(.titleAndIcon)
-                                        if r.isRemovable {
-                                            Button(L("Remove")) { state.removeTweak(r, from: live) }.controlSize(.small).disabled(state.busy)
-                                        }
-                                    } else {
-                                        Button(L("Install")) { state.applyRecipe(r.id, to: live) }
-                                            .controlSize(.small).disabled(state.busy)
-                                    }
-                                }
-                            }
-                            Text(L("Windows runtimes some games need. Install them when a game complains about a missing runtime or refuses to start."))
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
                 }
             }
             .formStyle(.grouped)
         }
-        .navigationTitle(L("Environment settings"))
-        .navigationBarBackButtonHidden(showsInlineBack)
-        .background { PageCancelShortcut { dismiss() } }
-        .deleteEnvironmentDialog(bottle.name, isPresented: $confirmDelete) { dismiss() }
         .alert(L("About frame generation"), isPresented: $showFrameGenInfo) {
             Button(L("Got it"), role: .cancel) {}
         } message: {
@@ -593,6 +502,42 @@ struct EnvironmentSettingsPage: View {
                 copy.settings[keyPath: keyPath] = newValue
                 Task { @MainActor in state.update(copy) }
             })
+    }
+}
+
+struct WindowsComponentsPage: View {
+    @Environment(AppState.self) private var state
+    let bottle: Bottle
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(AppState.tweakRecipes(), id: \.id) { recipe in
+                    HStack {
+                        Text(recipe.title)
+                        Spacer()
+                        if state.isApplying(recipe, in: bottle) {
+                            ProgressView().controlSize(.small)
+                            Text(L("Installing…")).foregroundStyle(.secondary)
+                        } else if bottle.settings.usesLocalRecipe(recipe.id) {
+                            Text(L("Local recipe")).foregroundStyle(PeatTheme.accent)
+                            Button(L("Manage recipes…")) { state.settingsTab = .recipes }
+                        } else if bottle.settings.recipes.contains(recipe.id) || state.tweakIsInstalled(recipe, in: bottle) {
+                            Label(L("Installed"), systemImage: "checkmark.circle.fill").foregroundStyle(PeatTheme.success)
+                            if recipe.isRemovable {
+                                Button(L("Remove")) { state.removeTweak(recipe, from: bottle) }.disabled(state.busy)
+                            }
+                        } else {
+                            Button(L("Install")) { state.applyRecipe(recipe.id, to: bottle) }.disabled(state.busy)
+                        }
+                    }
+                    .controlSize(.small)
+                }
+            } footer: {
+                Text(L("Windows runtimes some games need. Install them when a game complains about a missing runtime or refuses to start."))
+            }
+        }
+        .formStyle(.grouped)
     }
 }
 

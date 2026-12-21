@@ -6,6 +6,7 @@ import os
 
 /// The Settings tabs, so a deep link can select one.
 enum SettingsTab: Hashable { case general, environments, engine, recipes, troubleshooting }
+enum EnvironmentPage: Hashable { case programs, components, advanced }
 
 /// File commands can arrive before the Settings window has been created.
 enum SettingsImport {
@@ -44,7 +45,17 @@ final class AppState {
     var damagedBottles: [DamagedBottle] = []
     /// Bottles with a delete in flight. Their rows show it and refuse a second click.
     var deletingBottles: Set<String> = []
-    var selectedBottle: String?
+    // The Settings selection is independent of the default used for new games.
+    var selectedBottle: String? {
+        didSet { if oldValue != selectedBottle { environmentPage = nil } }
+    }
+    var environmentPage: EnvironmentPage?
+
+    func showEnvironment(_ name: String? = nil) {
+        if let name { selectedBottle = name }
+        environmentPage = nil
+        settingsTab = .environments
+    }
     /// Which Settings tab to show. A deep link (the library's "Open Troubleshooting") sets it
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
@@ -321,8 +332,6 @@ final class AppState {
 
     // MARK: One Library (Phase 2)
 
-    /// Which primary surface the detail column shows. `selectedBottle` keeps backing every
-    /// bottle action and the File-menu commands; it just stopped being the router.
     var libraryItems: [LibraryItem] = []
     var libraryPlays: [String: LibraryStore.PlayRecord] = [:]
     var libraryStore: LibraryStore { LibraryStore(paths: paths) }
@@ -1225,26 +1234,11 @@ final class AppState {
     /// The chosen data location whose drive is not connected (#24): shown instead of the library,
     /// never as a first run, so nothing gets reinstalled onto the internal disk by mistake.
     var homeUnavailable: URL? { paths.unavailableConfiguredHome }
-    /// A location chosen in Settings, waiting for the move to be confirmed.
-    var pendingHome: URL?
 
-    /// Settings › Environments › Change…: a folder that can hold an environment, checked before
-    /// anything moves. A network share is allowed and warned about, not refused.
-    func chooseHome() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
-        panel.prompt = L("Use this folder")
-        panel.message = L("Peat will keep its engines and environments in this folder. Pick a drive with room to spare: Peat checks the folder before moving anything, and says so if the drive cannot hold an environment.")
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        let folder = URL(fileURLWithPath: url.path, isDirectory: true)
-        if let why = PeatPaths.locationProblem(folder) { errorMessage = why; return }
-        if folder.standardizedFileURL == paths.home.standardizedFileURL { return }
-        pendingHome = folder
-    }
-
-    /// Moves everything, records the location, then relaunches: the running app keeps its old paths.
+    /// General → Storage confirms the source and destination before moving any data.
     func moveHome(to target: URL) {
-        pendingHome = nil
+        guard !busy, paths.homeSource != .environment, homeUnavailable == nil else { return }
+        if target.standardizedFileURL == PeatPaths.defaultHome.standardizedFileURL { useDefaultHome(); return }
         let source = paths.home
         runBusy(String(format: L("Moving Peat's data to %@"), target.lastPathComponent),
                 expected: L("as long as copying your games takes; nothing is removed until the copy checks out"),
@@ -1265,7 +1259,6 @@ final class AppState {
         if paths.home.standardizedFileURL == target.standardizedFileURL || !paths.hasData {
             try? PeatPaths.setConfiguredHome(nil); Self.relaunch(); return
         }
-        pendingHome = nil
         runBusy(L("Moving Peat's data back to the default location"), done: DoneState(title: L("Moved. Peat needs a relaunch."), ctaTitle: L("Relaunch"), cta: { Self.relaunch() })) { [self] in
             try await Task.detached {
                 try HomeMove.move(from: self.paths.home, to: target) { name, copied, items in
@@ -1422,7 +1415,7 @@ final class AppState {
         // the bottle had in fact been removed (the losing side of a race) left the selection
         // pinned to a name nothing could resolve.
         if let sel = selectedBottle, !bottles.contains(where: { $0.name == sel }) { selectedBottle = nil }
-        if selectedBottle == nil { selectedBottle = bottles.first?.name }
+        if selectedBottle == nil { selectedBottle = defaultBottle?.name }
         // Never trap on duplicate names (a Finder-duplicated bottle crashed the app at launch — issue #13).
         gamesByBottle = Dictionary(bottles.map { ($0.name, SteamLibrary.games(in: $0)) }, uniquingKeysWith: { a, _ in a })
         watchInstallDirectories()

@@ -47,11 +47,11 @@ struct EnginePane: View {
                     }
                     if !state.bottles.isEmpty {
                         HStack(spacing: 16) {
-                            Text(L("To switch engines, select an environment and choose Change… next to Engine."))
+                            Text(L("To switch engines, open an environment and select its Engine row."))
                                 .font(.callout).foregroundStyle(.secondary)
                                 .fixedSize(horizontal: false, vertical: true)
                             Spacer(minLength: 0)
-                            Button(L("Open Environments")) { state.settingsTab = .environments }
+                            Button(L("Open Environments")) { state.showEnvironment() }
                         }
                     }
                 }

@@ -44,6 +44,12 @@ struct SettingsView: View {
                     Image(systemName: "checkmark.circle.fill").foregroundStyle(PeatTheme.success)
                     Text(done.title).font(.callout).lineLimit(1)
                     Spacer()
+                    if let title = done.ctaTitle, let action = done.cta {
+                        Button(title) {
+                            state.doneState = nil
+                            action()
+                        }.controlSize(.small)
+                    }
                     Button(L("Dismiss")) { state.doneState = nil }.controlSize(.small)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 8)
@@ -53,6 +59,7 @@ struct SettingsView: View {
         // Reset on close so a shortcut can still select a specific tab before opening Settings.
         .onDisappear {
             state.pendingImport = nil
+            state.environmentPage = nil
             state.settingsTab = .general
         }
         .sheet(isPresented: $state.showGPTKLicense) { GPTKLicenseSheet() }
@@ -78,190 +85,6 @@ struct PreferenceSection<Content: View>: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
                 .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(PeatTheme.cardStroke) }
-        }
-    }
-}
-
-struct EnvironmentSettingsDestination: Hashable {
-    let name: String
-}
-
-private struct EnvironmentProgramsDestination: Hashable {
-    let name: String
-}
-
-/// One environment by default, more only when two games need settings that conflict.
-struct EnvironmentsPane: View {
-    @Environment(AppState.self) private var state
-    @State private var selectedName: String?
-    @State private var navigationPath = NavigationPath()
-    @State private var pendingDelete: String?
-    @State private var showCreate = false
-
-    private var selected: Bottle? {
-        state.bottles.first { $0.name == selectedName } ?? state.defaultBottle
-    }
-
-    var body: some View {
-        NavigationStack(path: $navigationPath) {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(L("Peat keeps your games in one Windows environment and looks after it. A second one is only for a game whose settings conflict with the others."))
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                ScrollView {
-                    VStack(spacing: 8) {
-                        ForEach(state.bottles, id: \.name) { bottle in
-                            environmentCard(bottle)
-                        }
-                        ForEach(state.damagedBottles) { damaged in
-                            HStack(spacing: 12) {
-                                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(PeatTheme.warning)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(damaged.name).font(.headline)
-                                    Text(damaged.reason).font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Button(L("Delete…"), role: .destructive) { pendingDelete = damaged.name }.controlSize(.small)
-                            }
-                            .padding(12)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(PeatTheme.card))
-                        }
-                    }
-                }
-                .frame(maxHeight: 170)
-                if let bottle = selected { details(bottle) }
-                Spacer(minLength: 0)
-                HStack(spacing: 10) {
-                    Button(L("New environment…")) { showCreate = true }.disabled(state.busy)
-                    Spacer()
-                    // Where it all lives (#24, #68): games are big and internal disks are small.
-                    Text(String(format: L("Kept in %@"), state.paths.home.path)).font(.caption).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
-                        .help(state.paths.home.path)
-                    if state.paths.homeSource == .environment {
-                        Text(verbatim: "PEAT_HOME").font(.caption.monospaced()).foregroundStyle(.secondary)
-                    } else {
-                        Button(L("Change…")) { state.chooseHome() }.controlSize(.small).disabled(state.busy)
-                        if state.paths.homeSource == .configured {
-                            Button(L("Default")) { state.useDefaultHome() }.controlSize(.small).disabled(state.busy)
-                                .help(L10n.format("Back to ~/Library/Application Support/%@, with the data", PeatIdentity.name))
-                        }
-                    }
-                    if let b = selected {
-                        Button(L("Repair")) { state.repairBottle(b) }.disabled(state.busy)
-                        Button(L("Settings…")) { navigationPath.append(EnvironmentSettingsDestination(name: b.name)) }.help(L("Graphics, compatibility, engine, DLL overrides, environment variables and dependencies for this environment."))
-                        Button(L("Full page…")) { navigationPath.append(EnvironmentProgramsDestination(name: b.name)) }
-                    }
-                    Spacer()
-                    Text(L("Repair re-runs the Windows first boot. Games and Steam stay where they are."))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .padding(20)
-            .navigationDestination(for: EnvironmentProgramsDestination.self) { destination in
-                if let bottle = state.bottles.first(where: { $0.name == destination.name }) {
-                    BottleView(bottle: bottle, navigationPath: $navigationPath)
-                }
-            }
-            .navigationDestination(for: EnvironmentSettingsDestination.self) { destination in
-                if let bottle = state.bottles.first(where: { $0.name == destination.name }) {
-                    EnvironmentSettingsPage(bottle: bottle, showsInlineBack: true)
-                }
-            }
-            .sheet(isPresented: $showCreate) {
-                CreateBottleSheet(suggestedName: state.availableEnvironmentName("play"))
-            }
-            .deleteEnvironmentDialog(pendingDelete, isPresented: .init(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }))
-            #if DEBUG
-            // HB_DEBUG_SETTINGS="<environment>" (see ContentView) lands on that environment's page.
-            .task {
-                if let name = ProcessInfo.processInfo.environment["HB_DEBUG_SETTINGS"], navigationPath.isEmpty {
-                    navigationPath.append(EnvironmentSettingsDestination(name: name))
-                }
-            }
-            #endif
-        }
-    }
-
-    /// Every game installed in the environment, also one whose tile lives in another (highball#264).
-    private func footprint(_ bottle: Bottle) -> (count: Int, bytes: Int64) {
-        LibraryIndex.footprint(of: bottle.name, items: state.libraryItems, steamGames: state.gamesByBottle[bottle.name] ?? [])
-    }
-
-    private func sizeText(_ bottle: Bottle) -> String {
-        let bytes = footprint(bottle).bytes
-        return bytes > 0 ? ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file) : ""
-    }
-
-    private func environmentCard(_ bottle: Bottle) -> some View {
-        let isSelected = selected?.name == bottle.name
-        let titles = footprint(bottle).count
-        return Button {
-            selectedName = bottle.name
-        } label: {
-            HStack(spacing: 12) {
-                Image(systemName: "cylinder.split.1x2").foregroundStyle(isSelected ? PeatTheme.accent : .secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 8) {
-                        Text(bottle.name).font(.headline)
-                        if bottle.name == state.defaultBottle?.name {
-                            Text(L("DEFAULT")).font(.system(size: 9, weight: .bold)).padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(Capsule().fill(PeatTheme.success.opacity(0.2))).foregroundStyle(PeatTheme.success)
-                        }
-                        if state.deletingBottles.contains(bottle.name) {
-                            Text(L("deleting…")).font(.caption).foregroundStyle(.secondary)
-                        }
-                    }
-                    Text([state.engineMenu(currentID: bottle.settings.engineID)?.assignmentLabel ?? bottle.settings.engineID,
-                          String(format: L("%d installed"), titles),
-                          sizeText(bottle)].filter { !$0.isEmpty }.joined(separator: " · "))
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
-                }
-                Spacer()
-            }
-            .padding(12)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .background(RoundedRectangle(cornerRadius: 10).fill(PeatTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(isSelected ? PeatTheme.accent.opacity(0.6) : PeatTheme.cardStroke))
-        .contextMenu {
-            Button(L("Full page…")) { navigationPath.append(EnvironmentProgramsDestination(name: bottle.name)) }
-            Button(L("Stop all processes")) { state.killBottle(bottle) }
-            Button(L("Duplicate")) { state.duplicateBottle(bottle) }
-            Button(L("Repair (re-run the Windows first boot)")) { state.repairBottle(bottle) }
-            Divider()
-            Button(L("Delete…"), role: .destructive) { pendingDelete = bottle.name }
-                .disabled(state.deletingBottles.contains(bottle.name))
-        }
-    }
-
-    private func details(_ bottle: Bottle) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            row(L("Engine")) { EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name) }
-            Divider().padding(.vertical, 8)
-            row(L("Renderer")) { GraphicsModePicker(bottle: bottle) }
-            Divider().padding(.vertical, 8)
-            row(L("Windows components")) { WindowsComponentsRow(bottle: bottle) }
-            Divider().padding(.vertical, 8)
-            row(L("Files")) {
-                HStack(spacing: 14) {
-                    Button(L("Show the Windows drive")) { NSWorkspace.shared.open(bottle.driveC) }
-                        .buttonStyle(.link).foregroundStyle(PeatTheme.accent)
-                    Button(L("Uninstall Windows programs…")) { state.openUninstaller(in: bottle) }
-                        .buttonStyle(.link).foregroundStyle(PeatTheme.accent)
-                        .help(L("Opens Windows' Add/Remove Programs for this environment, for programs you installed into it."))
-                }
-            }
-        }
-        .padding(14)
-        .background(RoundedRectangle(cornerRadius: 10).fill(PeatTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(PeatTheme.cardStroke))
-    }
-
-    private func row<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .top, spacing: 14) {
-            Text(label).font(.callout).frame(width: 150, alignment: .leading).padding(.top, 2)
-            content()
-            Spacer(minLength: 0)
         }
     }
 }

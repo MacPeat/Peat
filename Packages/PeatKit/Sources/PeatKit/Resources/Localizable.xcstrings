@@ -121,6 +121,24 @@
         }
       }
     },
+    "%d games" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d jeux"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%d 款游戏"
+          }
+        }
+      }
+    },
     "-dx11 -skiplauncher \"an argument with spaces\"" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -135,6 +153,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "-dx11 -skiplauncher \"带空格的参数\""
+          }
+        }
+      }
+    },
+    "1 game" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 jeu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 款游戏"
+          }
+        }
+      }
+    },
+    "Actions" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
+    "Actions for %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actions pour %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对“%@”的操作"
+          }
+        }
+      }
+    },
+    "Advanced Settings" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages avancés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "高级设置"
+          }
+        }
+      }
+    },
+    "All Windows programs in this environment will close. Unsaved changes may be lost." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les programmes Windows de cet environnement vont se fermer. Les modifications non enregistrées risquent d’être perdues."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境中的所有 Windows 程序都将关闭。未保存的更改可能会丢失。"
           }
         }
       }
@@ -373,6 +481,24 @@
         }
       }
     },
+    "Create an environment to install Windows games and programs." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez un environnement pour installer des jeux et des programmes Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建环境以安装 Windows 游戏和程序。"
+          }
+        }
+      }
+    },
     "Current local JSON" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -391,6 +517,60 @@
         }
       }
     },
+    "DLLs & Variables" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DLL et variables"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DLL 与变量"
+          }
+        }
+      }
+    },
+    "Delete Environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer l’environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除环境…"
+          }
+        }
+      }
+    },
+    "Display, input and Windows compatibility." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichage, saisie et compatibilité Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示、输入和 Windows 兼容性。"
+          }
+        }
+      }
+    },
     "Download only" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -405,6 +585,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅下载"
+          }
+        }
+      }
+    },
+    "Duplicate Environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliquer l’environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制环境…"
+          }
+        }
+      }
+    },
+    "Duplicate “%@”?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dupliquer « %@ » ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要复制“%@”吗？"
           }
         }
       }
@@ -733,6 +949,78 @@
         }
       }
     },
+    "Move Back to Default…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à l’emplacement par défaut…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回默认位置…"
+          }
+        }
+      }
+    },
+    "Move Peat Data…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déplacer les données de Peat…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动 Peat 数据…"
+          }
+        }
+      }
+    },
+    "New Environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouvel environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建环境…"
+          }
+        }
+      }
+    },
+    "No environments" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun environnement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无环境"
+          }
+        }
+      }
+    },
     "No game matches this ID. Per-game settings need the ID of an existing compatibility entry." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -751,6 +1039,24 @@
         }
       }
     },
+    "Overview" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vue d’ensemble"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "概览"
+          }
+        }
+      }
+    },
     "Peat adds these arguments after the recipe’s arguments each time you play. Quote arguments that contain spaces." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -765,6 +1071,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次启动游戏时，Peat 都会在配方的参数后追加这些参数。包含空格的参数请用引号括起来。"
+          }
+        }
+      }
+    },
+    "PEAT_HOME sets this location for the current session." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PEAT_HOME définit cet emplacement pour la session en cours."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PEAT_HOME 指定了本次会话的存储位置。"
+          }
+        }
+      }
+    },
+    "Peat closes Windows programs in this environment and runs Windows setup again. Your games and Steam sign-in stay in place." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat ferme les programmes Windows de cet environnement et relance la configuration de Windows. Vos jeux et votre connexion à Steam sont conservés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 会关闭此环境中的 Windows 程序并重新运行 Windows 设置。游戏和 Steam 登录状态将保留。"
+          }
+        }
+      }
+    },
+    "Peat closes Windows programs in this environment before copying it. The copy may take several gigabytes." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat ferme les programmes Windows de cet environnement avant de le copier. La copie peut occuper plusieurs gigaoctets."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 会在复制前关闭此环境中的 Windows 程序。副本可能占用数 GB 空间。"
+          }
+        }
+      }
+    },
+    "Peat will copy all data to %@ and verify it before removing the originals from %@. Relaunch Peat when the move finishes." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat va copier les données vers %@ et les vérifier avant de supprimer les originaux de %@. Relancez Peat une fois le transfert terminé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 会将所有数据复制到 %@ 并验证，然后移除 %@ 中的原始数据。移动完成后请重新启动 Peat。"
           }
         }
       }
@@ -855,6 +1233,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预览配置"
+          }
+        }
+      }
+    },
+    "Programs & Launchers" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Programmes et lanceurs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "程序与启动器"
           }
         }
       }
@@ -1111,6 +1507,42 @@
         }
       }
     },
+    "Repair Environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer l’environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修复环境…"
+          }
+        }
+      }
+    },
+    "Repair “%@”?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer « %@ » ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要修复“%@”吗？"
+          }
+        }
+      }
+    },
     "Replace Local Copy" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1219,6 +1651,24 @@
         }
       }
     },
+    "Run or uninstall Windows programs." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécutez ou désinstallez des programmes Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行或卸载 Windows 程序。"
+          }
+        }
+      }
+    },
     "Save Local Override" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1287,6 +1737,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索配方"
+          }
+        }
+      }
+    },
+    "Show Windows Drive in Finder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le disque Windows dans le Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示 Windows 驱动器"
+          }
+        }
+      }
+    },
+    "Stop All" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout arrêter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部停止"
+          }
+        }
+      }
+    },
+    "Stop All Processes…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter tous les processus…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止所有进程…"
+          }
+        }
+      }
+    },
+    "Stop all processes in “%@”?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter tous les processus dans « %@ » ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要停止“%@”中的所有进程吗？"
+          }
+        }
+      }
+    },
+    "Storage" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stockage"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储"
+          }
+        }
+      }
+    },
+    "Test Controllers…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester les manettes…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试控制器…"
           }
         }
       }
@@ -1381,6 +1939,24 @@
         }
       }
     },
+    "This folder contains Peat’s engines, renderers, downloads and all environments." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier contient les moteurs, les moteurs de rendu, les téléchargements et tous les environnements de Peat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹包含 Peat 的引擎、渲染器、下载内容和所有环境。"
+          }
+        }
+      }
+    },
     "This game" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1471,6 +2047,24 @@
         }
       }
     },
+    "To switch engines, open an environment and select its Engine row." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour changer de moteur, ouvrez un environnement et sélectionnez la ligne Moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要切换引擎，请打开环境并选择“引擎”一行。"
+          }
+        }
+      }
+    },
     "Tweak" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1489,6 +2083,24 @@
         }
       }
     },
+    "Windows Components" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composants Windows"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 组件"
+          }
+        }
+      }
+    },
     "Windows version settings" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1503,6 +2115,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows 版本设置"
+          }
+        }
+      }
+    },
+    "You can also drop an .exe or .msi file here." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez aussi déposer un fichier .exe ou .msi ici."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "也可以将 .exe 或 .msi 文件拖到这里。"
           }
         }
       }

@@ -25,6 +25,10 @@ In **New environment**, choose **Sikarugir**, **CrossOver** or **MetalSharp**. M
 
 The **Renderer** menu shows compatible versions for the chosen engine. **Automatic** follows each game’s recommendation and shows the fallback for other games. Peat downloads any selected optional package when you create the environment.
 
+In **Settings → Environments**, choose the environment at the top. **Engine** and **Renderer** are on the overview. Open **Windows Components**, **Programs & Launchers** or **Advanced Settings** for more options. **Actions** includes showing the Windows drive in Finder, testing controllers, duplicating, repairing, stopping processes and deleting the selected environment.
+
+Use **Settings → General → Storage** to move all Peat data. When `PEAT_HOME` is set, the location is read-only for that session.
+
 ### Choose a version
 
 The main menus show one entry per engine or renderer. **Choose version…** appears when there are compatible alternatives. The list shows the recommended version, installed versions and download sizes.
@@ -32,7 +36,7 @@ The main menus show one entry per engine or renderer. **Choose version…** appe
 | Where | What changes |
 | --- | --- |
 | **Settings → Engine** | Download a version for later. Existing environments and games keep their selections. |
-| **Settings → Environments → Engine → Change…** | Choose a build and review the switch for the whole environment. Choosing an older build pins it across updates. |
+| **Settings → Environments → Engine** | Choose a build and review the switch for the whole environment. Choosing an older build pins it across updates. |
 | **Settings → Environments → Renderer** | Set the shared version. With **Automatic**, you can pin D3DMetal while games that use DXMT keep using it. |
 | **Game settings → Renderer** | Override the renderer or version for one game. Choose **Recipe** or **Automatic** to clear both and follow the environment’s versions again. |
 
@@ -60,7 +64,7 @@ The optional **Age of Empires IV** recipe names the tested r36 profile. New envi
 
 Custom imports are off by default. In **Settings → Engine → Custom engines**, turn on **Allow custom engine imports** and read the trust warning. Only continue if you trust the developer. A custom engine runs native code with access to your files. Peat does not authenticate the publisher or provide Gatekeeper’s usual downloaded-app check.
 
-Choose **File → Import Engine Manifest…** for a local [manifest](docs/engine-manifest.md). Peat asks for permission first if imports are off. For a direct JSON link, use **Settings → Engine → Install from URL…**. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Environment settings → Advanced → Engine**. Turning imports off blocks new imports and leaves installed engines available.
+Choose **File → Import Engine Manifest…** for a local [manifest](docs/engine-manifest.md). Peat asks for permission first if imports are off. For a direct JSON link, use **Settings → Engine → Install from URL…**. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Settings → Environments → Engine**. Turning imports off blocks new imports and leaves installed engines available.
 
 ## Try a recipe
 

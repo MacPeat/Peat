@@ -277,7 +277,6 @@ struct ContentView: View {
         .macVersionAsks(state)
         .rendererTrialAsk(state)
         .modesetTrialAsk(state)
-        .homeMoveAsk(state)
         .sheet(isPresented: $state.showEpicSignIn) { EpicSignInSheet() }
         .sheet(isPresented: $state.showGOGSignIn) { GOGSignInSheet() }
         .epicGameUpdateAsk(state)
@@ -323,12 +322,11 @@ struct ContentView: View {
             guard let bottle = state.bottles.first(where: { $0.name == name }) else { return }
             state.showSteam(in: bottle)
         }
-        // HB_DEBUG_SETTINGS="<environment>" opens the Settings window on that environment's settings
-        // page (EnvironmentsPane pushes it), so a script can capture the page without a click.
+        // HB_DEBUG_SETTINGS="<environment>" opens the matching overview in Settings.
         .task {
-            guard ProcessInfo.processInfo.environment["HB_DEBUG_SETTINGS"] != nil else { return }
+            guard let name = ProcessInfo.processInfo.environment["HB_DEBUG_SETTINGS"] else { return }
             try? await Task.sleep(for: .seconds(4))
-            state.settingsTab = .environments
+            state.showEnvironment(name)
             openSettings()
         }
         // HB_DEBUG_PLAY="<library item id>" presses Play on that tile, so a script can capture
@@ -378,11 +376,6 @@ struct ContentView: View {
             NavigationStack {
                 LibraryView()
                     .navigationDestination(isPresented: $showAddGames) { AddGamesView() }
-                    .navigationDestination(for: EnvironmentSettingsDestination.self) { destination in
-                        if let bottle = state.bottles.first(where: { $0.name == destination.name }) {
-                            EnvironmentSettingsPage(bottle: bottle)
-                        }
-                    }
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
                             if !showAddGames {
@@ -425,12 +418,6 @@ struct ContentView: View {
         guard let s = state.crashSuggestion else { return "" }
         return s.seconds < 2 ? String(format: L("%@ quit right away"), s.program) : String(format: L("%@ quit after %d seconds"), s.program, s.seconds)
     }
-}
-
-private func homeMoveAskMessage(to target: URL, from source: URL) -> String {
-    let copy = String(format: L("Engines, environments and downloads copy to %@, get checked, and are then removed from %@. Peat relaunches when it is done. Nothing is removed until the copy checks out."), target.path, source.path)
-    guard let warning = PeatPaths.locationWarning(target) else { return copy }
-    return L(warning) + "\n\n" + copy
 }
 
 // The main window's dialogs, one function each. Chained in `body` they were a single
@@ -791,16 +778,6 @@ private extension View {
         }
     }
 
-    @MainActor func homeMoveAsk(_ state: AppState) -> some View {
-        self.alert(state.pendingHome.map { String(format: L("Move Peat's data to %@?"), $0.lastPathComponent) } ?? "",
-               isPresented: .init(get: { state.pendingHome != nil }, set: { if !$0 { state.pendingHome = nil } }),
-               presenting: state.pendingHome) { target in
-            Button(L("Move now")) { state.moveHome(to: target) }
-            Button(L("Cancel"), role: .cancel) { state.pendingHome = nil }
-        } message: { target in
-            Text(homeMoveAskMessage(to: target, from: state.paths.home))
-        }
-    }
     @MainActor func errorAlert(_ state: AppState) -> some View {
         // A partial delete succeeded — the bottle is gone and the name is free — so framing it as
         // a failure, with an invitation to file a bug, misreads what happened. Same alert, honest

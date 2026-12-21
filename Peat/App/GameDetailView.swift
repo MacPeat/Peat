@@ -1144,7 +1144,10 @@ struct GameDetailView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Text(L("Environment")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
                             Text(bottle.name).font(.callout)
-                            NavigationLink(L("Environment settings…"), value: EnvironmentSettingsDestination(name: bottle.name)).controlSize(.small)
+                            Button(L("Environment settings…")) {
+                                state.showEnvironment(bottle.name)
+                                openSettings()
+                            }.controlSize(.small)
                             // An Epic game lives where its folder is, so it can move alone, where the
                             // engine switch moves every game of the environment (highball#566).
                             if item.source == .epic, item.installed, state.bottles.count > 1 {
