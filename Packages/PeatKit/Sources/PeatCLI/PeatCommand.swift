@@ -23,7 +23,7 @@ func fail(_ message: String) -> Never {
 // MARK: - peat engine
 
 struct Engine: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Manage Wine engines.", subcommands: [List.self, Install.self, Accept.self, Manifest.self])
+    static let configuration = CommandConfiguration(abstract: "Manage Wine engines and import engine manifests.", subcommands: [List.self, Install.self, Accept.self, Manifest.self, Validate.self])
 
     struct Accept: AsyncParsableCommand {
         static let configuration = CommandConfiguration(abstract: "Accept a license for an installed engine (e.g. apple-gptk-license-2023-08-17 to enable D3DMetal).")
@@ -63,36 +63,103 @@ struct Engine: AsyncParsableCommand {
         }
     }
 
-    struct Manifest: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Print a bundled engine manifest as JSON.")
-        @Argument(help: "The profile ID. Defaults to the current recommended engine.") var profile: String?
+    private static func source(_ value: String) throws -> URL {
+        if let url = CustomEngineImport.manifestURL(from: value) { return url }
+        guard !value.contains("://") else { throw ValidationError("Enter a local path or an HTTPS manifest URL.") }
+        return URL(fileURLWithPath: value)
+    }
+
+    struct Manifest: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Print an engine manifest for Wine, shared renderers or both.")
+        @Argument(help: "Legacy single-profile export. Defaults to the recommended Wine build.") var profile: String?
+        @Option(help: "Include a catalog Wine profile in a v1 document. Repeat for more profiles.") var engine: [String] = []
+        @Option(help: "Include a shared renderer ID in a v1 document. Repeat for more renderers.") var renderer: [String] = []
+
+        func run() throws {
+            let catalog = try BundledData.shared
+            if engine.isEmpty && renderer.isEmpty {
+                print(String(decoding: try catalog.manifestJSON(profile), as: UTF8.self))
+                return
+            }
+            guard profile == nil else { throw ValidationError("Use --engine to include a Wine build in a v1 document.") }
+            let engines = try engine.map { id in
+                guard let entry = catalog.engines.first(where: { $0.id == id }) else {
+                    throw ValidationError("Unknown Wine profile '\(id)'.")
+                }
+                return entry
+            }
+            let packages = try RendererStore().availablePackages()
+            let renderers = try renderer.map { id in
+                guard let entry = packages.first(where: { $0.id == id }) else {
+                    throw ValidationError("Unknown renderer '\(id)'.")
+                }
+                return entry.manifest
+            }
+            let document = EngineManifestDocument(engines: engines, renderers: renderers)
+            try document.validate()
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
+            print(String(decoding: try encoder.encode(document), as: UTF8.self))
+        }
+    }
+
+    struct Validate: AsyncParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Check an engine manifest without downloading any archives.")
+        @Argument(help: "Local file or HTTPS URL.") var manifest: String
+
         func run() async throws {
-            print(String(decoding: try BundledData.shared.manifestJSON(profile), as: UTF8.self))
+            let document = try await EngineManifestDocument.read(from: Engine.source(manifest))
+            print("Valid Peat engine manifest v\(document.isLegacyEngine ? 0 : 1)")
+            for item in document.items {
+                switch item {
+                case .engine(let wine): print("engine\t\(wine.id)\t\(wine.displayName)\t\(wine.arch)")
+                case .renderer(let renderer):
+                    print("renderer\t\(renderer.id)\t\(renderer.displayName)\t\(renderer.arch)")
+                    for hash in renderer.wineSHA256 { print("  Wine\t\(hash)") }
+                }
+                for (name, component) in item.components.sorted(by: { $0.key < $1.key }) {
+                    print("  \(name)\t\(component.sha256)\t\(component.url.host ?? component.url.path)")
+                }
+            }
         }
     }
 
     struct Install: AsyncParsableCommand {
-        @Argument(help: "Optional path to a custom engine manifest.") var manifest: String?
+        @Argument(help: "Engine manifest file or HTTPS URL containing Wine engines, renderers or both.") var manifest: String?
+        @Option(help: "Only import this manifest entry ID. Repeat to select more items.") var only: [String] = []
+        @Flag(help: "Trust the selected native code and its sources for this import.") var trust = false
         @Option(help: "Install a catalog profile by ID. The recommended engine is the default.") var profile: String?
         @Flag(name: .customLong("accept-d3dmetal-license"), help: "Accept Apple's Game Porting Toolkit license to enable D3DMetal.") var acceptD3DMetal = false
 
         func run() async throws {
+            var accepted: Set<String> = []
+            if acceptD3DMetal { accepted.insert("apple-gptk-license-2023-08-17") }
+            if let manifest {
+                guard profile == nil else { throw ValidationError("Choose a catalog profile or a manifest.") }
+                let source = try Engine.source(manifest)
+                let document = try await EngineManifestDocument.read(from: source)
+                guard trust || (source.isFileURL && document.isLegacyEngine) else {
+                    throw ValidationError("Engines and renderers can run native code. Review the manifest and pass --trust only for a trusted source.")
+                }
+                let ids = only.isEmpty ? Set(document.items.map(\.id)) : Set(only)
+                try await EngineManifestInstaller().install(document, selecting: ids, acceptedLicenses: accepted)
+                for id in ids.sorted() { print("installed \(id)") }
+                return
+            }
+            guard only.isEmpty && !trust else { throw ValidationError("--only and --trust require an engine manifest.") }
             let m: EngineManifest
             if let profile {
-                guard manifest == nil else { fail("choose a catalog profile or a manifest file") }
                 guard let entry = try BundledData.shared.engines.first(where: { $0.id == profile }) else {
                     fail("unknown profile '\(profile)' — see peat engine list --bundled")
                 }
                 m = entry
             } else {
-                m = try manifest.map { try EngineManifest.load(from: URL(fileURLWithPath: $0)) } ?? BundledData.shared.defaultEngine
+                m = try BundledData.shared.defaultEngine
             }
             guard m.runs(onMacOS: EngineManifest.currentMacOS) else {
                 throw PeatError.invalid("\(m.id) needs macOS \(m.minMacOS) or newer; this Mac runs \(EngineManifest.currentMacOS)")
             }
             print("installing \(m.id): \(m.displayName)")
-            var accepted: Set<String> = []
-            if acceptD3DMetal { accepted.insert("apple-gptk-license-2023-08-17") }
             let engine = try await EngineStore().install(m, accepted: accepted) { name, got, total in
                 let t = total ?? 0
                 let mb = { (b: Int64) in String(format: "%.0f", Double(b) / 1_048_576) }
@@ -116,7 +183,7 @@ struct RendererCommand: AsyncParsableCommand {
         func run() throws {
             let data = try BundledData.shared
             let store = RendererStore()
-            var packages = data.rendererPackages
+            var packages = try store.availablePackages()
             if let engine {
                 let local = try? EngineStore().engine(engine)
                 guard let profile = local?.manifest ?? data.engines.first(where: { $0.id == engine }) else {
@@ -140,7 +207,8 @@ struct RendererCommand: AsyncParsableCommand {
             }
             for package in packages {
                 let state = store.installed(package) ? "installed" : "available"
-                print("\(package.id)\t\(package.mode.rawValue)\t\(package.displayName)\t\(state)\(package.isStandard ? " (standard)" : "")")
+                let source = package.isCustom ? " (custom)" : package.isStandard ? " (standard)" : ""
+                print("\(package.id)\t\(package.mode.rawValue)\t\(package.displayName)\t\(state)\(source)")
             }
         }
     }
@@ -202,7 +270,7 @@ struct Bottle: AsyncParsableCommand {
 
     struct Create: AsyncParsableCommand {
         @Argument var name: String
-        @Option(help: "Engine id (default: newest installed).") var engine: String?
+        @Option(help: "Engine ID. Prefer the catalog default when installed.") var engine: String?
         @Option(help: "Renderer: wined3d|dxmt|mullion|d3dmetal|dxvk|vkd3d|winemetalgl (explicit choice; recipes won't override it)") var renderer: PeatKit.Renderer?
         @Option(help: "Apply this recipe after creation (id or path).") var recipe: String?
 

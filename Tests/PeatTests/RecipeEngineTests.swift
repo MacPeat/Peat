@@ -159,13 +159,13 @@ final class RecipeEngineTests: XCTestCase {
         XCTAssertFalse(EngineManifest.needsPrefixRefresh(from: r7, to: r7), "the stub is already there")
     }
 
-    func testTheShippedWine11ManifestIsOfferedByTheEARecipeOnTheDefaultEngine() throws {
-        let def = try BundledData.shared.defaultEngine
+    func testTheShippedWine11ManifestIsOfferedByTheEARecipeOnWine10() throws {
+        let wine10 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
         let wine11 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-crossover26.3-r4" })
         XCTAssertNil(wine11.acceptedLicenses, "a shipped manifest records no acceptance")
-        XCTAssertTrue(EngineManifest.needsPrefixRefresh(from: def, to: wine11), "different Wine builds")
+        XCTAssertTrue(EngineManifest.needsPrefixRefresh(from: wine10, to: wine11), "different Wine builds")
         let r = try recipe(engine: wine11.id)
-        XCTAssertEqual(r.engineToOffer(current: def, known: [def, wine11])?.id, wine11.id)
+        XCTAssertEqual(r.engineToOffer(current: wine10, known: [wine10, wine11])?.id, wine11.id)
         XCTAssertNotNil(wine11.components["d3dmetal-tsshim"], "the timestamp shim rides along on every engine with D3DMetal")
     }
 
@@ -181,12 +181,12 @@ final class RecipeEngineTests: XCTestCase {
         let named = try XCTUnwrap(ea.engine, "the EA recipe names no engine at the top level")
         XCTAssertTrue(named.hasPrefix("x64-crossover26.3-"), "the EA app needs the Wine 11 engine, not \(named)")
         let wine11 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == named })
-        XCTAssertEqual(ea.engineToOffer(current: def, known: [def, wine11])?.id, wine11.id, "installing the EA app on the default engine offers Wine 11")
+        XCTAssertNil(ea.engineToOffer(current: def, known: [def, wine11]), "CrossOver already satisfies the Wine 11 recipe")
         XCTAssertNil(ea.engineToOffer(current: wine11, known: [def, wine11]))
     }
 
     /// Forza Horizon 6 needs the Wine 11 tree and D3DMetal 4: its recipe names r18, the app ships
-    /// that manifest, Play on the default engine offers it on macOS 27, and a later Wine 11
+    /// that manifest, the new default already satisfies it, and a later Wine 11
     /// revision without D3DMetal 4 never passes for it.
     func testTheForzaHorizon6RecipeNamesTheBundledWine11EngineWithD3DMetal4() throws {
         let fh6 = try XCTUnwrap(BundledData.shared.recipes["forza-horizon-6"])
@@ -196,8 +196,10 @@ final class RecipeEngineTests: XCTestCase {
         XCTAssertEqual(pinned.minMacOS, "27.0")
         let def = try BundledData.shared.defaultEngine
         let r19 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-crossover26.3-r19" })
-        XCTAssertEqual(fh6.engineToOffer(current: def, known: [def, r19, pinned], macOS: "27.0")?.id, named)
-        XCTAssertEqual(fh6.engineToOffer(current: r19, known: [def, r19, pinned], macOS: "27.0")?.id, named, "r19 lacks D3DMetal 4")
+        XCTAssertNil(fh6.engineToOffer(current: def, known: [def, r19, pinned], macOS: "27.0"))
+        XCTAssertEqual(fh6.engineToOffer(current: r19, known: [r19, pinned], macOS: "27.0")?.id, named, "r19 lacks D3DMetal 4")
+        XCTAssertEqual(fh6.engineToOffer(current: r19, known: [def, r19, pinned], macOS: "27.0")?.id, def.id,
+                       "Offer the current CrossOver build when its shared D3DMetal package satisfies the recipe")
         XCTAssertNil(fh6.engineToOffer(current: pinned, known: [def, r19, pinned], macOS: "27.0"))
     }
 

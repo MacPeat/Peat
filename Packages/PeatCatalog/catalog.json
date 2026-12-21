@@ -1,19 +1,8 @@
 {
   "formatVersion": 2,
-  "defaultProfile": "x64-sikarugir10.0_6-r32",
+  "defaultProfile": "x64-crossover26.3-r38",
   "manifestSchema": "https://highball.app/schemas/engine-manifest/v0",
   "engineFamilies": [
-    {
-      "id": "sikarugir",
-      "name": "Sikarugir",
-      "version": "Wine 10.0",
-      "profiles": [
-        "x64-sikarugir10.0_6-r32"
-      ],
-      "builtInGraphics": {
-        "wined3d": "WineD3D 10.0"
-      }
-    },
     {
       "id": "crossover",
       "name": "CrossOver",
@@ -23,6 +12,17 @@
       ],
       "builtInGraphics": {
         "wined3d": "WineD3D 11.0"
+      }
+    },
+    {
+      "id": "sikarugir",
+      "name": "Sikarugir",
+      "version": "Wine 10.0",
+      "profiles": [
+        "x64-sikarugir10.0_6-r32"
+      ],
+      "builtInGraphics": {
+        "wined3d": "WineD3D 10.0"
       }
     },
     {

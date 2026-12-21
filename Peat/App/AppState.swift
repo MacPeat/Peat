@@ -60,8 +60,8 @@ final class AppState {
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
     var pendingImport: SettingsImport?
-    let customEngineImport = CustomEngineImport()
-    private var installingCustomEngine = false
+    let engineImport = CustomEngineImport()
+    private var installingManifest = false
     var gamesByBottle: [String: [SteamGame]] = [:]
     /// The library can look empty while its first store scans are still running. Keep the
     /// connect/install empty state out of view until those scans have had a chance to populate it.
@@ -1390,7 +1390,8 @@ final class AppState {
 
     func refresh() {
         let releases = (try? BundledData.shared.rendererPackages) ?? []
-        installedRendererIDs = Set(releases.filter(rendererStore.installed).map(\.id))
+        rendererPackages = (try? rendererStore.availablePackages()) ?? releases
+        installedRendererIDs = Set(rendererPackages.filter(rendererStore.installed).map(\.id))
         forgetProgramExecutables()
         if !prunedLogsThisRun {
             prunedLogsThisRun = true
@@ -1465,26 +1466,22 @@ final class AppState {
               // An installed copy missing its Wine files counts as not installed: it fails every
               // launch (highball#118), and installing it again over itself is the repair.
               !engines.contains(where: { $0.id == m.id && $0.isComplete }),
-              // An install set up on the other architecture (the native line, where Rosetta could not
-              // be installed: highball#413) has nothing the bundled engine would update.
-              engines.contains(where: { $0.manifest.arch == m.arch && $0.manifest.family != .metalSharp && $0.manifest.importedFromSettings != true }) else { return nil }
+              // A new catalog default is a separate download for other Wine
+              // families. Never present CrossOver as an update to Sikarugir.
+              engines.contains(where: {
+                  $0.manifest.arch == m.arch && $0.manifest.importedFromSettings != true &&
+                      EngineManifest.line(of: $0.id) == EngineManifest.line(of: m.id)
+              }) else { return nil }
         return m
     }
 
-    /// This also protects an engine currently missing from disk but still assigned
-    /// to an environment. Installing an import must never implicitly select it.
-    func reservedEngineIDs() throws -> Set<String> {
-        try Set(BundledData.shared.engines.map(\.id))
-            .union(engines.map(\.id))
-            .union(bottleStore.list().map(\.settings.engineID))
-    }
-
-    func disableCustomEngineImports() {
-        customEngineImport.disable()
-        if installingCustomEngine { stopBusy() }
+    func disableEngineImports() {
+        engineImport.disable()
+        if installingManifest { stopBusy() }
     }
 
     var rendererStore: RendererStore { RendererStore(paths: paths) }
+    private(set) var rendererPackages: [RendererPackage] = (try? BundledData.shared.rendererPackages) ?? []
     var installedRendererIDs: Set<String> = []
 
     func downloadEngine(_ manifest: EngineManifest) {
@@ -1517,20 +1514,21 @@ final class AppState {
         }
     }
 
-    func installCustomEngine(_ review: CustomEngineImport.Review) {
-        guard customEngineImport.isEnabled, !busy else { return }
-        let title = String(format: L("Installing custom engine %@"), review.manifest.id)
-        let done = DoneState(title: L("Custom engine installed. Select it in an environment's settings."), ctaTitle: nil, cta: nil)
-        runBusy(title, expected: L("usually a few minutes"), done: done, stop: .cancelTask(label: L("Stop")),
-                cleanup: { [weak self] in
-                    self?.installingCustomEngine = false
+    func installManifest(_ review: CustomEngineImport.Review, selecting ids: Set<String>) {
+        guard engineImport.isEnabled, !busy, !ids.isEmpty else { return }
+        let done = DoneState(title: L("Installation complete. Select the new versions in a compatible environment or game."),
+                             ctaTitle: nil, cta: nil)
+        let names = review.manifest.items.filter { ids.contains($0.id) }.map(\.displayName)
+        runBusy(String(format: L("Installing %@"), names.formatted(.list(type: .and))), expected: L("usually a few minutes"), done: done,
+                stop: .cancelTask(label: L("Stop")), cleanup: { [weak self] in
+                    self?.installingManifest = false
                     if self?.errorMessage != nil { (NSApp.delegate as? AppDelegate)?.showLibrary() }
                 }) { [self] in
-            installingCustomEngine = true
-            let installed = try await customEngineImport.install(review, in: engineStore, reservedIDs: reservedEngineIDs()) { name, received, total in
+            installingManifest = true
+            try await engineImport.install(review, selecting: ids) { name, received, total in
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
-            appendLog("custom engine \(installed.id) installed")
+            appendLog("installed from engine manifest \(ids.sorted().joined(separator: ", "))")
         }
     }
 

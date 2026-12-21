@@ -7,7 +7,7 @@ import XCTest
 /// of that would ship silently, since nothing else reads those fields before a user picks it.
 final class BundledEngineTests: XCTestCase {
     private func manifests() throws -> [EngineManifest] {
-        let variants = Array(try BundledData.shared.engines.dropFirst())
+        let variants = try BundledData.shared.engines
         XCTAssertFalse(variants.isEmpty, "no bundled engine variants")
         return variants
     }
@@ -436,7 +436,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertTrue(audio.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-"),
                           "\(current)'s audio library must come from Peat's own release page: \(audio.url)")
         }
-        XCTAssertEqual(try BundledData.shared.defaultEngine.id, "x64-sikarugir10.0_6-r32")
+        XCTAssertEqual(try BundledData.shared.defaultEngine.id, "x64-crossover26.3-r38")
         // r22 and r23 are r21 and r20 with only the driver changed: the retina fix rides one new
         // archive, and every other download is reused.
         for (fixed, before) in [("x64-sikarugir10.0_6-r22", "x64-sikarugir10.0_6-r21"), ("x64-sikarugir10.0_6-r23", "x64-sikarugir10.0_6-r20")] {

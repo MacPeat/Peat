@@ -18,9 +18,21 @@ public struct RendererPackage: Identifiable, Sendable {
     public var id: String { release.id }
     public var mode: Renderer { release.mode }
     public var isStandard: Bool { release.standard }
-    public var displayName: String {
-        let name = mode == .vkd3d ? "MetalVulkan" : Renderer.displayName(mode)
-        return "\(name) \(release.version)"
+    public var isCustom: Bool { release.requiresPin }
+    public var displayName: String { manifest.displayName }
+
+    /// Portable form of a catalog entry, with all component and Wine references resolved.
+    public var manifest: RendererManifest {
+        RendererManifest(id: id, renderer: mode, version: release.version,
+                         arch: release.architecture, wineSHA256: release.wineChecksums.sorted(),
+                         components: components)
+    }
+
+    init(importing manifest: RendererManifest) {
+        release = RendererRelease(id: manifest.id, mode: manifest.renderer, version: manifest.version,
+                                  architecture: manifest.arch, wineChecksums: Set(manifest.wineSHA256),
+                                  standard: false, requiresPin: true)
+        components = manifest.components
     }
     public var downloadBytes: Int {
         var seen = Set<URL>()
@@ -47,6 +59,7 @@ public struct RendererPackage: Identifiable, Sendable {
     }
 
     static func versionOrder(_ lhs: Self, _ rhs: Self) -> Bool {
+        if lhs.isCustom != rhs.isCustom { return !lhs.isCustom }
         if lhs.isStandard != rhs.isStandard { return lhs.isStandard }
         return lhs.id.compare(rhs.id, options: .numeric) == .orderedDescending
     }
@@ -93,8 +106,7 @@ extension EngineManifest {
         return packages.filter { ids.contains($0.id) }
     }
 
-    public func rendererVersions(for mode: Renderer) -> [RendererPackage] {
-        let packages = (try? BundledData.shared.rendererPackages) ?? []
+    public func rendererVersions(for mode: Renderer, in packages: [RendererPackage] = (try? BundledData.shared.rendererPackages) ?? []) -> [RendererPackage] {
         return compatibleRenderers(in: packages).filter { $0.mode == mode }.sorted(by: RendererPackage.versionOrder)
     }
 }

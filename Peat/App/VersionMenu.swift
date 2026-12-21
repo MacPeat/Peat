@@ -82,9 +82,12 @@ struct RendererVersionMenu: View {
                     ForEach(versions) { package in
                         let installed = state.installedRendererIDs.contains(package.id)
                         let selectedID = pins[package.mode.rawValue]
-                        VersionRow(title: [package.displayName, hosts[package.id]].compactMap { $0 }.joined(separator: " · "),
-                                   recommended: package.isStandard,
-                                   selected: select != nil && (selectedID.map { $0 == package.id } ?? package.isStandard),
+                        let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
+                        let recommended = preferred?.id == package.id
+                        let label = package.isCustom ? "\(L("Custom")) · \(package.id)" : hosts[package.id]
+                        VersionRow(title: [package.displayName, label].compactMap { $0 }.joined(separator: " · "),
+                                   recommended: recommended,
+                                   selected: select != nil && (selectedID.map { $0 == package.id } ?? recommended),
                                    installed: installed, bytes: package.downloadBytes) {
                             if let select { select(package) }
                             else { state.downloadRenderer(package) }

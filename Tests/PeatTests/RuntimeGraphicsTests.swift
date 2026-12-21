@@ -14,15 +14,16 @@ final class RuntimeGraphicsTests: XCTestCase {
         let data = try BundledData.shared
         let crossOver = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r38" })
         let legacy = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r36" })
+        let sikarugir = try XCTUnwrap(data.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
         XCTAssertEqual(crossOver.rendererVersions(for: .d3dmetal).map(\.id), ["d3dmetal-4.0b4", "d3dmetal-4.0b3"])
-        XCTAssertEqual(data.defaultEngine.rendererVersions(for: .d3dmetal).map(\.id),
+        XCTAssertEqual(sikarugir.rendererVersions(for: .d3dmetal).map(\.id),
                        ["d3dmetal-4.0b4", "d3dmetal-4.0b3", "d3dmetal-4.0b2"])
         XCTAssertTrue(legacy.rendererVersions(for: .d3dmetal).isEmpty)
         XCTAssertTrue(data.engines.filter { $0.family == .metalSharp }.allSatisfy { $0.rendererVersions(for: .d3dmetal).isEmpty })
         let groups = RendererPackage.downloadGroups(data.rendererPackages)
         XCTAssertEqual(groups.filter { $0.first?.mode == .dxmt }.count, 2)
         XCTAssertEqual(groups.first { $0.first?.mode == .d3dmetal }?.map(\.id),
-                       data.defaultEngine.rendererVersions(for: .d3dmetal).map(\.id))
+                       sikarugir.rendererVersions(for: .d3dmetal).map(\.id))
     }
 
     func testGameVersionOverridesOnlyItsOwnLaunchAndSurvivesReload() throws {
@@ -107,7 +108,7 @@ final class RuntimeGraphicsTests: XCTestCase {
             XCTAssertEqual(options.first { $0.mode == .mullion }?.download?.id, "mullion-0.5.1")
             XCTAssertEqual(options.first { $0.mode == .vkd3d }?.name, "MetalVulkan 14.0")
             XCTAssertEqual(options.first { $0.mode == .dxmt }?.name,
-                           manifest.id == data.defaultEngine.id ? "DXMT 331c552" : "DXMT a444716")
+                           manifest.id == "x64-sikarugir10.0_6-r32" ? "DXMT 331c552" : "DXMT a444716")
             XCTAssertNil(engine.rendererDir("d3dmetal"))
             XCTAssertNil(engine.selecting(["d3dmetal": "missing"]).selectedPackage(for: .d3dmetal))
         }

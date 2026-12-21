@@ -18,7 +18,7 @@ final class EngineChoiceTests: XCTestCase {
         let custom = manifest("custom-build")
         let local = installed(older, oldDefault, custom)
         let menu = EngineMenu(catalog: catalog, visible: visible, installed: local, currentID: older.id, macOS: "27.0")
-        XCTAssertEqual(menu.groups.map(\.name), ["Sikarugir", "CrossOver", "MetalSharp", custom.displayName])
+        XCTAssertEqual(menu.groups.map(\.name), ["CrossOver", "Sikarugir", "MetalSharp", custom.displayName])
         XCTAssertEqual(menu.current?.id, older.id)
         XCTAssertEqual(menu.currentName, "CrossOver")
         XCTAssertNil(menu.group(for: older.id))
@@ -36,7 +36,8 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertEqual(hidden.current?.id, older.id)
         XCTAssertNil(hidden.exactChoice(for: older.id))
         XCTAssertNil(menu.exactChoice(for: "arm64-wine11.18-r6"))
-        XCTAssertEqual(menu.choice(for: oldDefault.id)?.id, catalog.defaultEngine.id)
+        XCTAssertEqual(menu.defaultID, "x64-crossover26.3-r38")
+        XCTAssertEqual(menu.choice(for: oldDefault.id)?.id, "x64-sikarugir10.0_6-r32")
         XCTAssertTrue(menu.choice(for: custom.id)?.custom == true)
         let metal = try XCTUnwrap(menu.groups.first { $0.name == "MetalSharp" })
         XCTAssertEqual(metal.variants.map(\.arch), ["arm64", "x86_64"])
@@ -46,7 +47,7 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertTrue(metal.preferred(arch: nil)?.requiresNewEnvironment == true)
         XCTAssertFalse(try XCTUnwrap(metal.preferred(arch: menu.current?.arch)).requiresNewEnvironment)
         let preview = EngineMenu(catalog: catalog, visible: catalog.engines, installed: [], macOS: "27.0")
-        XCTAssertEqual(preview.groups.map(\.name), ["Sikarugir", "CrossOver", "MetalSharp", "FEX"])
+        XCTAssertEqual(preview.groups.map(\.name), ["CrossOver", "Sikarugir", "MetalSharp", "FEX"])
         XCTAssertEqual(preview.groups.last?.variants.count, 1)
     }
 

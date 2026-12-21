@@ -4,7 +4,9 @@ public struct BottleStore: Sendable {
     public let paths: PeatPaths
     public init(paths: PeatPaths = PeatPaths()) { self.paths = paths }
 
-    public func list() throws -> [Bottle] {
+    public func list() throws -> [Bottle] { try list(persistUpdates: true) }
+
+    func list(persistUpdates: Bool) throws -> [Bottle] {
         guard FileManager.default.fileExists(atPath: paths.bottles.path) else { return [] }
         return try Self.entries(of: paths.bottles)
             .compactMap { url -> Bottle? in
@@ -19,7 +21,7 @@ public struct BottleStore: Sendable {
                     // effect of merely listing. Skipping such entries entirely would be worse —
                     // a bottle deliberately linked to another disk would vanish from the list.
                     var st = stat()
-                    if lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR { try? b.save(); b.settings.needsSave = false }
+                    if persistUpdates, lstat(url.path, &st) == 0, (st.st_mode & S_IFMT) == S_IFDIR { try? b.save(); b.settings.needsSave = false }
                 }
                 return b
             }
@@ -114,7 +116,7 @@ public struct BottleStore: Sendable {
         var pins = [String: String]()
         if let rendererPackageID {
             guard let renderer,
-                  let package = engine.manifest.compatibleRenderers(in: try BundledData.shared.rendererPackages)
+                  let package = engine.manifest.compatibleRenderers(in: try store.availablePackages())
                     .first(where: { $0.id == rendererPackageID && $0.mode == renderer }) else {
                 throw PeatError.invalid("\(rendererPackageID) is unavailable for \(engine.manifest.displayName)")
             }
@@ -124,6 +126,9 @@ public struct BottleStore: Sendable {
                 throw PeatError.invalid("\(Renderer.displayName(renderer)) is unavailable for \(engine.manifest.displayName)")
             }
             if let package = option.download, !package.isStandard { try await store.install(package) }
+            guard option.requiredPin == nil else {
+                throw PeatError.invalid("Select the exact custom renderer version for \(engine.manifest.displayName)")
+            }
         }
         try await store.prepare(for: engine.manifest, pins: pins)
         try Task.checkCancellation()

@@ -45,9 +45,13 @@ extension InstalledEngine {
     }
 
     public func selectedPackage(for mode: Renderer, installedOnly: Bool = true) -> RendererPackage? {
-        guard manifest.family == .wine, let packages = try? BundledData.shared.rendererPackages else { return nil }
+        guard manifest.family == .wine, var packages = try? BundledData.shared.rendererPackages else { return nil }
         let store = rendererStore
-        let release = manifest.resolver(packages: packages).select(mode, pin: rendererPins[mode.rawValue]) { id in
+        let pin = rendererPins[mode.rawValue]
+        if let pin, let custom = store.importedPackage(pin, catalog: packages) {
+            packages.append(custom)
+        }
+        let release = manifest.resolver(packages: packages).select(mode, pin: pin) { id in
             !installedOnly || packages.first { $0.id == id }.map(store.installed) == true
         }
         return packages.first { $0.id == release?.id }
@@ -116,6 +120,9 @@ public struct GraphicsChoice: Identifiable, Sendable {
     public let name: String
     public let download: RendererPackage?
     public let needsLicense: Bool
+    /// A Wine build may have only a custom overlay for this mode. Choosing
+    /// that row must record the exact build rather than enable it globally.
+    public var requiredPin: String? = nil
 }
 
 extension EngineManifest {
@@ -126,7 +133,7 @@ extension EngineManifest {
                                 pins: [String: String]? = nil) -> [GraphicsChoice] {
         let catalog = try? BundledData.shared
         let builtIns = catalog?.engineFamilies.first { $0.profiles.contains(id) }?.builtInGraphics ?? [:]
-        let packages = catalog?.rendererPackages ?? []
+        let packages = family == .wine ? ((try? store.availablePackages()) ?? catalog?.rendererPackages ?? []) : []
         let resolver = resolver(packages: packages)
         return InstalledEngine.backendOrder.compactMap { mode in
             guard let source = adapter.source(for: mode) else { return nil }
@@ -137,6 +144,12 @@ extension EngineManifest {
                 let release = resolver.select(mode, pin: pin, installed: { id in
                     packages.first { $0.id == id }.map(store.installed) == true
                 }) ?? resolver.select(mode, pin: pin, installed: { _ in true })
+                if release == nil, pin == nil,
+                   let custom = resolver.compatible.first(where: { $0.mode == mode && $0.requiresPin }),
+                   let package = packages.first(where: { $0.id == custom.id }) {
+                    return GraphicsChoice(mode: mode, name: package.displayName, download: nil,
+                                          needsLicense: needsLicense, requiredPin: package.id)
+                }
                 guard let package = packages.first(where: { $0.id == release?.id }) else { return nil }
                 return GraphicsChoice(mode: mode, name: package.displayName,
                                       download: store.installed(package) ? nil : package, needsLicense: needsLicense)

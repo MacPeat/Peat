@@ -142,7 +142,7 @@ extension PackageStore {
     }
 
     func extract(_ archive: URL, component: EngineManifest.Component, name: String, into root: URL,
-                 omitTemplateRenderers: Bool = false, notices: [String] = []) throws {
+                 omitTemplateRenderers: Bool = false, notices: [String] = [], confineToSubtree: Bool = false) throws {
         guard let ex = component.extract else {
             // Plain file (e.g. winetricks script): copy into tools/.
             let tools = root.appending(path: "tools", directoryHint: .isDirectory)
@@ -170,6 +170,15 @@ extension PackageStore {
         guard FileManager.default.fileExists(atPath: source.path) else {
             throw PeatError.missing("\(ex.subpath ?? ex.strip ?? "") inside \(archive.lastPathComponent)")
         }
+        if confineToSubtree {
+            try Self.validateSubtree(source, in: scratch)
+            for notice in notices {
+                let info = try scratch.appending(path: notice).resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
+                guard info.isRegularFile == true, info.isSymbolicLink != true else {
+                    throw PeatError.invalid("Expected a regular \(notice) file")
+                }
+            }
+        }
         // `into` names a directory (a whole overlay) or a single file: a component that replaces
         // one file another component installed, like a patched libMoltenVK.dylib on top of the
         // runtime's. A file target leaves the rest of the parent directory alone.
@@ -190,6 +199,36 @@ extension PackageStore {
             try FileManager.default.moveItem(at: scratch.appending(path: file), to: dest.appending(path: file))
         }
         try? FileManager.default.removeItem(at: scratch)
+    }
+
+    /// An imported overlay can include framework links such as Versions/Current.
+    /// After moving the selected subtree, every link must still stay inside it.
+    private static func validateSubtree(_ source: URL, in scratch: URL) throws {
+        let fm = FileManager.default
+        let base = scratch.resolvingSymlinksInPath().standardizedFileURL.path
+        let root = source.resolvingSymlinksInPath().standardizedFileURL.path
+        let info = try source.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+        guard info.isDirectory == true, info.isSymbolicLink != true, root == base || root.hasPrefix(base + "/") else {
+            throw PeatError.invalid("Renderer archive must contain a directory inside the extracted tree")
+        }
+        var failure: Error?
+        let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey]
+        guard let entries = fm.enumerator(at: source, includingPropertiesForKeys: Array(keys), errorHandler: { _, error in
+            failure = error
+            return false
+        }) else { throw PeatError.invalid("Unable to read the extracted renderer") }
+        for case let file as URL in entries {
+            let values = try file.resourceValues(forKeys: keys)
+            if values.isSymbolicLink == true {
+                let target = try fm.destinationOfSymbolicLink(atPath: file.path)
+                guard EngineManifest.isManifestPath(target), file.resolvingSymlinksInPath().path.hasPrefix(root + "/") else {
+                    throw PeatError.invalid("Unsafe link inside renderer archive")
+                }
+            } else if values.isRegularFile != true && values.isDirectory != true {
+                throw PeatError.invalid("Unexpected file type inside renderer archive")
+            }
+        }
+        if let failure { throw failure }
     }
 
     public func sha256(of url: URL) throws -> String {

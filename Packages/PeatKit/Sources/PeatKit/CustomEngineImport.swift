@@ -1,12 +1,12 @@
 import Foundation
 import Observation
 
-/// The Settings import flow is independent of the catalog, CLI and per-environment
-/// engine selector. Reading a manifest never installs its components.
+/// One opt-in and one review for all entries. A previous engine-only
+/// permission cannot authorize the wider runtime import capability.
 @Observable @MainActor
 public final class CustomEngineImport {
     private let defaults: UserDefaults
-    private static let key = "allowCustomEngineImports"
+    private static let key = "allowEngineManifestImports"
     private var authorization = UUID()
     public private(set) var isEnabled: Bool
 
@@ -29,26 +29,31 @@ public final class CustomEngineImport {
     /// Keep the exact, validated manifest the user saw. Retrying an install must not
     /// fetch a new manifest from a URL that may now point to different components.
     public struct Review: Sendable {
-        public let manifest: EngineManifest
+        public let manifest: EngineManifestDocument
         public let source: URL
+        public let unavailable: [String: EngineManifestInstaller.Unavailable]
+        public var availableIDs: Set<String> { Set(manifest.items.map(\.id)).subtracting(unavailable.keys) }
+        fileprivate let installer: EngineManifestInstaller
         fileprivate let authorization: UUID
     }
 
-    public func review(from source: URL, reservedIDs: Set<String>) async throws -> Review {
+    public func review(from source: URL, in installer: EngineManifestInstaller) async throws -> Review {
         guard isEnabled else { throw CancellationError() }
         let token = authorization
-        let manifest = try await Self.load(from: source, reservedIDs: reservedIDs)
+        let manifest = try await Self.load(from: source)
         try Task.checkCancellation()
         guard token == authorization, isEnabled else { throw CancellationError() }
-        return Review(manifest: manifest, source: source, authorization: token)
+        return try Review(manifest: manifest, source: source, unavailable: installer.unavailable(in: manifest),
+                          installer: installer, authorization: token)
     }
 
-    public func install(_ review: Review, in store: EngineStore, reservedIDs: Set<String>,
-                        progress: DownloadProgress? = nil) async throws -> InstalledEngine {
+    public func install(_ review: Review, selecting ids: Set<String>,
+                        progress: DownloadProgress? = nil) async throws {
         guard isEnabled, review.authorization == authorization else { throw CancellationError() }
-        try review.manifest.validateForCustomImport(reservedIDs: reservedIDs)
-        let accepted = Set(try store.installedEngines().flatMap { $0.manifest.acceptedLicenses ?? [] })
-        return try await store.install(review.manifest, accepted: accepted, existingEnginePolicy: .reject, progress: progress)
+        guard ids.isSubset(of: review.availableIDs) else {
+            throw PeatError.failed("Choose only available entries from the reviewed manifest.")
+        }
+        try await review.installer.install(review.manifest, selecting: ids, progress: progress)
     }
 
     public nonisolated static func manifestURL(from text: String) -> URL? {
@@ -60,7 +65,7 @@ public final class CustomEngineImport {
 
     // A manifest is a small JSON document. Bound both paths so an archive or a server
     // without Content-Length cannot fill memory while the review sheet is open.
-    private nonisolated static let limit = 1_048_576
+    nonisolated static let limit = 1_048_576
     private nonisolated static let tooLarge = PeatError.failed("Choose an engine manifest JSON file up to 1 MB.")
 
     private nonisolated static func fetch(_ url: URL) async throws -> (Data, URLResponse) {
@@ -83,8 +88,8 @@ public final class CustomEngineImport {
     }
 
     @concurrent
-    nonisolated static func load(from source: URL, reservedIDs: Set<String> = [],
-                                 fetch: @Sendable (URL) async throws -> (Data, URLResponse) = fetch) async throws -> EngineManifest {
+    nonisolated static func load(from source: URL,
+                                 fetch: @Sendable (URL) async throws -> (Data, URLResponse) = fetch) async throws -> EngineManifestDocument {
         try Task.checkCancellation()
         let data: Data
         if source.isFileURL {
@@ -109,14 +114,19 @@ public final class CustomEngineImport {
         }
         try Task.checkCancellation()
         guard data.count <= limit else { throw tooLarge }
-        let manifest: EngineManifest
-        do { manifest = try JSONDecoder.peat.decode(EngineManifest.self, from: data) }
+        let manifest: EngineManifestDocument
+        do { manifest = try JSONDecoder.peat.decode(EngineManifestDocument.self, from: data) }
         catch is DecodingError {
-            throw PeatError.failed("This JSON is not a valid engine manifest. Use Peat's engine manifest format.")
+            throw PeatError.failed("This JSON is not a valid engine manifest. Choose a v1 document or a legacy Wine manifest.")
         }
-        try manifest.validateForCustomImport(reservedIDs: reservedIDs)
-        if !source.isFileURL, manifest.components.values.contains(where: { $0.url.isFileURL }) {
-            throw PeatError.failed("A manifest from the web cannot use local files. Choose a local manifest instead.")
+        try manifest.validate()
+        if !source.isFileURL {
+            guard manifest.isLegacyEngine || source.scheme?.lowercased() == "https" else {
+                throw PeatError.failed("Use HTTPS for a version 1 engine manifest URL.")
+            }
+            guard !manifest.items.contains(where: { $0.components.values.contains(where: { $0.url.isFileURL }) }) else {
+                throw PeatError.failed("A manifest from the web cannot use local files. Choose a local manifest instead.")
+            }
         }
         return manifest
     }

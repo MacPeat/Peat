@@ -63,8 +63,9 @@ final class EngineDirect3D9RuleTests: XCTestCase {
             let m = try XCTUnwrap(BundledData.shared.engines.first { $0.id == id })
             XCTAssertEqual(m.direct3D9, "wined3d", id)
         }
-        // The default engine (Wine 10) keeps DXVK's d3d9: FNAF runs at 76 fps on it.
-        let def = try BundledData.shared.defaultEngine
-        XCTAssertNil(def.direct3D9)
+        let catalog = try BundledData.shared
+        XCTAssertEqual(catalog.defaultEngine.direct3D9, "wined3d")
+        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
+        XCTAssertNil(sikarugir.direct3D9, "Sikarugir keeps DXVK's d3d9")
     }
 }

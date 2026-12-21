@@ -865,8 +865,8 @@ struct CreateBottleSheet: View {
 
     var body: some View {
         let menu = state.engineMenu()
-        let selected = menu?.exactChoice(for: engineID) ?? menu?.choice(for: state.defaultEngine?.id)
-            ?? menu?.choice(for: menu?.defaultID)
+        let selected = menu?.exactChoice(for: engineID) ?? menu?.choice(for: menu?.defaultID)
+            ?? menu?.choice(for: state.defaultEngine?.id)
         let installed = state.engines.first { $0.id == selected?.id }
         let manifest = installed?.manifest ?? AppState.knownManifests.first { $0.id == selected?.id }
         let pins = renderer.flatMap { mode in rendererPackageID.map { [mode.rawValue: $0] } } ?? [:]
@@ -887,7 +887,7 @@ struct CreateBottleSheet: View {
                 }
                 .disabled(state.busy)
                 let initial = manifest.adapter.fallbackOrder.compactMap { mode in
-                    graphics.first { $0.mode == mode }?.name
+                    graphics.first { $0.mode == mode && $0.requiredPin == nil }?.name
                 }.first
                 GraphicsBackendPicker(bottle: nil, manifest: manifest, options: graphics,
                                       automatic: initial.map { "\(L("Automatic")) · \($0)" } ?? L("Automatic"),

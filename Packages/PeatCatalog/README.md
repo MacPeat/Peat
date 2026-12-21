@@ -25,8 +25,8 @@ In catalog format 2, profiles select Wine, support libraries, patches and tools.
 
 | Runtime | Graphics |
 | --- | --- |
-| [Sikarugir Wine 10 r32](profiles/x64-sikarugir10.0_6-r32.json), the default | Shared DXMT, DXVK and D3DMetal 4. Optional Mullion, MetalVulkan and WineMetalGL |
-| [CrossOver Wine 11 r38](profiles/x64-crossover26.3-r38.json) | Same graphics options, with the [Wine and x87sidecar release](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) |
+| [CrossOver Wine 11 r38](profiles/x64-crossover26.3-r38.json), the default | Shared DXMT, DXVK and D3DMetal 4. Includes the [Wine and x87sidecar release](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) |
+| [Sikarugir Wine 10 r32](profiles/x64-sikarugir10.0_6-r32.json) | Same shared graphics options. Both engines also support Mullion, MetalVulkan and WineMetalGL |
 | [MetalSharp Wine 17 FEX](profiles/arm64-metalsharp17.0-r1.json) and [Rosetta](profiles/x64-metalsharp17.0-r1.json) | The signed [upstream applications](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) include Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineD3D |
 | Existing Highball profiles without a runtime family | Original engine-local layout, including D3DMetal 3 where specified |
 

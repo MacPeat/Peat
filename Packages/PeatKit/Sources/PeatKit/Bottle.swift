@@ -1314,7 +1314,7 @@ extension BottleSettings {
     /// Called only on an explicit runtime switch. Drop incompatible package
     /// pins and choose the new runtime's default when the old mode is absent.
     public mutating func adaptGraphics(to engine: InstalledEngine) {
-        let packages = (try? BundledData.shared.rendererPackages) ?? []
+        let packages = (try? engine.rendererStore.availablePackages()) ?? []
         let supported = engine.manifest.compatibleRenderers(in: packages)
         rendererPackages = rendererPackages.filter { mode, id in
             supported.contains { $0.id == id && $0.mode.rawValue == mode }

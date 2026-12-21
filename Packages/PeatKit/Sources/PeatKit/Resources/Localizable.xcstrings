@@ -175,6 +175,24 @@
         }
       }
     },
+    "A manifest can contain Wine engines, renderers, or both. Only import native code from developers you trust." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un manifeste peut contenir des moteurs Wine, des moteurs de rendu ou les deux. Importez uniquement du code natif de développeurs de confiance."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单可以包含 Wine 引擎、渲染器，或同时包含两者。请仅导入可信开发者提供的原生代码。"
+          }
+        }
+      }
+    },
     "Actions" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -211,6 +229,24 @@
         }
       }
     },
+    "Add at least one engine or renderer to the engine manifest." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez au moins un moteur Wine ou un moteur de rendu au manifeste."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在引擎清单中至少添加一个引擎或渲染器。"
+          }
+        }
+      }
+    },
     "Advanced Settings" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -243,6 +279,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此环境中的所有 Windows 程序都将关闭。未保存的更改可能会丢失。"
+          }
+        }
+      }
+    },
+    "Allow custom engine manifests" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser les manifestes de moteur personnalisés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许自定义引擎清单"
+          }
+        }
+      }
+    },
+    "Allow custom engine manifests?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser les manifestes de moteur personnalisés ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许自定义引擎清单吗？"
+          }
+        }
+      }
+    },
+    "Already installed" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déjà installé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装"
           }
         }
       }
@@ -409,6 +499,60 @@
         }
       }
     },
+    "Check the renderer name, version and architecture. WineD3D comes with Wine." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifiez le nom, la version et l’architecture du moteur de rendu. WineD3D est fourni avec Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查渲染器名称、版本和架构。Wine 已包含 WineD3D。"
+          }
+        }
+      }
+    },
+    "Choose a JSON file or paste a direct link. You can review Wine engines, renderers, or both before installing." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un fichier JSON ou collez un lien direct. Vous pourrez examiner les moteurs Wine et les moteurs de rendu avant l’installation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 JSON 文件或粘贴直达链接。安装前可以检查 Wine 引擎、渲染器或两者。"
+          }
+        }
+      }
+    },
+    "Choose a unique renderer ID using letters, numbers, periods, underscores or hyphens." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un identifiant unique de moteur de rendu composé de lettres, de chiffres, de points, de traits de soulignement ou de traits d’union."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用字母、数字、点、下划线或连字符组成唯一的渲染器 ID。"
+          }
+        }
+      }
+    },
     "Choose an environment with %@ or a compatible revision." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -445,6 +589,78 @@
         }
       }
     },
+    "Choose File…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un fichier…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件…"
+          }
+        }
+      }
+    },
+    "Choose one or more entries from this engine manifest." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez au moins un élément de ce manifeste de moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请从引擎清单中选择一个或多个项目。"
+          }
+        }
+      }
+    },
+    "Choose only available entries from the reviewed manifest." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez uniquement les éléments disponibles dans le manifeste examiné."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请仅选择已检查清单中的可用项目。"
+          }
+        }
+      }
+    },
+    "Choose the items to install." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez les éléments à installer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择要安装的项目。"
+          }
+        }
+      }
+    },
     "Choose version…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -459,6 +675,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择版本…"
+          }
+        }
+      }
+    },
+    "Compatibility and sources" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compatibilité et sources"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兼容性与来源"
+          }
+        }
+      }
+    },
+    "Compatible Wine builds" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Versions de Wine compatibles"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "兼容的 Wine 构建"
           }
         }
       }
@@ -513,6 +765,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前本地 JSON"
+          }
+        }
+      }
+    },
+    "Custom engines and renderers run native code with access to your Mac and files. Peat does not verify the publisher or provide Gatekeeper’s usual downloaded-app check. A matching SHA-256 checksum only confirms that the files match the manifest. Continue only if you trust the source." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les moteurs Wine et les moteurs de rendu personnalisés exécutent du code natif ayant accès à votre Mac et à vos fichiers. Peat ne vérifie pas l’éditeur et n’effectue pas le contrôle habituel des apps téléchargées par Gatekeeper. Une somme SHA-256 identique confirme uniquement que les fichiers correspondent au manifeste. Continuez seulement si la source est fiable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义引擎和渲染器会运行可访问你的 Mac 和文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。SHA-256 校验值一致仅代表文件与清单相符。请仅在信任来源时继续。"
+          }
+        }
+      }
+    },
+    "Custom imports" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importations personnalisées"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义导入"
+          }
+        }
+      }
+    },
+    "D3DMetal requires the renderer and its matching timestamp shim." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D3DMetal nécessite le moteur de rendu et son adaptateur d’horodatage correspondant."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "D3DMetal 需要渲染器及匹配的时间戳兼容组件。"
           }
         }
       }
@@ -733,6 +1039,24 @@
         }
       }
     },
+    "Give every engine and renderer in this manifest a unique ID." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Donnez à chaque moteur Wine et à chaque moteur de rendu du manifeste un identifiant unique."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为清单中的每个引擎和渲染器指定唯一 ID。"
+          }
+        }
+      }
+    },
     "I reviewed this recipe and trust its source." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -747,6 +1071,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "我已检查此配方并信任其来源。"
+          }
+        }
+      }
+    },
+    "I trust the selected items and their download sources." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je fais confiance aux éléments sélectionnés et à leurs sources de téléchargement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我信任所选项目及其下载来源。"
+          }
+        }
+      }
+    },
+    "Import Engine Manifest" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer un manifeste de moteur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入引擎清单"
           }
         }
       }
@@ -823,6 +1183,78 @@
         }
       }
     },
+    "Install Selected" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer la sélection"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装所选项目"
+          }
+        }
+      }
+    },
+    "Installation complete. Select the new versions in a compatible environment or game." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installation terminée. Sélectionnez les nouvelles versions dans un environnement ou un jeu compatible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装完成。请在兼容的环境或游戏中选择新版本。"
+          }
+        }
+      }
+    },
+    "Installation leaves your games and environments unchanged. Select the new versions in a compatible environment or game." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’installation ne modifie ni vos jeux ni vos environnements. Sélectionnez les nouvelles versions dans un environnement ou un jeu compatible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装不会更改游戏和环境的设置。请在兼容的环境或游戏中选择新版本。"
+          }
+        }
+      }
+    },
+    "Installed engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur installé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已安装的引擎"
+          }
+        }
+      }
+    },
     "Keep the %@ recipe you applied under Game settings" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -855,6 +1287,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动器"
+          }
+        }
+      }
+    },
+    "List the full lowercase SHA-256 checksum of each compatible Wine archive once." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indiquez une seule fois la somme SHA-256 complète en minuscules de chaque archive Wine compatible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为每个兼容的 Wine 归档文件填写完整的小写 SHA-256 校验值，且不要重复。"
           }
         }
       }
@@ -985,6 +1435,24 @@
         }
       }
     },
+    "New environments start with %@. Existing environments keep their engine." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux environnements utilisent %@ par défaut. Les environnements existants conservent leur moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新环境默认使用 %@。已有环境保留原来的引擎。"
+          }
+        }
+      }
+    },
     "New Environment…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -999,6 +1467,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建环境…"
+          }
+        }
+      }
+    },
+    "No compatible Wine build found." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune version de Wine compatible trouvée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到兼容的 Wine 构建。"
           }
         }
       }
@@ -1579,6 +2065,24 @@
         }
       }
     },
+    "Requires a newer version of macOS." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nécessite une version plus récente de macOS."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要更新版本的 macOS。"
+          }
+        }
+      }
+    },
     "Restore Built-In…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1993,6 +2497,24 @@
         }
       }
     },
+    "This ID is already in use. Give the new build a unique ID." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet identifiant est déjà utilisé. Attribuez un identifiant unique à la nouvelle version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 ID 已被占用。请为新构建指定唯一 ID。"
+          }
+        }
+      }
+    },
     "This ID matches “%@”. The built-in version stays available. Saving a local override changes no environments." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2007,6 +2529,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 ID 与“%@”相同。内置版本会保留。保存本地覆盖版本不会更改任何环境。"
+          }
+        }
+      }
+    },
+    "This JSON is not a valid engine manifest. Choose a v1 document or a legacy Wine manifest." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce fichier JSON n’est pas un manifeste de moteur valide. Choisissez un document v1 ou un ancien manifeste Wine."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 JSON 不是有效的引擎清单。请选择 v1 文档或旧版 Wine 清单。"
+          }
+        }
+      }
+    },
+    "This renderer ID is already in use. Give each custom build a unique ID." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet identifiant de moteur de rendu est déjà utilisé. Attribuez un identifiant unique à chaque version personnalisée."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此渲染器 ID 已被占用。请为每个自定义构建指定唯一 ID。"
           }
         }
       }
@@ -2083,6 +2641,114 @@
         }
       }
     },
+    "Unknown Wine build" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version de Wine inconnue"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知的 Wine 构建"
+          }
+        }
+      }
+    },
+    "Use Apple’s signed redist/lib archive layout for a new D3DMetal release." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour une nouvelle version de D3DMetal, utilisez la structure redist/lib de l’archive signée par Apple."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的 D3DMetal 版本请使用 Apple 签名的 redist/lib 归档结构。"
+          }
+        }
+      }
+    },
+    "Use HTTPS for a version 1 engine manifest URL." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez une URL HTTPS pour les manifestes de moteur v1."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为 v1 引擎清单使用 HTTPS 网址。"
+          }
+        }
+      }
+    },
+    "Use HTTPS or an absolute local file URL for each renderer archive. Leave out usernames and passwords." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indiquez une URL HTTPS ou une URL absolue de fichier local pour chaque archive de rendu. Omettez les noms d’utilisateur et les mots de passe."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为各渲染器归档文件使用 HTTPS 网址或本地文件绝对网址，不要包含用户名和密码。"
+          }
+        }
+      }
+    },
+    "Use engine manifest version 1 with engines, renderers or both." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez un manifeste de moteur v1 contenant des moteurs Wine, des moteurs de rendu ou les deux."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用包含引擎、渲染器或两者的 v1 引擎清单。"
+          }
+        }
+      }
+    },
+    "Use the complete MetalVulkan component set or a single vkd3d overlay." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez tous les composants de MetalVulkan ou une seule couche vkd3d."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请使用完整的 MetalVulkan 组件集或单独的 vkd3d 渲染层。"
+          }
+        }
+      }
+    },
     "Windows Components" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2115,6 +2781,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows 版本设置"
+          }
+        }
+      }
+    },
+    "Wine engine" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteur Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wine 引擎"
           }
         }
       }

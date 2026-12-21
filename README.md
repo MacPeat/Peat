@@ -21,7 +21,7 @@ Peat leaves Highball's settings and data alone. To test with a completely empty 
 
 ## Choose an engine
 
-In **New environment**, choose **Sikarugir**, **CrossOver** or **MetalSharp**. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
+**New environment** starts with **CrossOver 26.3 (Wine 11 r38)**. You can also choose **Sikarugir** or **MetalSharp**. Existing environments keep their assigned engine. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
 
 The **Renderer** menu shows compatible versions for the chosen engine. **Automatic** follows each game’s recommendation and shows the fallback for other games. Peat downloads any selected optional package when you create the environment.
 
@@ -60,11 +60,13 @@ D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](Pa
 
 The optional **Age of Empires IV** recipe names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The recipe requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
 
-### Test a custom engine
+### Import engines and renderers
 
-Custom imports are off by default. In **Settings → Engine → Custom engines**, turn on **Allow custom engine imports** and read the trust warning. Only continue if you trust the developer. A custom engine runs native code with access to your files. Peat does not authenticate the publisher or provide Gatekeeper’s usual downloaded-app check.
+Choose **File → Import Engine Manifest…** to open a local JSON file or a direct HTTPS link. One manifest can contain Wine builds, shared renderers or both. Existing Highball engine manifests still work. In a combined file, select only the items you want to install.
 
-Choose **File → Import Engine Manifest…** for a local [manifest](docs/engine-manifest.md). Peat asks for permission first if imports are off. For a direct JSON link, use **Settings → Engine → Install from URL…**. Review the engine ID, architecture and component sources before you confirm. Each build needs a unique ID. Installing it leaves existing environments and the default engine alone. Select it when creating an environment or in **Settings → Environments → Engine**. Turning imports off blocks new imports and leaves installed engines available.
+Imports start off. Manage them in **Settings → Engine → Custom imports**. Only allow native code from a developer you trust. Check the sources and compatible Wine builds before installing. Peat verifies archive hashes and does not authenticate the publisher.
+
+Installation leaves your games and environments unchanged. Select a Wine build in **Settings → Environments → Engine** or pick a custom version in **Renderer → Choose version…**. See the [engine manifest guide](docs/engine-manifest.md), [renderer-only example](docs/examples/renderer-dxmt.json) and [v1 schema](schemas/engine-manifest-v1.schema.json).
 
 ## Try a recipe
 

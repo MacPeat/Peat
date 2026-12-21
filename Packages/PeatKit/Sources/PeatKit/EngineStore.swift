@@ -46,13 +46,15 @@ public struct EngineStore: PackageStore {
 
     // MARK: Query
 
-    public func installedEngines() throws -> [InstalledEngine] {
+    public func installedEngines() throws -> [InstalledEngine] { try installedEngines(repair: true) }
+
+    func installedEngines(repair: Bool) throws -> [InstalledEngine] {
         guard FileManager.default.fileExists(atPath: paths.engines.path) else { return [] }
         let dirs = try FileManager.default.contentsOfDirectory(at: paths.engines, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
         return dirs.compactMap { dir in
             let manifest = dir.appending(path: "manifest.json")
             guard let m = try? EngineManifest.load(from: manifest) else { return nil }
-            if m.family == .metalSharp { return InstalledEngine(manifest: m, root: dir) }
+            if !repair || m.family == .metalSharp { return InstalledEngine(manifest: m, root: dir) }
             try? linkRuntime(dir)   // heals broken runtime links from pre-0.7.9 installs
             try? linkSignedLoader(dir, manifest: m)   // an app that moved repoints its arm64 engines
             // GStreamer took the plugin folder's `._libgst*.dylib` files for plugins (see AppleDouble); this also

@@ -17,11 +17,11 @@ Importing saves a reviewed JSON file in the current Peat home. Applying it can r
 
 The [recipe format](docs/recipe.md) uses bundled installer IDs. A recipe cannot supply its own download URL or checksum. Built-ins remain available independently of local copies. Reapplying one cannot reverse arbitrary changes made by another installer.
 
-## Custom engines
+## Custom engine manifests
 
-Settings imports are disabled by default. An imported engine contains native Mac code that runs with your account’s access. Peat checks the component hashes supplied by the manifest author, removes quarantine attributes during engine setup and does not verify the author’s identity. You do not get Gatekeeper’s usual downloaded-app check for these components. Verify the developer and download locations independently before enabling imports. Prefer HTTPS.
+One [engine manifest](docs/engine-manifest.md) can install Wine and shared renderers. Both can run native Mac code with your account’s access. Peat verifies the archive hashes supplied by the manifest author. It does not authenticate the publisher. Engine setup removes quarantine attributes and these packages do not get Gatekeeper’s usual downloaded-app check. Verify the developer and download locations independently before enabling imports.
 
-The Settings switch only controls new imports from the graphical interface. The terminal command `peat engine install <manifest>` remains an explicit installation path. Switching imports off leaves any engines already installed on disk. Switch away from an unwanted engine in each environment, then remove the unused engine in **Settings → Engine**.
+The **Settings → Engine** switch covers both kinds of imports and starts off, including after an upgrade from engine-only permission. Disabling it cancels pending imports and leaves installed builds available. In the CLI, `peat engine install <manifest> --trust` authorizes one import. Existing local v0 engine files still work without the flag. Choose HTTPS for manifests and archives.
 
 ## Builds and updates
 

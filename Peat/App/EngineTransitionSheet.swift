@@ -53,7 +53,7 @@ struct EngineTransitionSheet: View {
                 }
                 if let bottle, bottle.settings.rendererPackages.contains(where: { key, id in
                     guard let mode = Renderer(rawValue: key) else { return true }
-                    return !target.rendererVersions(for: mode).contains { $0.id == id }
+                    return !target.rendererVersions(for: mode, in: state.rendererPackages).contains { $0.id == id }
                 }) {
                     Text(L("This switch clears incompatible renderer versions pinned to the environment. Games keep their own pins."))
                         .font(.callout).foregroundStyle(PeatTheme.warning).fixedSize(horizontal: false, vertical: true)

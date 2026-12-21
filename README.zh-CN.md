@@ -21,7 +21,7 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 ## 选择引擎
 
-在“新建环境”中选择 Sikarugir、CrossOver 或 MetalSharp。选择 MetalSharp 后，可以在“CPU 转译”中选择 FEX 或 Rosetta。独立的 FEX 引擎只在启用预览时显示。已导入的自定义引擎使用自己的名称。
+“新建环境”默认选择 CrossOver 26.3（Wine 11 r38），也可选择 Sikarugir 或 MetalSharp。已有环境保留原来的引擎。选择 MetalSharp 后，可以在“CPU 转译”中选择 FEX 或 Rosetta。独立的 FEX 引擎只在启用预览时显示。已导入的自定义引擎使用自己的名称。
 
 “渲染器”菜单仅列出当前引擎可用的渲染器，并显示版本号或构建编号。选择“自动”时，Peat 优先使用游戏的推荐设置。创建环境时才会下载所选的可选组件。也可以在环境或游戏的“渲染器”菜单中直接下载其他兼容组件。
 
@@ -48,7 +48,11 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 《帝国时代 IV》的可选配方仍指向先前测试的 r36。新环境可选择 r38，沿用相同的 Wine 和 x87sidecar。此配方仅为该游戏请求 D3DMetal、通过 Rosetta 向游戏报告 AVX 支持并设置 `HB_AOE4=1`。环境的 AVX 开关可以保持关闭。单独为该游戏选择的图形模式优先。
 
-通过“文件 → 导入引擎清单…”选择本地 JSON 文件。自定义引擎导入默认关闭，首次导入前请先阅读警告。也可在“设置 → 引擎 → 自定义引擎”中启用导入并使用清单网址。自定义引擎会运行可访问文件的原生代码。Peat 不会验证发布者，也不会执行 Gatekeeper 通常对下载的应用进行的检查。请仅从可信来源导入，并在安装前核对清单和组件来源。安装后需要手动为环境选择引擎。关闭导入不会删除已安装的引擎。
+通过“文件 → 导入引擎清单…”选择本地 JSON 文件或输入 HTTPS 链接。一个清单可以包含 Wine 引擎、共享渲染器，或同时包含两者。仍支持原有的 Highball 引擎清单。可以只勾选需要安装的项目。
+
+导入默认关闭。在“设置 → 引擎 → 自定义导入”中管理权限。只从可信来源安装原生代码。安装前请核对组件来源、校验值和兼容的 Wine 构建。Peat 不会验证发布者身份。安装不会更改当前设置。要使用新版本，请在“设置 → 环境 → 引擎”中选择引擎，或在兼容的环境或游戏中打开“渲染器 → 选择版本…”。
+
+参见[引擎清单指南](docs/engine-manifest.md)、[仅含渲染器的示例](docs/examples/renderer-dxmt.json)和 [v1 架构](schemas/engine-manifest-v1.schema.json)。
 
 ## 试用本地配方
 

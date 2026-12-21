@@ -22,10 +22,12 @@ struct GraphicsBackendPicker: View {
     /// An automatic environment may still supply a particular D3DMetal version
     /// to recipes. It should never need to switch every game to D3DMetal first.
     private var versions: [RendererPackage] {
-        if let mode = selection ?? automaticMode { return manifest.rendererVersions(for: mode) }
-        guard !isGame, bottle != nil else { return [] }
+        if let mode = selection ?? automaticMode {
+            return manifest.rendererVersions(for: mode, in: state.rendererPackages)
+        }
         return options.flatMap { choice -> [RendererPackage] in
-            let releases = manifest.rendererVersions(for: choice.mode)
+            let releases = manifest.rendererVersions(for: choice.mode, in: state.rendererPackages)
+            if (isGame || bottle == nil) && !releases.contains(where: \.isCustom) { return [] }
             return releases.count > 1 ? releases : []
         }
     }
@@ -77,7 +79,8 @@ struct GraphicsBackendPicker: View {
                 RendererVersionMenu(versions: versions, pins: pins,
                                     scope: isGame ? L("This game") : L("This environment")) { package in
                     installIfNeeded(package) {
-                        choose(package.mode, package.isStandard ? .recommended : .pinned(package.id))
+                        let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
+                        choose(package.mode, preferred?.id == package.id ? .recommended : .pinned(package.id))
                     }
                 }
             }
@@ -93,7 +96,7 @@ struct GraphicsBackendPicker: View {
         installIfNeeded(option.download) {
             // Reselecting the current mode must not lose a pin.
             if option.mode != selection || (packageID != nil && !versions.contains { $0.id == packageID }) {
-                choose(option.mode, nil)
+                choose(option.mode, option.requiredPin.map(RendererPreference.Version.pinned))
             }
         }
     }
@@ -104,7 +107,7 @@ struct GraphicsBackendPicker: View {
             guard let live = state.bottles.first(where: { $0.name == bottle.name }),
                   live.settings.engineID == manifest.id, let engine = state.engine(for: live),
                   engine.id == manifest.id,
-                  engine.manifest.rendererVersions(for: package.mode).contains(where: { $0.id == package.id })
+                  engine.manifest.rendererVersions(for: package.mode, in: state.rendererPackages).contains(where: { $0.id == package.id })
             else { return }
             apply()
         }
@@ -120,6 +123,11 @@ struct GraphicsBackendPicker: View {
         case .winemetalgl, .wined3d: "OpenGL"
         }
         var parts = [choice.name, detail]
+        if choice.requiredPin != nil || state.rendererPackages.contains(where: {
+            $0.isCustom && $0.id == pins[choice.mode.rawValue]
+        }) {
+            parts.append(L("Custom"))
+        }
         if manifest.family == .wine, [.mullion, .vkd3d, .winemetalgl].contains(choice.mode) {
             parts.append(L("Experimental"))
         }
@@ -145,6 +153,13 @@ struct GraphicsModePicker: View {
         var copy = live
         if let version, let mode {
             copy.settings.rendererPackages[mode.rawValue] = version.packageID
+            // With no catalog alternative, the mode row itself names a custom
+            // version. Selecting it must set both the mode and its exact pin.
+            if let engine = state.engine(for: live),
+               engine.graphicsChoices.contains(where: { $0.mode == mode && $0.requiredPin != nil }) {
+                copy.settings.rendererExplicit = true
+                copy.settings.renderer = mode
+            }
         } else {
             copy.settings.rendererExplicit = mode != nil
             if let mode { copy.settings.renderer = mode }

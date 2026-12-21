@@ -1,4 +1,73 @@
-# Engine manifest v0
+# Engine manifest
+
+An **Engine Manifest** can install Wine engines, shared renderers or both from one file. [Version 1](../schemas/engine-manifest-v1.schema.json) contains `schemaVersion: 1` and two lists, `engines` and `renderers`. You can omit either list. Include at least one entry and give every build a distinct ID, ignoring case.
+
+Each `engines` entry uses the existing [Wine engine format](#wine-engine-entries). Each `renderers` entry describes one [shared renderer version](#shared-renderer-entries). Both use the same component fields for archive URLs, SHA-256 checksums and extraction. A Wine engine and a renderer in the same file remain independent downloads. Peat checks compatibility using the actual Wine archive hash and CPU architecture.
+
+Existing single-engine v0 documents, including Highball builds with embedded renderer components, open in the same importer. Those components stay inside the legacy engine. For new modular Wine builds, put the renderer in the top-level `renderers` list.
+
+## Import from Settings
+
+1. Choose **File → Import Engine Manifest…** or **Settings → Engine → Custom imports**. Imports start off. The permission covers both engines and renderers.
+2. Choose a JSON file or paste a direct HTTPS URL. Peat reads up to 1 MiB. A web manifest may only use remote archives. Local manifests can also use absolute `file:///` URLs. Legacy engine files still support HTTP.
+3. Review the ID, architecture, component sources and checksums. For a renderer, also check compatible Wine builds. In a combined document, check the items to install. A reserved ID or already installed build stays visible and cannot be overwritten.
+4. Only confirm if you trust the publisher. These packages can run native code with access to your files. SHA-256 checks the bytes against the manifest. Peat does not authenticate the publisher. See the [security notes](../SECURITY.md#custom-engine-manifests).
+5. Select the new engine in **Settings → Environments → Engine**. Select the renderer in **Renderer → Choose version…** for a compatible environment or game. A mode with only a custom build appears in the main menu. Imported builds always need an explicit selection. Turning imports off leaves installed versions available.
+
+Peat installs exactly the entries reviewed. Each entry is staged and published separately. If a later entry fails, earlier completed installations remain available. Open the same file again to select the remaining entries. Imports leave the default engine, existing environment choices, game overrides and license decisions unchanged.
+
+## CLI
+
+Export a combined v1 document, a renderer by itself or several entries by repeating either option. The single-profile form `peat engine manifest <profile>` still emits v0. Validation reads the document without downloading components.
+
+```sh
+peat engine manifest --engine x64-crossover26.3-r38 --renderer dxmt-a444716 > combined.json
+peat engine validate combined.json
+peat engine manifest --renderer d3dmetal-4.0b4 > renderer.json
+```
+
+Exported catalog IDs are reserved. Give your own builds unique IDs and update their versions, hashes, sources and compatibility. The [DXMT example](examples/renderer-dxmt.json) has a separate ID and uses the same pinned archive as the catalog. Review the file before running the install command.
+
+```sh
+peat engine validate docs/examples/renderer-dxmt.json
+peat engine install docs/examples/renderer-dxmt.json --trust
+peat renderer list --engine x64-crossover26.3-r38
+```
+
+`--trust` applies to one CLI import. A v1 file or remote import requires it. Use `--only <id>` to select an entry, and repeat the option for more entries. Without `--only` the CLI checks all IDs before starting. The app’s permission is unchanged. For a catalog download, use `peat engine install --profile <id>` or `peat renderer install <id>`.
+
+Pin the example for an environment named `Games` or restore the recommended version with one of these commands. The graphics mode stays unchanged.
+
+```sh
+peat renderer select Games dxmt example-dxmt-a444716
+peat renderer select Games dxmt standard
+```
+
+## Shared renderer entries
+
+| Field | Meaning |
+| --- | --- |
+| `id` | Stable release ID, up to 128 ASCII characters. Start with a letter or digit and use letters, digits, periods, underscores and hyphens. Catalog IDs, installed IDs, game and environment pins, `standard`, `licenses` and `imported` are reserved, ignoring case. |
+| `renderer` | One of `dxmt`, `dxvk`, `d3dmetal`, `mullion`, `vkd3d` (MetalVulkan) or `winemetalgl`. |
+| `version` | Short version shown in the menu. Use a new ID for every distinct build. |
+| `arch` | Wine process architecture, `x86_64` or `arm64`. |
+| `wineSHA256` | List of distinct, complete lowercase Wine archive digests. Copy `components.wine.sha256` from `peat engine manifest <profile>` for each supported build. Both architecture and checksum must match. |
+| `components` | Map of component roles to required renderer archives. Each uses the engine component fields `kind`, `url`, `sha256` and `extract`. Optional metadata includes `size` in bytes, `license`, `version`, `note` and `order`. |
+
+Every archive must have `kind: "renderer"` and a full lowercase SHA-256 digest. Use HTTPS with no embedded credentials. Only a local manifest can use absolute `file:///` archive URLs. A manifest is limited to 1 MiB. Peat uses the exact document reviewed in the app, even if the original URL changes.
+
+### Renderer archive layout
+
+For a single overlay, use the renderer name as the component key. `extract.into` must point to `renderers/<role>/wine` for the Wine subtree or `renderers/<role>` for a directory containing `wine/`. Use either `extract.subpath` or `extract.strip` to select a directory inside the archive. Peat checks for a renderer DLL in `wine/x86_64-windows/` or `wine/aarch64-windows/`, according to the architecture. Archive links must stay inside the selected subtree.
+
+* DXVK can add separate `d9vk` and `d9vk-modern` components.
+* D3DMetal requires `d3dmetal` and `d3dmetal-tsshim`. New releases use Apple’s signed `redist/lib` layout, including the license and acknowledgements. Export `d3dmetal-4.0b4` for the exact structure.
+* MetalVulkan supports a complete `vkd3d` overlay or the five-part layout exported by `peat engine manifest --renderer metalvulkan-14.0`.
+* WineMetalGL supports a ready-to-use overlay or the `module` layout exported by `peat engine manifest --renderer winemetalgl-4.9.1`.
+
+Peat checks archive digests and the staged layout, then publishes each overlay with its copy of the engine manifest under `$PEAT_HOME/renderers/imported/<id>/`. It never runs archive installer scripts. A custom build cannot set itself as a standard release, replace another ID, or modify an engine or Windows prefix during import.
+
+## Wine engine entries
 
 An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
@@ -20,13 +89,10 @@ The app checks for a newer standard when a compatible shared backend is already 
 
 D3DMetal 4.0 beta 4 comes from a [mirror of Apple’s GPTK redistributable](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). Peat checks the catalog SHA-256, verifies Apple’s signatures on the two frameworks and shared library, and keeps `License.rtf` and `Acknowledgements.rtf` with the overlay. The x86_64 Direct3D 12 export table matches the existing timestamp shim.
 
-## Contract and identity
+## Wine engine contract and identity
 
-The repository-owned [v0 JSON Schema](../schemas/engine-manifest-v0.schema.json)
-describes the format. `$schema` in a manifest is an optional editor annotation;
-Peat does not fetch it or require a format-version field. Both the app and CLI
-enforce `EngineManifest.validate()` before any installation side effects. JSON
-decoding itself remains permissive so older installed manifests stay readable.
+The [v0 JSON schema](../schemas/engine-manifest-v0.schema.json) describes each Wine entry and legacy single-engine files. The `$schema` field is an optional editor hint. Peat does not fetch it. Both the app and CLI enforce `EngineManifest.validate()` before installation. JSON decoding stays permissive so older installed manifests remain readable.
+
 CI resolves the [local profiles](../Packages/PeatCatalog/profiles) and runs the same Swift validation on each resulting manifest and on the [contract examples](../Tests/Fixtures/engine-manifest-validation.json). The schema is a reference for editors. The existing v0 schema identifier remains stable for compatibility.
 
 Required fields are `id`, `displayName`, `arch`, `minMacOS` and `components`:
@@ -43,11 +109,7 @@ Required fields are `id`, `displayName`, `arch`, `minMacOS` and `components`:
 `extract.into: "engine"`. Renderer components are accepted only in the legacy
 layout. A standalone renderer has its own catalog entry and installer.
 
-The app and CLI installer retain replacement behavior for repairs. Authors
-should publish a new ID when changing the assembly; IDs are labels, not content
-hashes, and replacement does not enforce immutability. The conventional `-rN`
-suffix is used for line/revision comparisons; it is not required for custom IDs
-and does not itself prove compatibility.
+A catalog repair can replace a damaged installation. A custom import needs a unique ID. The conventional `-rN` suffix identifies revisions and is optional for custom IDs.
 
 ## Components and assembly
 
@@ -147,13 +209,3 @@ xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arc
 ```
 
 Use `peat engine manifest` to print the resolved default manifest. Pass a profile ID to inspect a particular revision. An engine's `minMacOS` describes the runtime independently of Peat's macOS 27 deployment target.
-
-## Import from Settings
-
-Peat accepts local JSON files and direct HTTP or HTTPS manifest URLs up to 1 MiB. Prefer HTTPS. A web manifest may refer only to remote archives. A local manifest can also refer to absolute local `file://` URLs. Keep the archives available for repairs. URLs containing a username or password are rejected.
-
-Choose **File → Import Engine Manifest…** to select a JSON file. If custom imports are off, Peat shows the same trust warning as **Settings → Engine**. Only enable imports for a publisher you trust. For a link, use **Install from URL…** in the Engine tab.
-
-The review shows the architecture, macOS requirement and download sources. Peat installs the exact manifest reviewed, verifies component digests and keeps licence decisions local. It refuses to replace an installed engine, take an ID reserved by the catalog or reuse the ID of an engine assigned to an environment. A new build needs a new ID. Choose the installed engine explicitly for an environment.
-
-A matching hash establishes that the downloaded bytes match the manifest. An untrusted manifest can supply hashes for untrusted software. See [the security notes](../SECURITY.md#custom-engines).

@@ -15,8 +15,9 @@ final class CustomEngineManifestSourceTests: XCTestCase {
 
     func testRemoteJSONLoadsWithoutAPeatRepositoryRestriction() async throws {
         let manifest = try await CustomEngineImport.load(from: URL(string: "https://engines.example/engine.json?build=42")!, fetch: Self.response)
-        XCTAssertEqual(manifest.id, "custom-url-engine-r1")
-        XCTAssertEqual(manifest.components["wine"]?.url.absoluteString, "https://archives.example/wine.tar.gz")
+        XCTAssertTrue(manifest.isLegacyEngine)
+        XCTAssertEqual(manifest.engines.first?.id, "custom-url-engine-r1")
+        XCTAssertEqual(manifest.engines.first?.components["wine"]?.url.absoluteString, "https://archives.example/wine.tar.gz")
     }
 
     func testLocalFileAndRemoteJSONUseTheSameLoaderAndValidation() async throws {
@@ -24,17 +25,24 @@ final class CustomEngineManifestSourceTests: XCTestCase {
         defer { try? FileManager.default.removeItem(at: file) }
         try Self.manifestJSON.write(to: file)
         let manifest = try await CustomEngineImport.load(from: file)
-        XCTAssertEqual(manifest.id, "custom-url-engine-r1")
-        do {
-            _ = try await CustomEngineImport.load(from: file, reservedIDs: [manifest.id])
-            XCTFail("a reserved ID must fail for files too")
-        } catch { XCTAssertTrue(String(describing: error).contains("unique ID")) }
+        let engine = try XCTUnwrap(manifest.engines.first)
+        XCTAssertEqual(engine.id, "custom-url-engine-r1")
+        XCTAssertThrowsError(try engine.validateForCustomImport(reservedIDs: [engine.id]))
     }
 
     func testRemoteReservedIDIsRejectedBeforeEngineInstallation() async throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = PeatPaths(home: home)
+        let installer = EngineManifestInstaller(paths: paths)
+        let document = try await CustomEngineImport.load(from: URL(string: "https://engines.example/engine.json")!,
+                                                          fetch: Self.response)
+        let id = try XCTUnwrap(document.engines.first?.id)
+        try FileManager.default.createDirectory(at: paths.engine(id), withIntermediateDirectories: true)
+        try Self.manifestJSON.write(to: paths.engine(id).appending(path: "manifest.json"))
+        XCTAssertEqual(try installer.unavailable(in: document)[id], .installed)
         do {
-            _ = try await CustomEngineImport.load(from: URL(string: "https://engines.example/engine.json")!,
-                                                  reservedIDs: ["custom-url-engine-r1"], fetch: Self.response)
+            try await installer.install(document, selecting: [id])
             XCTFail("a reserved engine ID must fail")
         } catch { XCTAssertTrue(String(describing: error).contains("unique ID")) }
     }

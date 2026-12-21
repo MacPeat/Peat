@@ -17,9 +17,12 @@ struct EnginePane: View {
                     let unusedIDs = Set(removable.map(\.id))
                     let used = state.engines.filter { $0.id != engine.id && !unusedIDs.contains($0.id) }
                     let names = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
-                    PreferenceSection(title: L("Default engine"),
-                                      subtitle: L("Peat uses Wine to run Windows games on your Mac. New environments start with this version.")) {
-                        InstalledEngineRow(engine: engine, users: names[engine.id] ?? [], isDefault: true,
+                    let isDefault = engine.id == AppState.bundledManifestID
+                    PreferenceSection(title: isDefault ? L("Default engine") : L("Installed engine"),
+                                      subtitle: isDefault
+                                        ? L("Peat uses Wine to run Windows games on your Mac. New environments start with this version.")
+                                        : AppState.bundledManifest.map { String(format: L("New environments start with %@. Existing environments keep their engine."), $0.displayName) }) {
+                        InstalledEngineRow(engine: engine, users: names[engine.id] ?? [], isDefault: isDefault,
                                            upToDate: update == nil && engine.id == AppState.bundledManifestID)
                             .id(engine.id)
                         if let update {
@@ -56,7 +59,7 @@ struct EnginePane: View {
                     }
                 }
                 EngineDownloads(updateID: update?.id)
-                CustomEngineSettings()
+                EngineManifestSettings()
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 24)

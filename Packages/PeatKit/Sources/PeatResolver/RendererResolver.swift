@@ -9,15 +9,18 @@ public struct RendererRelease: Identifiable, Sendable {
     public let architecture: String
     public let wineChecksums: Set<String>
     public let standard: Bool
+    /// An imported release can only run after an explicit selection.
+    public let requiresPin: Bool
 
     public init(id: String, mode: GraphicsMode, version: String, architecture: String,
-                wineChecksums: Set<String>, standard: Bool) {
+                wineChecksums: Set<String>, standard: Bool, requiresPin: Bool = false) {
         self.id = id
         self.mode = mode
         self.version = version
         self.architecture = architecture
         self.wineChecksums = wineChecksums
         self.standard = standard
+        self.requiresPin = requiresPin
     }
 }
 
@@ -41,10 +44,11 @@ public struct RendererResolver: Sendable {
                        installed: (String) -> Bool) -> RendererRelease? {
         let options = compatible.filter { $0.mode == mode }
         if let pin { return options.first { $0.id == pin && installed($0.id) } }
-        if let standard = options.first(where: { $0.standard }) {
+        let automatic = options.filter { !$0.requiresPin }
+        if let standard = automatic.first(where: { $0.standard }) {
             return installed(standard.id) ? standard : nil
         }
         // Optional backends such as MetalVulkan become available after download.
-        return options.first { installed($0.id) }
+        return automatic.first { installed($0.id) }
     }
 }
