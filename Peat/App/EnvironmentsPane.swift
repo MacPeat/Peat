@@ -116,7 +116,7 @@ private struct EnvironmentIdentity: View {
     let bottle: Bottle
 
     var body: some View {
-        let footprint = LibraryIndex.footprint(of: bottle.name, items: state.libraryItems,
+        let footprint = LibraryIndex.footprint(of: bottle.name, items: state.libraryInstallations,
                                                steamGames: state.gamesByBottle[bottle.name] ?? [])
         VStack(alignment: .leading, spacing: 3) {
             HStack(spacing: 9) {

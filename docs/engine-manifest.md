@@ -8,7 +8,7 @@ Existing single-engine v0 documents, including Highball builds with embedded ren
 
 ## Import from Settings
 
-1. Choose **File → Import Engine Manifest…** or **Settings → Engine → Custom imports**. Imports start off. The permission covers both engines and renderers.
+1. In **Settings → Engines**, enable **Allow custom engine manifests**. This permission starts off and covers both engines and renderers. Choose **Import Engine Manifest…** there or from the **File** menu.
 2. Choose a JSON file or paste a direct HTTPS URL. Peat reads up to 1 MiB. A web manifest may only use remote archives. Local manifests can also use absolute `file:///` URLs. Legacy engine files still support HTTP.
 3. Review the ID, architecture, component sources and checksums. For a renderer, also check compatible Wine builds. In a combined document, check the items to install. A reserved ID or already installed build stays visible and cannot be overwritten.
 4. Only confirm if you trust the publisher. These packages can run native code with access to your files. SHA-256 checks the bytes against the manifest. Peat does not authenticate the publisher. See the [security notes](../SECURITY.md#custom-engine-manifests).
@@ -75,7 +75,7 @@ The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatR
 
 | Family | Layout and selection |
 | --- | --- |
-| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Choose an optional overlay during setup, in the graphics menu, in Settings → Engine or via `peat renderer install`. |
+| `wine` | The engine owns Wine and its support files. Standard renderers are prepared separately on environment creation. Choose an optional overlay during setup, in the graphics menu, in Settings → Engines or via `peat renderer install`. |
 | `metalSharp` | Peat extracts the upstream ZIP intact, verifies the app signature and uses `Contents/MacOS/wine` and `wineserver`. The signed launcher owns its loader. `GRAPHICS_BACKEND` selects an included backend. Its `dxmt` value activates Mullion. |
 | `highball` or missing | Legacy manifests may include renderer components. Peat looks under `renderers/<name>` before `frameworks/renderer/<name>` inside that engine. |
 

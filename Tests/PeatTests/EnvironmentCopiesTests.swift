@@ -14,6 +14,69 @@ final class EnvironmentCopiesTests: XCTestCase {
 
     // MARK: Where a shared game lives
 
+    func testOverviewUsesEachInstalledSteamCopyAndItsOwnStatus() throws {
+        let updating = SteamGame(appid: 42, name: "Puzzle", installdir: "Puzzle", sizeOnDisk: 20,
+                                 stateFlags: 6, lastPlayed: Date(timeIntervalSince1970: 10))
+        let rows = LibraryIndex.build(
+            bottles: [bottle("Other"), bottle("Games"), bottle("Partial")],
+            steamByBottle: ["Other": [updating], "Games": [steam(42, "Puzzle", size: 30)],
+                            "Partial": [steam(42, "Puzzle", ready: false)]],
+            macInstalled: [steam(42, "Puzzle", size: 40)], epicOwned: [], epicInstalls: [:],
+            plays: ["steam:42": .init(lastPlayedAt: Date(timeIntervalSince1970: 20), bottle: "Games")]
+        ).flatMap(\.installations)
+        XCTAssertEqual(rows.count, 3)
+        XCTAssertEqual(Set(rows.map(\.installationID)).count, 3)
+        XCTAssertEqual(Set(rows.map(\.id)), ["steam:42"])
+        XCTAssertEqual(rows.filter(\.installedOnMac).map(\.sizeOnDisk), [40])
+        XCTAssertEqual(rows.filter(\.readyOnWindows).map(\.bottleName), ["Games"])
+        XCTAssertEqual(rows.filter(\.needsSteamUpdate).map(\.bottleName), ["Other"])
+        XCTAssertTrue(rows.filter(\.installed).allSatisfy { !$0.installedOnMac && $0.hasSeparateMacCopy })
+        XCTAssertEqual(LibraryIndex.installedForHome(rows).map(\.sizeOnDisk), [30, 20, 40])
+    }
+
+    func testOverviewKeepsEveryGOGInstallationAndOnlyOneOwnedRecord() {
+        let game = GOGStore.InstalledGame(id: "3", title: "Game", folder: bottle("Games").driveC,
+                                          buildID: nil, clientID: nil, dlcIDs: [], tasks: [])
+        let rows = LibraryIndex.build(
+            bottles: [bottle("Games"), bottle("Test")], steamByBottle: [:], epicOwned: [], epicInstalls: [:],
+            gogGames: [.init(id: "7", title: "Owned")],
+            gogInstalledByBottle: ["Test": [game], "Games": [game]], gogMacInstalled: ["3"]
+        ).flatMap(\.installations)
+        XCTAssertEqual(rows.filter(\.installed).compactMap(\.bottleName), ["Games", "Test"])
+        XCTAssertEqual(rows.filter(\.installedOnMac).map(\.id), ["gog:3"])
+        XCTAssertEqual(rows.filter { !$0.installedAnywhere }.map(\.id), ["gog:7"])
+    }
+
+    func testAmbiguityRequiresAChoiceAndMissingChoiceNeverFallsBack() {
+        XCTAssertNil(EnvironmentDestination.resolved([]))
+        XCTAssertNil(EnvironmentDestination.resolved(["Games", "Other"]))
+        XCTAssertNil(EnvironmentDestination.resolved(["Games"], explicit: "Removed"))
+        XCTAssertEqual(EnvironmentDestination.resolved(["Games"]), "Games")
+        XCTAssertEqual(EnvironmentDestination.resolved(["Games", "Other"], explicit: "Other"), "Other")
+    }
+
+    func testClientNavigationShowsTheGameWithoutPlayingIt() {
+        XCTAssertEqual(SteamLibrary.clientURL(for: 123).absoluteString, "steam://nav/games/details/123")
+        XCTAssertEqual(SteamLibrary.clientURL(for: nil).absoluteString, "steam://open/main")
+        XCTAssertEqual(SteamLibrary.clientURL(for: 0).absoluteString, "steam://open/main")
+    }
+
+    func testImportedLauncherMustExistInTheRequestedEnvironment() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        var target = Bottle(url: root, settings: BottleSettings(name: "Other", engineID: "wine"))
+        let pin = Pin(name: "Steam", path: "Program Files (x86)/Steam/steam.exe", arguments: ["-silent"])
+        let client = pin.executableURL(driveC: target.driveC)
+        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data().write(to: client)
+        XCTAssertNil(GameLauncher.steam.installedPin(in: target))
+        try SyntheticPE.make(exportName: "steam.exe").write(to: client)
+        XCTAssertEqual(GameLauncher.steam.installedPin(in: target)?.path, pin.path)
+        XCTAssertNil(GameLauncher.steam.installedPin(in: bottle("Games")))
+        target.settings.pins = [pin]
+        XCTAssertEqual(GameLauncher.steam.installedPin(in: target)?.arguments, ["-silent"])
+    }
+
     func testTheDefaultEnvironmentHoldsASharedGameBeforeOneSortedEarlierByName() {
         let clean = bottle("Clean"), games = bottle("Games")
         let both = ["Clean": [steam(1, "Streets of Rage 4")], "Games": [steam(1, "Streets of Rage 4")]]

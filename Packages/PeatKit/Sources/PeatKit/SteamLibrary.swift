@@ -71,6 +71,12 @@ public struct SteamGame: Identifiable, Sendable, Hashable {
 }
 
 public enum SteamLibrary {
+    /// Ask the client to show its library without starting a game.
+    public static func clientURL(for appID: Int?) -> URL {
+        guard let appID, appID > 0 else { return URL(string: "steam://open/main")! }
+        return URL(string: "steam://nav/games/details/\(appID)")!
+    }
+
     /// Path of the Windows Steam install inside a bottle, if present.
     public static func steamRoot(of bottle: Bottle) -> URL? {
         steamRoot(driveC: bottle.driveC)

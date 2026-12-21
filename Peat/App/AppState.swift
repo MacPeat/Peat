@@ -5,7 +5,7 @@ import Observation
 import os
 
 /// The Settings tabs, so a deep link can select one.
-enum SettingsTab: Hashable { case general, environments, engine, recipes, troubleshooting }
+enum SettingsTab: Hashable { case general, environments, engines, recipes, troubleshooting }
 enum EnvironmentPage: Hashable { case programs, components, advanced }
 
 /// File commands can arrive before the Settings window has been created.
@@ -15,7 +15,7 @@ enum SettingsImport {
     var tab: SettingsTab {
         switch self {
         case .recipe: .recipes
-        case .engineManifest: .engine
+        case .engineManifest: .engines
         }
     }
 }
@@ -39,13 +39,19 @@ final class AppState {
     var engines: [InstalledEngine] = []
     /// frame generation shim directory per engine id, resolved once in refresh() so the settings view does not repair links on every redraw
     var lsfgShimDirs: [String: URL] = [:]
-    var bottles: [Bottle] = []
+    var bottles: [Bottle] = [] {
+        didSet { refreshLauncherPins() }
+    }
+    var showAddGames = false
+    var pendingDestination: EnvironmentRequest?
+    private(set) var launcherPins: [GameLauncher: [String: Pin]] = [:]
+    var storeRequest: StoreRequest?
     /// Directories under bottles/ that aren't loadable bottles. Shown alongside the real
     /// ones so a bottle whose settings file is gone still has somewhere to be acted on (#38).
     var damagedBottles: [DamagedBottle] = []
     /// Bottles with a delete in flight. Their rows show it and refuse a second click.
     var deletingBottles: Set<String> = []
-    // The Settings selection is independent of the default used for new games.
+    // The Settings selection never supplies a launch or install destination.
     var selectedBottle: String? {
         didSet { if oldValue != selectedBottle { environmentPage = nil } }
     }
@@ -239,8 +245,8 @@ final class AppState {
     func offerRendererTrial(for record: SessionRecord) {
         postPlay = nil
         guard let bottle = bottles.first(where: { $0.name == record.bottle }), let engine = engine(for: bottle),
-              let item = libraryItems.first(where: { $0.steamAppID != nil && $0.steamAppID == record.appid })
-                ?? libraryItems.first(where: { $0.title == record.title && $0.bottleName == record.bottle }) else { return }
+              let item = libraryInstallations.first(where: { $0.bottleName == record.bottle && $0.steamAppID != nil && $0.steamAppID == record.appid })
+                ?? libraryInstallations.first(where: { $0.title == record.title && $0.bottleName == record.bottle }) else { return }
         // A game that came up in a corner of the screen, with the mouse landing away from what it
         // draws, is not asking for another graphics mode: it asked for a fullscreen size the Mac
         // did not switch to, and every mode behaves the same (highball#67, #103). The log says
@@ -333,7 +339,23 @@ final class AppState {
 
     // MARK: One Library (Phase 2)
 
-    var libraryItems: [LibraryItem] = []
+    /// Store records retain the shared identity for names, covers, recipes and links.
+    var libraryItems: [LibraryItem] = [] {
+        didSet { libraryInstallations = libraryItems.flatMap(\.installations) }
+    }
+    private(set) var libraryInstallations: [LibraryItem] = []
+
+    func liveInstallation(for item: LibraryItem) -> LibraryItem? {
+        if let match = libraryInstallations.first(where: { $0.installationID == item.installationID }) {
+            return match
+        }
+        if item.source == .pin { return LibraryIndex.pinItem(withSameProgramAs: item, in: libraryInstallations) }
+        // A newly installed game or a moved Epic folder can acquire a different address.
+        // Removing one copy must never redirect an open page to another installed copy.
+        guard !item.installedAnywhere || item.source == .epic else { return nil }
+        let matches = libraryInstallations.filter { $0.id == item.id }
+        return matches.count == 1 ? matches.first : nil
+    }
     var libraryPlays: [String: LibraryStore.PlayRecord] = [:]
     var libraryStore: LibraryStore { LibraryStore(paths: paths) }
 
@@ -545,7 +567,7 @@ final class AppState {
     var steamForMacInstalled: Bool { steamForMacApp != nil }
 
     /// Opens a steam:// URL with Steam for Mac itself, never the scheme's default handler.
-    private func openInSteamForMac(_ url: URL) -> Bool {
+    func openInSteamForMac(_ url: URL) -> Bool {
         guard let app = steamForMacApp else { return false }
         NSWorkspace.shared.open([url], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
         return true
@@ -636,7 +658,7 @@ final class AppState {
     }
 
     func macSteamBuild(for item: LibraryItem) -> MacSteamBuild? {
-        guard item.source == .steam else { return nil }
+        guard item.source == .steam, !item.hasSeparateMacCopy else { return nil }
         return MacSteamBuild.resolve(entry: gameDB.entry(for: item), storeMac: item.steamAppID.flatMap { macFlags[$0] },
                                      installedOnMac: item.installedOnMac,
                                      appInfo: item.steamAppID.flatMap { macAppInfoByAppID[$0] })
@@ -1031,7 +1053,7 @@ final class AppState {
     /// the sync its window needs) and receives it as an argument. Nothing is automated.
     func installSteamGame(_ item: LibraryItem) {
         guard item.source == .steam, let appid = item.steamAppID,
-              let bottle = item.bottleName.flatMap({ name in bottles.first { $0.name == name } }) ?? defaultBottle,
+              let bottle = destinations.first(where: { $0.name == item.bottleName }),
               let engine = engine(for: bottle) else { return }
         // An environment without Steam (one made by an older "New environment", which left Steam
         // out) gets Steam first, then the same button installs the game. It used to run a
@@ -1060,19 +1082,18 @@ final class AppState {
         }
     }
 
-    /// Epic installs into the item's resolved bottle, else the selected one, else the first — a
-    /// menu in the detail view refines it, never a modal prerequisite. Steam hands off to Steam.
+    /// An account's list of owned games is not an explicit installation destination.
     func install(_ item: LibraryItem) {
-        if item.source == .steam { installSteamGame(item); return }
-        if item.source == .gog {
-            guard let target = item.bottleName.flatMap({ name in bottles.first { $0.name == name } }) ?? defaultBottle else { return }
-            gogInstall(item, in: target)
-            return
+        chooseEnvironment(String(format: L("Install %@"), displayTitle(item)), canCreate: true) { state, target in
+            switch item.source {
+            case .steam: state.installSteamGame(item.homed(in: target.name))
+            case .gog: state.gogInstall(item, in: target)
+            case .epic:
+                guard let game = state.epicOwned.first(where: { $0.app_name == item.epicAppName }) else { return }
+                state.epicInstall(game, in: target)
+            default: break
+            }
         }
-        guard item.source == .epic,
-              let game = epicOwned.first(where: { $0.app_name == item.epicAppName }) else { return }
-        guard let target = item.bottleName.flatMap({ name in bottles.first { $0.name == name } }) ?? defaultBottle else { return }
-        epicInstall(game, in: target)
     }
 
     private func recordPlay(_ item: LibraryItem) {
@@ -1163,7 +1184,7 @@ final class AppState {
     var pendingRunBottle: String?
 
     /// A Windows program double-clicked in Finder, or opened with Peat from Open With
-    /// (issue #90). Same dialog as a dropped or chosen file: run it in the default environment,
+    /// (issue #90). Same dialog as a dropped or chosen file: choose the environment,
     /// or run and keep it in Programs. Anything that is not a program says so instead of doing nothing.
     func openFile(_ url: URL) {
         if Self.isDiscImage(url) { openDiscImage(url, in: nil); return }
@@ -1713,6 +1734,7 @@ final class AppState {
     /// opens only from its Details button (or `showLogSheet` for the rare case that needs it).
     private func runBusy(_ title: String, expected: String? = nil, showLogSheet: Bool = false,
                          done: DoneState? = nil, stop: BusyStop? = nil, cleanup: (() -> Void)? = nil,
+                         afterSuccess: (() -> Void)? = nil,
                          _ work: @escaping () async throws -> Void) {
         // One busy operation at a time: a second call would reset the sheet's state under the
         // first and end it early when the second finishes (found in review, 2026-09-04).
@@ -1721,11 +1743,13 @@ final class AppState {
         busyStartedAt = Date(); busyExpected = expected; lastOutputAt = nil; doneState = nil; busyDoneOverride = nil
         busyStop = stop; busyProgress = nil; transferRate = nil; transferSamples = []; stopRequested = false
         busyTask = Task { [self] in
+            var succeeded = false
             // On failure, dismiss the log sheet ourselves: SwiftUI defers the error alert
             // until the sheet closes, so a stuck sheet showed "Done" over a failed install
             // and hid the alert until the user clicked Close (issues #27/#28).
             do {
                 try await work()
+                succeeded = true
                 let d = busyDoneOverride ?? done ?? DoneState(title: L("Done"), ctaTitle: nil, cta: nil)
                 doneState = d.silent ? nil : d
             } catch {
@@ -1743,13 +1767,14 @@ final class AppState {
                 } else {
                     // A retry is the same operation with the same closure; the sheet's own state
                     // resets when runBusy starts again.
-                    fail(error, retry: { [weak self] in self?.runBusy(title, expected: expected, showLogSheet: showLogSheet, done: done, stop: stop, cleanup: cleanup, work) })
+                    fail(error, retry: { [weak self] in self?.runBusy(title, expected: expected, showLogSheet: showLogSheet, done: done, stop: stop, cleanup: cleanup, afterSuccess: afterSuccess, work) })
                 }
             }
             cleanup?()
             let repairAfterStop = stopRequested ? stop?.bottleToRepair : nil
             busy = false; busyStop = nil; busyProgress = nil; transferRate = nil; busyTask = nil
             refresh()
+            if succeeded && !stopRequested { afterSuccess?() }
             if let bottle = repairAfterStop, let fresh = bottles.first(where: { $0.name == bottle.name }) {
                 repairBottle(fresh)
             }
@@ -1919,7 +1944,7 @@ final class AppState {
         }
     }
 
-    /// The environment new games go into: the one named Games, else the first.
+    /// A fallback for setup and Settings. Launch and installation actions resolve their own destination.
     var defaultBottle: Bottle? {
         bottles.first { $0.name == Self.defaultEnvironmentName }
             ?? bottles.first { steamInstalled(in: $0) }
@@ -1939,63 +1964,14 @@ final class AppState {
         }
     }
 
-    /// Installs Steam into the default environment and opens its window (the "Where are your
-    /// games?" card). Steam's own first start follows, on the strip.
-    /// Opens a launcher's window if it is installed in the default environment, else installs it.
-    /// The launcher's pin is named by its short label (see BottleView.launcherMeta / recipes).
-    func openOrInstallLauncher(_ id: String, short: String) {
-        guard let bottle = defaultBottle else { makeDefaultEnvironment(); return }
-        let fresh = bottles.first { $0.name == bottle.name } ?? bottle
-        if let pin = installedLauncherPin(id, short: short, in: fresh) {
-            launch(pin: pin, in: fresh)
-        } else {
-            applyRecipe(id, to: fresh)
-        }
-    }
-
-    func launcherInstalled(_ id: String) -> Bool {
-        guard let bottle = defaultBottle, let short = BottleView.launcherMeta.first(where: { $0.id == id })?.short else { return false }
-        return installedLauncherPin(id, short: short, in: bottle) != nil
-    }
-
-    /// A launcher counts as installed when its recipe is recorded and its program is there. The
-    /// record alone said Open over an EA app whose install had been stopped or rolled back, and
-    /// the tile then only ever started a missing program and never offered the installer again
-    /// (highball#861). A recorded launcher whose program is gone installs again from its tile.
-    func installedLauncherPin(_ id: String, short: String, in bottle: Bottle) -> Pin? {
-        guard bottle.settings.recipes.contains(id),
-              let pin = bottle.settings.pins.first(where: { $0.name.lowercased().hasPrefix(short.lowercased().prefix(5)) }),
-              FileManager.default.fileExists(atPath: pin.executableURL(driveC: bottle.driveC).path) else { return nil }
-        return pin
-    }
-
-    func installSteam() {
-        guard let bottle = defaultBottle else { makeDefaultEnvironment(); return }
-        let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
-        if steamInstalled(in: bottle) {   // already there: open it, never run the installer again
-            launch(pin: Pin(name: "Steam", path: Pin.storagePath(for: steam, driveC: bottle.driveC)), in: bottle)
-            return
-        }
-        applyRecipe("steam", to: bottle, then: DoneState(
-            title: L("Steam is installed"), ctaTitle: L("Open Steam"),
-            cta: { [weak self] in
-                guard let self, let fresh = self.bottles.first(where: { $0.name == bottle.name }) else { return }
-                self.launch(pin: Pin(name: "Steam", path: Pin.storagePath(for: steam, driveC: fresh.driveC)), in: fresh)
-            }))
-    }
-
-    /// The launcher shortcut never installs Steam or picks a different environment.
-    var defaultSteamBottle: Bottle? {
-        guard let bottle = defaultBottle, steamInstalled(in: bottle) else { return nil }
-        return bottle
-    }
-
-    /// The other environments with a Steam of their own, by name. The toolbar's Open Steam only
-    /// ever opened the default environment's, so a game living in another one could not reach its
-    /// Steam from there (highball#537); these are offered beside it.
-    var otherSteamBottles: [Bottle] {
-        bottles.filter { $0.name != defaultBottle?.name && !deletingBottles.contains($0.name) && steamInstalled(in: $0) }
-            .sorted { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+    /// Cache the filesystem probes once per environment refresh, away from cover drawing.
+    private func refreshLauncherPins() {
+        launcherPins = Dictionary(uniqueKeysWithValues: GameLauncher.allCases.map { launcher in
+            let clients = bottles.compactMap { bottle in
+                launcher.installedPin(in: bottle).map { (bottle.name, $0) }
+            }
+            return (launcher, Dictionary(clients, uniquingKeysWith: { first, _ in first }))
+        })
     }
 
     func steamLauncherTitle(in bottle: Bottle) -> String {
@@ -2110,7 +2086,7 @@ final class AppState {
             cta: { [weak self] in
                 guard let self else { return }
                 self.refresh()
-                self.play(self.libraryItems.first { $0.id == item.id } ?? item)
+                if let live = self.liveInstallation(for: item) { self.play(live) }
             }))
     }
 
@@ -2165,7 +2141,8 @@ final class AppState {
                                  guard let self else { return }
                                  if carried.value {
                                      self.refresh()
-                                     self.play((self.libraryItems.first { $0.id == item.id } ?? item).homed(in: name))
+                                     self.play((self.libraryItems.first { $0.id == item.id } ?? item).homed(in: name),
+                                               windowsBuild: true)
                                  } else {
                                      self.installSteamGame(item.homed(in: name))
                                  }
@@ -2302,7 +2279,8 @@ final class AppState {
                 case .carried:
                     self.appendLog("\(item.title): carried over from '\(source.name)' to '\(env.name)' as a clone, no download and no extra disk space")
                     self.refresh()
-                    self.play((self.libraryItems.first { $0.id == item.id } ?? item).homed(in: env.name))
+                    self.play((self.libraryItems.first { $0.id == item.id } ?? item).homed(in: env.name),
+                              windowsBuild: true)
                 case .skipped(let why):
                     self.appendLog("\(item.title): not carried over from '\(source.name)': \(why); the Steam in '\(env.name)' installs it")
                     self.installSteamGame(item.homed(in: env.name))
@@ -2377,7 +2355,7 @@ final class AppState {
         let pinEngine = engineMenu()?.isHistorical(target.id) == true
         runBusy(String(format: L("Creating the %@ environment — first boot takes about 90 seconds"), name),
                 done: DoneState(title: String(format: L("The %@ environment is ready"), name), ctaTitle: nil, cta: nil),
-                stop: .cancelTask(label: L("Stop"))) { [self] in
+                stop: .cancelTask(label: L("Stop")), afterSuccess: completed) { [self] in
             var fresh: InstalledEngine?
             if let download {
                 await MainActor.run { self.stage = String(format: L("Downloading engine %@"), download.id) }
@@ -2396,7 +2374,7 @@ final class AppState {
                 let notes = try await runner.apply(recipe, resolve: { Self.recipe($0) }) { line in Task { @MainActor in self.appendLog(line) } }
                 for n in notes { await MainActor.run { self.appendLog("note: \(n)") } }
             }
-            await MainActor.run { self.selectedBottle = bottle.name; completed() }
+            await MainActor.run { self.selectedBottle = bottle.name }
         }
     }
 
@@ -2470,9 +2448,13 @@ final class AppState {
         pin.path.lowercased().hasSuffix("steam/steam.exe")
     }
 
-    /// Pins whose launch session is still active — a second click would kill and restart the
-    /// wineserver under the live session (issue #13's crash sequence), so it's refused instead.
-    private var launchingPins: Set<UUID> = []
+    /// A recipe or a duplicated environment can reuse the same pin ID.
+    /// Only a second launch in the same Wine prefix risks restarting its wineserver.
+    private struct LaunchingPin: Hashable {
+        let prefix: URL
+        let id: UUID
+    }
+    private var launchingPins: Set<LaunchingPin> = []
 
     // MARK: Play from outside the app (UX plan §3.9)
 
@@ -2493,7 +2475,10 @@ final class AppState {
             guard request.token == PlayLink.token(in: paths) else {
                 fail(PeatError.failed(L("That launcher link did not come from one of your Peat apps."))); return
             }
-            openOrInstallLauncher(id, short: BottleView.launcherMeta.first { $0.id == id }?.short ?? id)
+            if let launcher = GameLauncher(rawValue: id) {
+                if environments(with: launcher).isEmpty { addLauncher(launcher) }
+                else { openLauncher(launcher) }
+            }
             return
         }
         resolvePlayLink(request)
@@ -2506,7 +2491,7 @@ final class AppState {
             ?? LibraryIndex.pinItem(forLink: request.target, in: libraryItems)
             ?? LibraryIndex.coveredPinItem(forLink: request.target, bottles: bottles, gogInstalledByBottle: gogInstalledByBottle) {
             deferredPlayLink = nil
-            if request.token == PlayLink.token(in: paths) { play(item) } else { pendingPlayLink = item }
+            if request.token == PlayLink.token(in: paths) { playFromLink(item) } else { pendingPlayLink = item }
             return
         }
         // Not there yet. Epic's owned list arrives after refresh() on a cold launch; wait for the
@@ -2534,10 +2519,10 @@ final class AppState {
     /// The program an item runs: the largest .exe in a Steam or Epic game's folder, a pin's own.
     /// Finding it walks the game's folder, so the answer is kept per item until the next
     /// library refresh: views ask on every evaluation.
-    private var executableCache: [String: URL] = [:]
+    private var executableCache: [LibraryItem.InstallationID: URL] = [:]
     /// Installed games whose folder holds no program the search recognises, kept for the same
     /// span: without it a page would walk such a folder five levels deep on every evaluation.
-    private var executableMisses: Set<String> = []
+    private var executableMisses: Set<LibraryItem.InstallationID> = []
     /// Both are dropped whenever the install records change, not only at a full refresh: a game's page opened while
     /// the game downloaded found no program yet, and that answer stood until the app restarted, so the per-program
     /// settings, Display mode among them, stayed hidden once the install finished (one way the switch went missing
@@ -2547,11 +2532,11 @@ final class AppState {
         executableMisses.removeAll()
     }
     func programExecutable(for item: LibraryItem) -> URL? {
-        if let hit = executableCache[item.id] { return hit }
-        if executableMisses.contains(item.id) { return nil }
+        if let hit = executableCache[item.installationID] { return hit }
+        if executableMisses.contains(item.installationID) { return nil }
         let found = findProgramExecutable(for: item)
-        if let found { executableCache[item.id] = found }
-        else if programFolder(for: item) != nil { executableMisses.insert(item.id) }
+        if let found { executableCache[item.installationID] = found }
+        else if programFolder(for: item) != nil { executableMisses.insert(item.installationID) }
         return found
     }
     private func findProgramExecutable(for item: LibraryItem) -> URL? {
@@ -3092,6 +3077,16 @@ final class AppState {
 
     func session(forAppID appid: Int) -> GameSession? { runningSessions.first { $0.appid == appid } }
 
+    /// Stop belongs only to the installation that actually started this session.
+    func session(for item: LibraryItem) -> GameSession? {
+        guard let environment = item.windowsEnvironmentName else { return nil }
+        return runningSessions.first { session in
+            guard session.bottleName == environment else { return false }
+            if let appID = item.steamAppID { return session.appid == appID }
+            return session.libraryID == item.id || (session.libraryID == nil && session.title == item.title)
+        }
+    }
+
     private func beginSession(_ session: GameSession, processList: String) {
         runningSessions.append(session)
         appendLog("\(session.title) is running")
@@ -3255,7 +3250,7 @@ final class AppState {
         Task.detached { try? runner.kill() }
     }
 
-    func launch(pin: Pin, in bottle: Bottle) {
+    func launch(pin: Pin, in bottle: Bottle, steamDetails: Int? = nil) {
         // A program its GOG tile stands for plays as that game, with comet and cloud saves,
         // wherever it was started from (the environment's Programs list, a tile from before).
         // It runs the program and arguments the player picked, whatever the GOG tile plays.
@@ -3273,7 +3268,7 @@ final class AppState {
             return
         }
         // The Programs list can start the pin directly, without going through Play.
-        let item = libraryItems.first { $0.pinID == pin.id }
+        let item = libraryItems.first { $0.pinID == pin.id && $0.bottleName == bottle.name }
         let bottle = bottle.applying(item.flatMap { libraryOverrides[$0.id] })
         guard let engine = engine(for: bottle) else { return }
         let entry = item.flatMap { gameDB.entry(for: $0) }
@@ -3289,13 +3284,14 @@ final class AppState {
             pendingD3DMetal = (item, bottle, engine)
             return
         }
-        guard !launchingPins.contains(pin.id) else {
+        let launchKey = LaunchingPin(prefix: bottle.url.resolvingSymlinksInPath(), id: pin.id)
+        guard !launchingPins.contains(launchKey) else {
             fail(PeatError.failed(String(format: L("%@ is already starting or running. If its window never appeared, stop the environment's processes in Settings, then try again."), String(describing: pin.name))))
             return
         }
         // runBusy refuses a second operation silently; the pin must not be marked as launching then.
         guard !busy else { return }
-        launchingPins.insert(pin.id)
+        launchingPins.insert(launchKey)
         // Steam's very first launch bootstraps its client for 15–25 minutes and looks frozen the
         // whole time (#31, #9). Detect it (no CEF dir yet) and show the progress sheet with honest
         // expectations instead of launching silently into what reads as a hang.
@@ -3309,7 +3305,7 @@ final class AppState {
                 expected: steamFirstBoot ? L("usually 15–25 minutes; long quiet stretches are normal") : nil,
                 done: .handedOff,
                 stop: .killBottle(bottle, label: L("Stop")),
-                cleanup: { [weak self] in self?.launchingPins.remove(pin.id) }) { [self] in
+                cleanup: { [weak self] in self?.launchingPins.remove(launchKey) }) { [self] in
             let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
             var extraEnvironment = gameEnvironment
             // A Steam client left running by a game launch answers a new steam.exe by swallowing
@@ -3326,7 +3322,7 @@ final class AppState {
                 await MainActor.run { self.appendLog("Steam was running with D3DMetal, which leaves its window black, so it restarts with \(Renderer.displayName(window))") }
                 try await runner.stopSteam()
             }
-            if isSteamUI(pin), let shown = try await runner.showRunningSteam(onOutput: { line in Task { @MainActor in self.appendLog(line) } }) {
+            if isSteamUI(pin), let shown = try await runner.showRunningSteam(appID: steamDetails, onOutput: { line in Task { @MainActor in self.appendLog(line) } }) {
                 await MainActor.run { self.appendLog("Steam was already running; asked it to show its window") }
                 if shown.crashedEarly { /* the forward exits at once by design; not a crash */ }
                 return
@@ -3338,6 +3334,9 @@ final class AppState {
             }
             let extra = extraEnvironment
             var started = pin
+            if let steamDetails {
+                started.arguments.append(SteamLibrary.clientURL(for: steamDetails).absoluteString)
+            }
             if isSteamUI(pin), let mode = SteamRestart.windowRenderer(shortcut: pin.renderer, environment: bottle.settings.renderer,
                                                                       dxmtRuns: Renderer.dxmt.availability(in: engine) == .available) {
                 started.renderer = mode
@@ -4078,16 +4077,18 @@ final class AppState {
         guard status == 0 else { throw PeatError.processFailed(command: "legendary uninstall", status: status, output: tail.text) }
     }
 
-    /// Replaces an Epic game's Mac build with the Windows one in the default environment
+    /// Replaces an Epic game's Mac build with the Windows one in the chosen environment
     /// (legendary keeps one build per game), through EpicBuildSwitch: the Mac files stay until
     /// the Windows build is in, and a Stop or a failure puts the Mac build back as it was.
     func epicSwitchToWindows(_ item: LibraryItem) {
+        chooseEnvironment(String(format: L("Install %@"), displayTitle(item)), canCreate: true) { state, bottle in
+            state.epicSwitchToWindows(item, in: bottle)
+        }
+    }
+
+    private func epicSwitchToWindows(_ item: LibraryItem, in bottle: Bottle) {
         guard let app = item.epicAppName, let game = epicOwned.first(where: { $0.app_name == app }),
               refuseWhileRunning(item) else { return }
-        guard let bottle = defaultBottle else {
-            fail(PeatError.failed(L("Make an environment first: the Windows version installs into one.")))
-            return
-        }
         epicDownload(title: String(format: L("Installing %@"), game.app_title), history: (app, bottle.driveC),
                      wrap: epicBuildSwitch(item, app: app, oldPath: epicMacInstalls[app], oldPlatform: "Mac", hasNewBuild: { true })) { store, control, onLine in
             try store.install(app, into: bottle, control: control, onLine: onLine)
@@ -4954,7 +4955,7 @@ final class AppState {
         let id = "pin:\(bottle.name):\(pin.id.uuidString)"
         guard let covered = LibraryIndex.gogCoveredPins(bottles: [bottle], gogInstalledByBottle: gogInstalledByBottle)
             .first(where: { $0.pinItemID == id }),
-              let item = libraryItems.first(where: { $0.id == covered.gogItemID }) else { return nil }
+              let item = libraryInstallations.first(where: { $0.id == covered.gogItemID && $0.bottleName == bottle.name }) else { return nil }
         return (item, covered)
     }
 
@@ -5761,7 +5762,7 @@ final class AppState {
 
     /// GOG or Epic lists a Mac version and the database row does not say otherwise (StoreMacBuild).
     func macListed(_ item: LibraryItem) -> Bool {
-        StoreMacBuild.listed(item.macListed, entry: gameDB.entry(for: item))
+        !item.hasSeparateMacCopy && StoreMacBuild.listed(item.macListed, entry: gameDB.entry(for: item))
     }
 
     /// An installed game's folder and saves as they are on disk now.
@@ -6308,7 +6309,6 @@ final class AppState {
         try? BundledData.shared.recipes[id]
     }
 
-    static let launcherRecipes = ["steam", "epic-games", "battle-net", "gog-galaxy", "ea-app", "ubisoft-connect", "rockstar"]
 }
 
 import UniformTypeIdentifiers

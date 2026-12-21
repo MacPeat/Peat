@@ -1,7 +1,7 @@
 import PeatKit
 import SwiftUI
 
-/// A checked row changes a selection. The same list in Engine settings only
+/// A checked row changes a selection. The same list in Engines settings only
 /// downloads files, so already installed rows there have no action.
 private struct VersionRow: View {
     let title: String
@@ -44,7 +44,7 @@ struct EngineVersionMenu: View {
     var body: some View {
         let versions = menu.versions(for: id)
         if versions.count > 1, let family = menu.familyGroup(for: id) {
-            Menu(L("Choose version…")) {
+            Menu(select == nil ? L("Download versions…") : L("Choose version…")) {
                 Section(select == nil ? L("Download only") : L("This environment")) {
                     ForEach(versions) { choice in
                         let installed = state.engines.contains { $0.id == choice.id && $0.isComplete }
@@ -77,7 +77,7 @@ struct RendererVersionMenu: View {
 
     var body: some View {
         if versions.count > 1 {
-            Menu(L("Choose version…")) {
+            Menu(select == nil ? L("Download versions…") : L("Choose version…")) {
                 Section(scope ?? L("Download only")) {
                     ForEach(versions) { package in
                         let installed = state.installedRendererIDs.contains(package.id)
@@ -97,18 +97,6 @@ struct RendererVersionMenu: View {
                 }
             }
             .disabled(state.busy)
-        }
-    }
-}
-
-struct EngineDownloadVersions: View {
-    @Environment(AppState.self) private var state
-    let id: String
-
-    var body: some View {
-        if let menu = state.engineMenu() {
-            EngineVersionMenu(menu: menu, id: id)
-                .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
         }
     }
 }

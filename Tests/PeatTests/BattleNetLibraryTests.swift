@@ -258,6 +258,8 @@ final class BattleNetLibraryTests: XCTestCase {
         XCTAssertEqual(item.battleNetProduct, "pro")
         XCTAssertEqual(item.bottleName, "Games", "the default environment before name order")
         XCTAssertEqual(item.otherBottles, ["a"])
+        XCTAssertEqual(Set(item.installations.compactMap(\.bottleName)), ["a", "Games"])
+        XCTAssertEqual(Set(item.installations.map(\.installationID)).count, 2)
         XCTAssertTrue(item.installed)
         XCTAssertEqual(item.sizeOnDisk, 7)
         XCTAssertEqual(item.lastPlayed, Date(timeIntervalSince1970: 100))

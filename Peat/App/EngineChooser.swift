@@ -130,6 +130,11 @@ struct EnvironmentEnginePicker: View {
 
 extension EngineMenu {
     var assignmentLabel: String? {
+        guard let buildLabel else { return nil }
+        return current?.missing == true ? "\(buildLabel) · \(L("Missing"))" : buildLabel
+    }
+
+    var buildLabel: String? {
         guard let current, let currentName else { return nil }
         var labels = [currentName]
         if let group = group(for: current.id) {
@@ -137,7 +142,6 @@ extension EngineMenu {
             if group.variants.count > 1 { labels.append(current.cpuName) }
         }
         if let revision = current.revisionLabel { labels.append(revision) }
-        if current.missing { labels.append(L("Missing")) }
         return labels.joined(separator: " · ")
     }
 }

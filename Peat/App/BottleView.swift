@@ -9,16 +9,6 @@ struct BottleView: View {
     @Environment(AppState.self) private var state
     let bottle: Bottle
 
-    // epic-games is deliberately absent: its installer cannot pass its permission audit
-    // under Wine (issue #14) — the Epic path is "Connect Epic account" (Legendary) below,
-    // and showing an "Install Epic Games" tile above it contradicted that.
-    static let launcherMeta: [(id: String, symbol: String, short: String)] = [
-        ("steam", "gamecontroller.fill", "Steam"),
-        ("battle-net", "shield.fill", "Battle.net"), ("gog-galaxy", "g.circle.fill", "GOG Galaxy"),
-        ("ea-app", "e.square.fill", "EA app"), ("ubisoft-connect", "u.circle.fill", "Ubisoft"),
-        ("rockstar", "r.circle.fill", "Rockstar"),
-    ]
-
     @State private var editingPin: Pin?
 
     /// Pins that aren't one of the known launchers (dropped .exe files, custom programs).
@@ -81,21 +71,25 @@ struct BottleView: View {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 140), spacing: 12)], spacing: 12) {
                 // GOG Galaxy's blocked client gives way to Connect GOG, as in Add games, unless
                 // this environment already has it.
-                ForEach(Self.launcherMeta.filter { $0.id != "gog-galaxy" || bottle.settings.recipes.contains($0.id) }, id: \.id) { meta in
+                ForEach(GameLauncher.allCases.filter { client in
+                    GameLauncher.installable.contains(client) || state.hasLauncher(client, in: bottle.name)
+                }) { meta in
                     if let recipe = AppState.recipe(meta.id) {
                         // Installed means the launcher's program is there, not only its recipe recorded (highball#861).
-                        let installed = state.installedLauncherPin(meta.id, short: meta.short, in: bottle) != nil
-                        let pin = bottle.settings.pins.first { $0.name.lowercased().hasPrefix(meta.short.lowercased().prefix(5)) }
-                        LauncherTile(title: meta.short, symbol: meta.symbol, installed: installed, busy: state.busy,
+                        let installed = state.hasLauncher(meta, in: bottle.name)
+                        let pin = state.launcherPins[meta]?[bottle.name].flatMap { client in
+                            bottle.settings.pins.first { $0.id == client.id }
+                        }
+                        LauncherTile(title: meta.name, symbol: meta.symbol, installed: installed, busy: state.busy,
                                      blockedReason: recipe.blocked?.reason, flakyReason: recipe.flaky?.reason) {
-                            if installed, let pin { state.launch(pin: pin, in: bottle) }
+                            if installed { LauncherDestination.windows(meta, bottle.name).open(in: state) }
                             else { state.applyRecipe(meta.id, to: bottle) }
                         }
                         .contextMenu {
-                            if MacAppStub.existing(for: meta.short) != nil {
-                                Button(L("Remove the Mac app")) { state.removeMacApp(title: meta.short) }
+                            if MacAppStub.existing(for: meta.name) != nil {
+                                Button(L("Remove the Mac app")) { state.removeMacApp(title: meta.name) }
                             } else {
-                                Button(L("Make a Mac app…")) { state.makeMacApp(forLauncher: meta.id, short: meta.short) }
+                                Button(L("Make a Mac app…")) { state.makeMacApp(forLauncher: meta.id, short: meta.name) }
                             }
                             if installed, let pin {
                                 Button(L("Open")) { state.launch(pin: pin, in: bottle) }
@@ -157,6 +151,7 @@ struct LauncherTile: View {
     let symbol: String
     let installed: Bool
     let busy: Bool
+    var choosesEnvironment = false
     var blockedReason: String? = nil
     var flakyReason: String? = nil
     let action: () -> Void
@@ -165,6 +160,12 @@ struct LauncherTile: View {
 
     private var blocked: Bool { blockedReason != nil && !installed }
     private var flaky: Bool { flakyReason != nil && !installed && !blocked }
+    private var actionLabel: String {
+        if blocked { return L("Blocked") }
+        if flaky { return L("Known issues") }
+        if choosesEnvironment { return L("Choose environment…") }
+        return installed ? L("Open") : L("Install")
+    }
 
     var body: some View {
         // A blocked tile still takes the click and answers with its reason: macOS shows no tooltip
@@ -193,11 +194,11 @@ struct LauncherTile: View {
                     }
                 }
                 Text(title).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
-                Text(installed ? L("Open") : (blocked ? L("Blocked") : (flaky ? L("Flaky") : L("Install"))))
-                    .font(.system(size: 9.5).monospaced())
+                Text(actionLabel)
+                    .font(.caption).lineLimit(1).minimumScaleFactor(0.9)
                     .foregroundStyle(installed ? AnyShapeStyle(PeatTheme.success)
                                      : (blocked ? AnyShapeStyle(PeatTheme.error.opacity(0.85))
-                                        : (flaky ? AnyShapeStyle(PeatTheme.warning) : AnyShapeStyle(.tertiary))))
+                                        : (flaky ? AnyShapeStyle(PeatTheme.warning) : AnyShapeStyle(.secondary))))
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 12)

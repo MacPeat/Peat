@@ -4,6 +4,7 @@ import PeatKit
 /// Media and store copy alongside the existing launch plan; game settings stay inline below.
 struct GameDetailView: View {
     @Environment(AppState.self) private var state
+    @Environment(\.dismiss) private var dismiss
     @Environment(\.openSettings) private var openSettings
     let passedItem: LibraryItem
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -48,17 +49,10 @@ struct GameDetailView: View {
         guard argsLoaded else { return }
         state.setLaunchArguments(argsText, for: item)
     }
-    /// The live row: after an install, a delete or a rename, the passed-in copy goes stale.
-    /// The page's item as the library has it now. A program's id carries its environment's name, so
-    /// after a move or a rename the page finds it by its own uuid (highball#753), or it showed the
-    /// environment the program had left.
     private var item: LibraryItem {
-        state.libraryItems.first { $0.id == passedItem.id }
-            ?? LibraryIndex.pinItem(withSameProgramAs: passedItem, in: state.libraryItems)
-            ?? passedItem
+        state.liveInstallation(for: passedItem) ?? passedItem
     }
     @State private var showWhy = false
-    @State private var showAdvanced = false
 
     private var entry: GameDBEntry? {
         var row = state.gameDB.entry(for: item)
@@ -69,7 +63,10 @@ struct GameDetailView: View {
         }
         return row
     }
-    private var bottle: Bottle? { item.windowsEnvironmentName.flatMap { name in state.bottles.first { $0.name == name } } }
+    private var bottle: Bottle? {
+        guard item.installed || item.source == .pin || steamHasManifest || state.destinations.count == 1 else { return nil }
+        return item.windowsEnvironmentName.flatMap { name in state.bottles.first { $0.name == name } }
+    }
     // A Mac download offered by the store also has no Wine settings until
     // the player installs the Windows version.
     private var showsWindowsSettings: Bool {
@@ -87,10 +84,7 @@ struct GameDetailView: View {
         guard let applicableRecipe, let bottle else { return false }
         return bottle.settings.recipes.contains(applicableRecipe.id) && applicableRecipe.artifactsPresent(driveC: bottle.driveC, steamGames: state.gamesByBottle[bottle.name] ?? [])
     }
-    private var running: GameSession? {
-        if let appid = item.steamAppID, let s = state.session(forAppID: appid) { return s }
-        return state.runningSessions.first { $0.title == item.title && $0.bottleName == item.bottleName }
-    }
+    private var running: GameSession? { state.session(for: item) }
     private var verdict: GamePageCopy.Verdict { GamePageCopy.verdict(entry, myChip: state.machineChip) }
     /// Include a recipe Play is about to apply. An optional recipe contributes a mode only once applied.
     private var recipeRenderer: Renderer? {
@@ -159,7 +153,7 @@ struct GameDetailView: View {
                         }
                         aboutGame
                         if showsWindowsSettings {
-                            advanced.id("game-settings")
+                            gameSettings.id("game-settings")
                         }
                     }
                     .padding(32)
@@ -170,6 +164,9 @@ struct GameDetailView: View {
         }
         .background(PeatBackdrop())
         .navigationTitle(state.displayTitle(item))
+        .onChange(of: state.liveInstallation(for: passedItem) == nil) { _, disappeared in
+            if disappeared { dismiss() }
+        }
         .task(id: "\(item.id)|\(item.installed)|\(item.installedOnMac)|epic") {
             // Read off the main thread: legendary's metadata and install records are JSON files.
             // Epic names a cloud save folder per build, so it's the installed build's that counts.
@@ -267,6 +264,9 @@ struct GameDetailView: View {
                 .font(.system(size: 30, weight: .bold, design: .rounded))
                 .fixedSize(horizontal: false, vertical: true)
                 .textSelection(.enabled)
+            if let location = item.installationName {
+                Label(location, systemImage: item.installationSymbol).foregroundStyle(.secondary)
+            }
             if let macBuild {
                 macBlock(macBuild)
             } else if state.macListed(item) || item.installedOnMac, item.source == .gog || item.source == .epic {
@@ -279,10 +279,22 @@ struct GameDetailView: View {
             }
             HStack(alignment: .top, spacing: 10) {
                 playRow.frame(maxWidth: .infinity, alignment: .leading)
+                if item.installedAnywhere, !item.needsSteamUpdate, let launcher = state.launcherDestination(for: item) {
+                    Button { launcher.open(in: state, steamDetails: item.steamAppID) } label: {
+                        ViewThatFits(in: .horizontal) {
+                            Text(item.source == .steam ? L("Open in Steam") : launcher.title).fixedSize()
+                            Image(systemName: "arrow.up.right.square").font(.title3)
+                        }
+                        .frame(minWidth: 24, minHeight: 24).padding(.vertical, 8)
+                    }
+                    .buttonStyle(.bordered).controlSize(.large)
+                    .disabled(state.busy)
+                    .help(launcher.help)
+                    .accessibilityLabel(launcher.help)
+                }
                 if showsWindowsSettings && !item.installedOnMac {
                     Button {
                         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
-                            showAdvanced = true
                             scroll.scrollTo("game-settings", anchor: .top)
                         }
                     } label: {
@@ -915,7 +927,11 @@ struct GameDetailView: View {
             } else if item.source == .epic || item.source == .gog {
                 Button { state.install(item) } label: { primaryActionLabel(L("Install"), symbol: "arrow.down") }.buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
                     .disabled(state.busy)
-                Text(String(format: L("Installs into %@."), state.defaultBottle?.name ?? L("your environment"))).font(.callout).foregroundStyle(.secondary)
+                if state.destinations.count == 1, let target = state.destinations.first {
+                    Text(String(format: L("Installs into %@."), target.name)).font(.callout).foregroundStyle(.secondary)
+                } else {
+                    Text(L("Choose an environment when you install.")).font(.callout).foregroundStyle(.secondary)
+                }
                 estimateText(windowsEstimate)
             } else if item.source == .steam, !steamHasManifest, state.macSteamBuild(for: item) != nil {
                 // A native build exists: that's the install on offer; the Windows one is the
@@ -946,7 +962,9 @@ struct GameDetailView: View {
                 estimateText(windowsEstimate)
             } else if item.source == .steam {
                 Text(L("Not downloaded yet. Install it from the Steam window.")).font(.callout).foregroundStyle(.secondary)
-                if let b = bottle ?? state.defaultBottle { Button(L("Open Steam")) { state.showSteam(in: b) }.controlSize(.large) }
+                if let bottle, state.hasLauncher(.steam, in: bottle.name) {
+                    Button(L("Open Steam")) { state.showSteam(in: bottle) }.controlSize(.large)
+                }
             } else {
                 Text(L("Not installed.")).font(.callout).foregroundStyle(.secondary)
             }
@@ -1053,193 +1071,162 @@ struct GameDetailView: View {
         }
     }
 
-    private var advanced: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            DisclosureGroup(isExpanded: $showAdvanced) {
-                VStack(alignment: .leading, spacing: 10) {
-                    if let bottle {
-                        runtimeSettings(for: bottle)
-                        if let emulated = state.displayModeEmulation(for: item) {
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Toggle(L("Emulate display mode changes"), isOn: Binding(
-                                        get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
-                                        .toggleStyle(.checkbox)
-                                    Text(L("For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A recipe may have set this already."))
-                                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                        }
-                        let stored = state.displayChoice(for: item) ?? ""
-                        let monitors = Monitor.connected()
-                        HStack(alignment: .top, spacing: 12) {
-                            Text(L("Display")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Picker("", selection: Binding(
-                                    get: { stored },
-                                    set: { state.setDisplay($0.isEmpty ? nil : $0, for: item) })) {
-                                    Text(L("Main display")).tag("")
-                                    ForEach(monitors) { monitor in Text(monitor.name).tag(monitor.id) }
-                                    if !stored.isEmpty, !monitors.contains(where: { $0.id == stored }) {
-                                        Text(L("Disconnected display")).tag(stored)
-                                    }
-                                }.labelsHidden().frame(maxWidth: 360)
-                                Text(L("Peat moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Peat."))
-                                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                            }
-                        }
-                        if item.source == .steam || item.source == .epic || item.source == .gog {
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(L("Launch arguments")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
-                                VStack(alignment: .leading, spacing: 4) {
-                                    TextField("", text: $argsText, prompt: Text(L("None")))
-                                        .font(.body.monospaced()).frame(maxWidth: 360)
-                                        .onSubmit { state.setLaunchArguments(argsText, for: item) }
-                                    Text(L("Peat adds these arguments after the recipe’s arguments each time you play. Quote arguments that contain spaces."))
-                                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                                }
-                            }
-                            .onAppear {
-                                guard !argsLoaded else { return }
-                                argsText = ArgumentLine.join(state.launchArguments(for: item)); argsLoaded = true
-                            }
-                            .onDisappear { state.setLaunchArguments(argsText, for: item) }
-                        }
-                        if item.source == .gog, let game = state.gogInstalled(item, in: bottle) {
-                            gogSettings(game)
-                        }
-                        // A second route on a preview engine: Play asks once, and here it can be asked again.
-                        if let offer = state.routeOffer(for: item) {
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(L("Other route")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Button(String(format: L("Try the %@ engine…"), GamePageCopy.shortEngineName(offer.manifest))) {
-                                    state.pendingPreview = (offer.recipe, bottle, offer.manifest, item, nil)
-                                }.disabled(state.busy)
-                            }
-                        }
-                        // Variables a recipe scoped to this game (highball#198): the environment's own
-                        // editor shows only the environment-wide ones, so the page says what this
-                        // game gets on top of them.
-                        if let entry, bottle.settings.usesLocalRecipe(entry.id) {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(L("Local recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Button(L("Manage recipes…")) { state.settingsTab = .recipes; openSettings() }.controlSize(.small)
-                            }
-                        }
-                        let scoped = bottle.settings.environment(forGame: entry?.id)
-                        if !scoped.isEmpty {
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(L("This game's variables")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                VStack(alignment: .leading, spacing: 2) {
-                                    ForEach(scoped.keys.sorted(), id: \.self) { key in
-                                        Text("\(key)=\(scoped[key] ?? "")").font(.callout.monospaced()).textSelection(.enabled)
-                                    }
-                                    Text(L("The recipe sets these variables for this game only."))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(L("Environment")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                            Text(bottle.name).font(.callout)
-                            Button(L("Environment settings…")) {
-                                state.showEnvironment(bottle.name)
-                                openSettings()
-                            }.controlSize(.small)
-                            // An Epic game lives where its folder is, so it can move alone, where the
-                            // engine switch moves every game of the environment (highball#566).
-                            if item.source == .epic, item.installed, state.bottles.count > 1 {
-                                Menu(L("Move to…")) {
-                                    ForEach(state.bottles.filter { $0.name != bottle.name }, id: \.name) { other in
-                                        Button(other.name) { state.moveEpicGame(item, to: other) }
-                                    }
-                                }
-                                .controlSize(.small).fixedSize().disabled(state.busy || running != nil)
-                                .help(L("Moves this game's folder into another environment, where it plays with that environment's engine and settings. Its other games stay where they are. Saves the game keeps in the environment's user folders stay behind, unless Epic keeps them in the cloud."))
-                            }
-                            // A program added by hand that lives outside the environment moves
-                            // alone, its files stay where they are (highball#753).
-                            if item.source == .pin, state.pin(for: item)?.isOutsideEnvironment == true, state.bottles.count > 1 {
-                                Menu(L("Move to…")) {
-                                    ForEach(state.bottles.filter { $0.name != bottle.name }, id: \.name) { other in
-                                        Button(other.name) { state.moveProgram(item, to: other) }
-                                    }
-                                }
-                                .controlSize(.small).fixedSize().disabled(state.busy || running != nil)
-                                .help(L("Moves this program to another environment, where it plays with that environment's engine and settings. Its files stay where they are on your Mac."))
-                            }
-                        }
-                        // Another copy plays from its own environment; once played there, the
-                        // tile follows it (highball#264).
-                        ForEach(item.otherBottles, id: \.self) { other in
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(L("Also installed in")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Text(other).font(.callout)
-                                let copy = item.homed(in: other)
-                                if copy.needsSteamUpdate, let environment = state.bottles.first(where: { $0.name == other }) {
-                                    Button(state.steamLauncherTitle(in: environment)) { state.showSteam(in: environment) }
-                                        .controlSize(.small).disabled(state.busy)
-                                    Text(L("Update required")).font(.caption).foregroundStyle(.secondary)
-                                } else {
-                                    Button(L("Play there")) { commitTypedArguments(); state.play(copy) }.controlSize(.small)
-                                }
-                            }
-                        }
-                        HStack(alignment: .firstTextBaseline, spacing: 12) {
-                            Text(L("Files")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                            if let folder = state.programFolder(for: item) {
-                                Button(L("Show the game's folder")) { NSWorkspace.shared.open(folder) }.controlSize(.small)
-                                    .help(L("Opens the game's own folder in the Finder, where mods and config files go."))
-                            }
-                            Button(L("Show the Windows drive")) { NSWorkspace.shared.open(bottle.driveC) }.controlSize(.small)
-                            if item.installed {
-                                Button(item.installedOnMac ? L("Uninstall the Windows version…") : L("Uninstall…"), role: .destructive) {
-                                    state.askUninstall(item)
-                                }
-                                    .controlSize(.small)
-                                    .disabled(state.uninstallWaitsFor(item) != nil)
-                                    .help(state.uninstallWaitsFor(item).map { String(format: L("Available once “%@” has finished."), $0) }
-                                          ?? L("Steam and the Epic tools do their own uninstalling, so their libraries stay right."))
-                            }
-                            if MacAppStub.existing(for: item.title) != nil {
-                                Button(L("Remove the Mac app")) { state.removeMacApp(title: item.title) }.controlSize(.small)
-                                    .help(L10n.format("Moves this game's Mac app in ~/Applications/%@ to the Trash.", PeatIdentity.name))
-                            } else if PlayLink.target(for: item) != nil {
-                                Button(L("Make a Mac app…")) { state.makeMacApp(for: item) }.controlSize(.small)
-                                    .help(L10n.format("A real app in ~/Applications/%@ with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Peat first.", PeatIdentity.name))
-                            }
-                        }
-                        if let log = state.lastLaunchLog(for: item) {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(L("Log")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Button(L("Show the last launch log")) { NSWorkspace.shared.open(log) }.controlSize(.small)
-                                    .help(log.lastPathComponent)
-                            }
-                        }
-                        if let applicableRecipe, item.installed {
-                            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(L("Recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Button(recipeApplied ? String(format: L("Reapply the %@ recipe"), applicableRecipe.title) : String(format: L("Apply the %@ recipe now"), applicableRecipe.title)) {
-                                    state.applyRecipe(applicableRecipe.id, to: bottle)
-                                }
-                                .controlSize(.small).disabled(state.busy)
-                            }
+    private var gameSettings: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(L("Game settings")).font(.headline).accessibilityAddTraits(.isHeader)
+            if let bottle {
+                runtimeSettings(for: bottle)
+                if let emulated = state.displayModeEmulation(for: item) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Toggle(L("Emulate display mode changes"), isOn: Binding(
+                                get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
+                                .toggleStyle(.checkbox)
+                            Text(L("For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A recipe may have set this already."))
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
-                .padding(.top, 10)
-            } label: {
-                // The whole row toggles, not only the chevron.
-                Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { showAdvanced.toggle() } } label: {
-                    HStack(spacing: 8) {
-                        Text(item.installedOnMac ? L("Windows version settings") : L("Game settings")).font(.headline)
-                        Text(L("renderer · engine · environment · files")).font(.caption.monospaced()).foregroundStyle(.tertiary)
-                        Spacer(minLength: 0)
+                let stored = state.displayChoice(for: item) ?? ""
+                let monitors = Monitor.connected()
+                HStack(alignment: .top, spacing: 12) {
+                    Text(L("Display")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Picker("", selection: Binding(
+                            get: { stored },
+                            set: { state.setDisplay($0.isEmpty ? nil : $0, for: item) })) {
+                            Text(L("Main display")).tag("")
+                            ForEach(monitors) { monitor in Text(monitor.name).tag(monitor.id) }
+                            if !stored.isEmpty, !monitors.contains(where: { $0.id == stored }) {
+                                Text(L("Disconnected display")).tag(stored)
+                            }
+                        }.labelsHidden().frame(maxWidth: 360)
+                        Text(L("Peat moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Peat."))
+                            .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                if item.source == .steam || item.source == .epic || item.source == .gog {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(L("Launch arguments")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
+                        VStack(alignment: .leading, spacing: 4) {
+                            TextField("", text: $argsText, prompt: Text(L("None")))
+                                .font(.body.monospaced()).frame(maxWidth: 360)
+                                .onSubmit { state.setLaunchArguments(argsText, for: item) }
+                            Text(L("Peat adds these arguments after the recipe’s arguments each time you play. Quote arguments that contain spaces."))
+                                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    .onAppear {
+                        guard !argsLoaded else { return }
+                        argsText = ArgumentLine.join(state.launchArguments(for: item)); argsLoaded = true
+                    }
+                    .onDisappear { state.setLaunchArguments(argsText, for: item) }
+                }
+                if item.source == .gog, let game = state.gogInstalled(item, in: bottle) {
+                    gogSettings(game)
+                }
+                // A second route on a preview engine: Play asks once, and here it can be asked again.
+                if let offer = state.routeOffer(for: item) {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(L("Other route")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                        Button(String(format: L("Try the %@ engine…"), GamePageCopy.shortEngineName(offer.manifest))) {
+                            state.pendingPreview = (offer.recipe, bottle, offer.manifest, item, nil)
+                        }.disabled(state.busy)
+                    }
+                }
+                // Variables a recipe scoped to this game (highball#198): the environment's own
+                // editor shows only the environment-wide ones, so the page says what this
+                // game gets on top of them.
+                if let entry, bottle.settings.usesLocalRecipe(entry.id) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L("Local recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                        Button(L("Manage recipes…")) { state.settingsTab = .recipes; openSettings() }.controlSize(.small)
+                    }
+                }
+                let scoped = bottle.settings.environment(forGame: entry?.id)
+                if !scoped.isEmpty {
+                    HStack(alignment: .top, spacing: 12) {
+                        Text(L("This game's variables")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                        VStack(alignment: .leading, spacing: 2) {
+                            ForEach(scoped.keys.sorted(), id: \.self) { key in
+                                Text("\(key)=\(scoped[key] ?? "")").font(.callout.monospaced()).textSelection(.enabled)
+                            }
+                            Text(L("The recipe sets these variables for this game only."))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(L("Environment")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                    Text(bottle.name).font(.callout)
+                    Button(L("Environment settings…")) {
+                        state.showEnvironment(bottle.name)
+                        openSettings()
+                    }.controlSize(.small)
+                    // An Epic game lives where its folder is, so it can move alone, where the
+                    // engine switch moves every game of the environment (highball#566).
+                    if item.source == .epic, item.installed, state.bottles.count > 1 {
+                        Menu(L("Move to…")) {
+                            ForEach(state.bottles.filter { $0.name != bottle.name }, id: \.name) { other in
+                                Button(other.name) { state.moveEpicGame(item, to: other) }
+                            }
+                        }
+                        .controlSize(.small).fixedSize().disabled(state.busy || running != nil)
+                        .help(L("Moves this game's folder into another environment, where it plays with that environment's engine and settings. Its other games stay where they are. Saves the game keeps in the environment's user folders stay behind, unless Epic keeps them in the cloud."))
+                    }
+                    // A program added by hand that lives outside the environment moves
+                    // alone, its files stay where they are (highball#753).
+                    if item.source == .pin, state.pin(for: item)?.isOutsideEnvironment == true, state.bottles.count > 1 {
+                        Menu(L("Move to…")) {
+                            ForEach(state.bottles.filter { $0.name != bottle.name }, id: \.name) { other in
+                                Button(other.name) { state.moveProgram(item, to: other) }
+                            }
+                        }
+                        .controlSize(.small).fixedSize().disabled(state.busy || running != nil)
+                        .help(L("Moves this program to another environment, where it plays with that environment's engine and settings. Its files stay where they are on your Mac."))
+                    }
+                }
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(L("Files")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                    if let folder = state.programFolder(for: item) {
+                        Button(L("Show the game's folder")) { NSWorkspace.shared.open(folder) }.controlSize(.small)
+                            .help(L("Opens the game's own folder in the Finder, where mods and config files go."))
+                    }
+                    Button(L("Show the Windows drive")) { NSWorkspace.shared.open(bottle.driveC) }.controlSize(.small)
+                    if item.installed {
+                        Button(item.installedOnMac ? L("Uninstall the Windows version…") : L("Uninstall…"), role: .destructive) {
+                            state.askUninstall(item)
+                        }
+                            .controlSize(.small)
+                            .disabled(state.uninstallWaitsFor(item) != nil)
+                            .help(state.uninstallWaitsFor(item).map { String(format: L("Available once “%@” has finished."), $0) }
+                                  ?? L("Steam and the Epic tools do their own uninstalling, so their libraries stay right."))
+                    }
+                    if MacAppStub.existing(for: item.title) != nil {
+                        Button(L("Remove the Mac app")) { state.removeMacApp(title: item.title) }.controlSize(.small)
+                            .help(L10n.format("Moves this game's Mac app in ~/Applications/%@ to the Trash.", PeatIdentity.name))
+                    } else if PlayLink.target(for: item) != nil {
+                        Button(L("Make a Mac app…")) { state.makeMacApp(for: item) }.controlSize(.small)
+                            .help(L10n.format("A real app in ~/Applications/%@ with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Peat first.", PeatIdentity.name))
+                    }
+                }
+                if let log = state.lastLaunchLog(for: item) {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L("Log")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                        Button(L("Show the last launch log")) { NSWorkspace.shared.open(log) }.controlSize(.small)
+                            .help(log.lastPathComponent)
+                    }
+                }
+                if let applicableRecipe, item.installed {
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L("Recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                        Button(recipeApplied ? String(format: L("Reapply the %@ recipe"), applicableRecipe.title) : String(format: L("Apply the %@ recipe now"), applicableRecipe.title)) {
+                            state.applyRecipe(applicableRecipe.id, to: bottle)
+                        }
+                        .controlSize(.small).disabled(state.busy)
+                    }
+                }
             }
         }
         .padding(.top, 6)

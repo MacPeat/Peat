@@ -9,31 +9,24 @@ struct EngineManifestSettings: View {
 
     var body: some View {
         let imports = state.engineImport
-        PreferenceSection(title: L("Custom imports")) {
-            VStack(alignment: .leading, spacing: 8) {
-                HStack {
-                    Toggle(L("Allow custom engine manifests"), isOn: Binding(
-                        get: { imports.isEnabled },
-                        set: { enabled in
-                            if enabled { showWarning = true }
-                            else { state.disableEngineImports() }
-                        }
-                    ))
-                    .toggleStyle(.checkbox).fontWeight(.medium)
-                    Spacer()
-                    if imports.isEnabled {
-                        Button(L("Import Engine Manifest…")) { importing = true }.disabled(state.busy)
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Toggle(L("Allow custom engine manifests"), isOn: Binding(
+                    get: { imports.isEnabled },
+                    set: { enabled in
+                        if enabled { showWarning = true }
+                        else { state.disableEngineImports() }
                     }
+                ))
+                .toggleStyle(.checkbox).fontWeight(.medium)
+                Spacer()
+                if imports.isEnabled {
+                    Button(L("Import Engine Manifest…")) { importing = true }.disabled(state.busy)
                 }
-                Text(L("A manifest can contain Wine engines, renderers, or both. Only import native code from developers you trust."))
-                    .font(.callout).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true).padding(.leading, 21)
             }
-            .padding(.vertical, 12)
-            ForEach(state.rendererPackages.filter(\.isCustom)) { package in
-                Divider()
-                InstalledCustomRenderer(package: package)
-            }
+            Text(L("A manifest can contain Wine engines, renderers, or both. Only import native code from developers you trust."))
+                .font(.callout).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true).padding(.leading, 21)
         }
         .onChange(of: state.pendingImport, initial: true) {
             guard state.pendingImport == .engineManifest else { return }
@@ -58,28 +51,6 @@ struct EngineManifestSettings: View {
         guard state.pendingImport == .engineManifest else { return }
         state.pendingImport = nil
         importing = true
-    }
-}
-
-private struct InstalledCustomRenderer: View {
-    @Environment(AppState.self) private var state
-    let package: RendererPackage
-
-    var body: some View {
-        let names = Set((state.engines.map(\.manifest) + AppState.knownManifests)
-            .filter { !$0.compatibleRenderers(in: [package]).isEmpty }.map(\.displayName)).sorted()
-        HStack {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(verbatim: package.displayName).fontWeight(.medium)
-                Text(verbatim: "\(package.id) · \(package.manifest.arch)").textSelection(.enabled)
-                Text(names.isEmpty ? L("No compatible Wine build found.") : names.formatted(.list(type: .and)))
-                    .foregroundStyle(.secondary)
-            }
-            .font(.callout)
-            Spacer()
-            Label(L("Installed"), systemImage: "checkmark.circle.fill").foregroundStyle(PeatTheme.success)
-        }
-        .padding(.vertical, 12)
     }
 }
 

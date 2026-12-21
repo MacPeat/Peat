@@ -42,7 +42,7 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
     public let pinID: UUID?
     public let artworkTall: URL?
     public let artworkWide: URL?
-    /// Dedup leftovers: other bottles holding the same Steam game (detail view only).
+    /// Other environments with this game, used when a recipe needs a different engine.
     public let otherBottles: [String]
     /// Steam updates belong to a particular copy. Another environment can already be ready.
     private let steamUpdates: Set<String>
@@ -75,10 +75,7 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
     /// Installed in either build, including a Windows copy waiting for a Steam update.
     public var installedAnywhere: Bool { installed || installedOnMac }
 
-    /// The same game seen from another environment: the library shows one tile per Steam game,
-    /// homed where it was last played (highball#264), and this is how Play reaches a copy in one
-    /// of the others, or how Install hands the game to that environment's Steam. Installed when
-    /// that environment holds a copy.
+    /// A recipe can explicitly route a game to another environment for play or installation.
     public func homed(in bottle: String) -> LibraryItem {
         guard bottle != bottleName else { return self }
         let holds = otherBottles.contains(bottle)
@@ -89,6 +86,60 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
                            pinID: pinID, artworkTall: artworkTall, artworkWide: artworkWide,
                            otherBottles: others, steamUpdates: steamUpdates,
                            sizeOnDisk: holds ? 0 : sizeOnDisk, lastPlayed: lastPlayed, macListed: macListed)
+    }
+
+    /// Store identifiers stay stable for covers, names, recipes and play links.
+    /// Navigation and SwiftUI diffing also need to know which copy the player chose.
+    public struct InstallationID: Hashable, Sendable {
+        let gameID: String
+        let environment: String?
+        let native: Bool
+    }
+
+    public var installationID: InstallationID {
+        InstallationID(gameID: id, environment: installedOnMac ? nil : bottleName, native: installedOnMac)
+    }
+
+    /// Per-copy facts that the preferred game record would otherwise lose.
+    fileprivate struct Installation: Hashable, Sendable {
+        let environment: String?
+        var size: Int64 = 0
+        var played: Date?
+    }
+    fileprivate var copies: [Installation] = []
+    public private(set) var hasSeparateMacCopy = false
+
+    /// Keep a single row for an owned game until there is an actual installation.
+    /// Native and Windows copies each lead to their own Play action and settings.
+    public var installations: [LibraryItem] {
+        guard !copies.isEmpty else { return [self] }
+        let environments = copies.compactMap(\.environment)
+        return copies.map { copy in
+            let native = copy.environment == nil
+            var item = LibraryItem(
+                source: source, id: id, title: title, bottleName: copy.environment,
+                installed: !native, installedOnMac: native, steamAppID: steamAppID, epicAppName: epicAppName,
+                gogID: gogID, gogSteamAppID: gogSteamAppID, battleNetProduct: battleNetProduct,
+                pinID: pinID, artworkTall: artworkTall, artworkWide: artworkWide,
+                otherBottles: environments.filter { $0 != copy.environment }, steamUpdates: steamUpdates,
+                sizeOnDisk: copy.size, lastPlayed: copy.played, macListed: macListed)
+            item.hasSeparateMacCopy = installedOnMac && !native
+            return item
+        }
+    }
+
+    fileprivate func withInstallations(_ installations: [Installation], play: LibraryStore.PlayRecord?) -> Self {
+        guard !installations.isEmpty else { return self }
+        var game = self
+        var seen = Set<String?>()
+        game.copies = installations.filter { seen.insert($0.environment).inserted }.map { copy in
+            var copy = copy
+            if let play, play.bottle == copy.environment {
+                copy.played = max(play.lastPlayedAt, copy.played ?? .distantPast)
+            }
+            return copy
+        }.sorted { ($0.environment ?? "").localizedStandardCompare($1.environment ?? "") == .orderedAscending }
+        return game
     }
 }
 
@@ -275,7 +326,7 @@ public enum LibraryIndex {
     }
 
     /// Builds the unified item list. Pure: takes exactly what AppState already holds.
-    /// Steam games dedup by appid across bottles — one tile per game, never per install;
+    /// Keep a store record per game for metadata and links. The overview expands its installations.
     /// the primary bottle is where it was last played, then a ready copy, then name order.
     /// `steamOwnedByBottle` adds the account's games that aren't installed anywhere
     /// (SteamOwnedLibrary, highball#199), homed in the first bottle whose Steam owns them.
@@ -308,7 +359,7 @@ public enum LibraryIndex {
         }
         let firstBottle = bottles.map(\.name).min(by: before)
 
-        // Steam: group by appid, pick a primary copy, remember the others.
+        // Keep one store record and the installation facts for each environment.
         var byAppID: [Int: [(bottle: String, game: SteamGame)]] = [:]
         for bottle in bottles {
             for game in steamByBottle[bottle.name] ?? [] {
@@ -326,6 +377,15 @@ public enum LibraryIndex {
             }!
             let acfPlayed = (copies.compactMap(\.game.lastPlayed) + [onMac[appid]?.lastPlayed].compactMap { $0 }).max()
             let recorded = plays[id]?.lastPlayedAt
+            var installs = [LibraryItem.Installation]()
+            if copies.count > 1 || onMac[appid] != nil {
+                installs = copies.filter(\.game.isInstalled).map {
+                    .init(environment: $0.bottle, size: $0.game.sizeOnDisk, played: $0.game.lastPlayed)
+                }
+                if let mac = onMac[appid] {
+                    installs.append(.init(environment: nil, size: mac.sizeOnDisk, played: mac.lastPlayed))
+                }
+            }
             // The client's cached art when it has it (see OwnedSteamGame), the CDN otherwise.
             let owned = steamOwnedByBottle.values.lazy.compactMap { $0.first { $0.appid == appid } }.first
             items.append(LibraryItem(
@@ -336,7 +396,8 @@ public enum LibraryIndex {
                 otherBottles: copies.map(\.bottle).filter { $0 != primary.bottle }.sorted(),
                 steamUpdates: Set(copies.compactMap { $0.game.hasPendingUpdate ? $0.bottle : nil }),
                 sizeOnDisk: primary.game.sizeOnDisk,
-                lastPlayed: [acfPlayed, recorded].compactMap { $0 }.max()))
+                lastPlayed: [acfPlayed, recorded].compactMap { $0 }.max())
+                .withInstallations(installs, play: plays[id]))
         }
 
         // Steam games owned but not installed: one tile each, like Epic's, in the first bottle
@@ -372,14 +433,16 @@ public enum LibraryIndex {
             let home = epicInstalls[game.app_name].flatMap { path in
                 bottles.first { EpicStore.isInstalled(path: path, inDriveC: $0.driveC) }?.name
             }
+            let bothBuilds = home != nil && epicMacInstalled.contains(game.app_name)
             items.append(LibraryItem(
                 source: .epic, id: id, title: game.app_title, bottleName: home,
                 installed: home != nil, installedOnMac: epicMacInstalled.contains(game.app_name), epicAppName: game.app_name,
                 artworkTall: game.artworkTall, artworkWide: game.artworkWide,
-                lastPlayed: plays[id]?.lastPlayedAt, macListed: game.listsMac))
+                lastPlayed: plays[id]?.lastPlayedAt, macListed: game.listsMac)
+                .withInstallations(bothBuilds ? [.init(environment: home), .init(environment: nil)] : [], play: plays[id]))
         }
 
-        // GOG: one tile per game. Installs are read from disk (GOGStore.installedGames), so a game
+        // GOG installs are read from disk (GOGStore.installedGames), so a game
         // an offline installer put in an environment is the GOG game too. Several environments
         // holding it: the one it was last played in, then the default, then by name, like Steam.
         var gogCopies: [String: [(bottle: String, game: GOGStore.InstalledGame)]] = [:]
@@ -402,17 +465,19 @@ public enum LibraryIndex {
                 return before(a.bottle, b.bottle)
             }
             let meta = gogKnown[id]
+            var installs = copies.map { LibraryItem.Installation(environment: $0.bottle) }
+            if gogMacInstalled.contains(id) { installs.append(.init(environment: nil)) }
+            let history = ([itemID] + standing.filter { $0.gogItemID == itemID }.map(\.pinItemID)).compactMap { plays[$0] }
             items.append(LibraryItem(
                 source: .gog, id: itemID, title: meta?.title ?? primary?.game.title ?? id, bottleName: primary?.bottle,
                 installed: primary != nil, installedOnMac: gogMacInstalled.contains(id), gogID: id, gogSteamAppID: meta?.steamAppID,
                 artworkTall: meta?.artworkTall, artworkWide: meta?.artworkWide,
                 otherBottles: copies.map(\.bottle).filter { $0 != primary?.bottle }.sorted(),
-                lastPlayed: ([itemID] + standing.filter { $0.gogItemID == itemID }.map(\.pinItemID)).compactMap { plays[$0]?.lastPlayedAt }.max(),
-                macListed: meta?.listsMac == true))
+                lastPlayed: history.map(\.lastPlayedAt).max(), macListed: meta?.listsMac == true)
+                .withInstallations(installs.count > 1 ? installs : [], play: history.max { $0.lastPlayedAt < $1.lastPlayedAt }))
         }
 
-        // Battle.net: one tile per game like Steam's, homed where it was last played, then in the
-        // default environment, then by name; the other environments holding it are remembered.
+        // Battle.net keeps its own installation size and play time per environment.
         var byProduct: [String: [(bottle: String, game: BattleNetGame)]] = [:]
         for bottle in bottles {
             for game in battleNetByBottle[bottle.name] ?? [] { byProduct[game.productCode, default: []].append((bottle.name, game)) }
@@ -429,7 +494,10 @@ public enum LibraryIndex {
                 installed: true, battleNetProduct: code, artworkTall: primary.game.boxArt,
                 otherBottles: copies.map(\.bottle).filter { $0 != primary.bottle }.sorted(),
                 sizeOnDisk: primary.game.sizeOnDisk,
-                lastPlayed: [primary.game.lastPlayed, plays[id]?.lastPlayedAt].compactMap { $0 }.max()))
+                lastPlayed: [primary.game.lastPlayed, plays[id]?.lastPlayedAt].compactMap { $0 }.max())
+                .withInstallations(copies.count > 1 ? copies.map {
+                    .init(environment: $0.bottle, size: $0.game.sizeOnDisk, played: $0.game.lastPlayed)
+                } : [], play: plays[id]))
         }
 
         // Custom pins (dropped exes, preinstalled games), no artwork. Installed when the program's
@@ -451,8 +519,7 @@ public enum LibraryIndex {
     }
 
     /// What an environment holds, for its card in Settings: every Steam game installed in it,
-    /// whether or not the library homes that game's tile there (one tile per game, highball#264),
-    /// plus the programs and Epic games that live in it. Games the account owns but has not
+    /// plus the programs and store games that live in it. Games the account owns but has not
     /// installed are not in any environment, so they are not counted.
     public static func footprint(of bottle: String, items: [LibraryItem], steamGames: [SteamGame]) -> (count: Int, bytes: Int64) {
         let steam = steamGames.filter(\.isInstalled)

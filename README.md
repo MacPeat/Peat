@@ -30,6 +30,12 @@ Quit Highball and its Windows programs. Choose **Import Highball Library…** on
 
 Only import a library you trust. Both modes bring over installed games, programs, recipes, Windows launcher sessions and play history. A launcher may ask you to sign in again. Peat keeps its own engine and renderer preferences and separate Epic and GOG store accounts.
 
+## Open a launcher or add games
+
+Use **Launchers** to open an installed client. If a client is installed in several environments, choose the environment from its submenu. Use **＋ Add Games** to install a launcher, connect an Epic or GOG account, or run a Windows installer. When more than one environment is available, Peat asks where to install the game or run the program.
+
+Each installed copy has its own entry in the library. Look below the cover for the environment name or Mac version. Click the launcher button on a cover or beside **Play** to open that copy’s client. **Open in Steam** asks Steam to show the game’s library page. If Peat manages a store directly and no client is installed, the store button filters the library instead. Game settings stay open on the game page.
+
 ## Choose an engine
 
 **New environment** starts with **CrossOver 26.3 (Wine 11 r38)**. You can also choose **Sikarugir** or **MetalSharp**. Existing environments keep their assigned engine. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
@@ -46,7 +52,7 @@ The main menus show one entry per engine or renderer. **Choose version…** appe
 
 | Where | What changes |
 | --- | --- |
-| **Settings → Engine** | Download a version for later. Existing environments and games keep their selections. |
+| **Settings → Engines** | Use **Download versions…** to get an older build. Existing environments and games keep their selections. |
 | **Settings → Environments → Engine** | Choose a build and review the switch for the whole environment. Choosing an older build pins it across updates. |
 | **Settings → Environments → Renderer** | Set the shared version. With **Automatic**, you can pin D3DMetal while games that use DXMT keep using it. |
 | **Game settings → Renderer** | Override the renderer or version for one game. Choose **Recipe** or **Automatic** to clear both and follow the environment’s versions again. |
@@ -57,7 +63,7 @@ Engine revisions such as **r38** identify a build of a Wine release. A new revis
 
 ## Download Wine and graphics
 
-**Settings → Engine** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible package from the **Renderer** menu in an environment or game. The selection takes effect after a successful download.
+**Settings → Engines** manages downloads in two lists, **Wine engines** and **Shared renderers**. The **Default** badges mark the engine and fallback renderer for new environments. Downloading a build leaves existing environments on their selected versions. You can also download a compatible package from the **Renderer** menu in an environment or game. The selection takes effect after a successful download.
 
 | Engine | Graphics |
 | --- | --- |
@@ -75,7 +81,7 @@ The optional **Age of Empires IV** recipe names the tested r36 profile. New envi
 
 Choose **File → Import Engine Manifest…** to open a local JSON file or a direct HTTPS link. One manifest can contain Wine builds, shared renderers or both. Existing Highball engine manifests still work. In a combined file, select only the items you want to install.
 
-Imports start off. Manage them in **Settings → Engine → Custom imports**. Only allow native code from a developer you trust. Check the sources and compatible Wine builds before installing. Peat verifies archive hashes and does not authenticate the publisher.
+Imports start off. Manage them in **Settings → Engines → Allow custom engine manifests**. Only allow native code from a developer you trust. Check the sources and compatible Wine builds before installing. Peat verifies archive hashes and does not authenticate the publisher.
 
 Installation leaves your games and environments unchanged. Select a Wine build in **Settings → Environments → Engine** or pick a custom version in **Renderer → Choose version…**. See the [engine manifest guide](docs/engine-manifest.md), [renderer-only example](docs/examples/renderer-dxmt.json) and [v1 schema](schemas/engine-manifest-v1.schema.json).
 

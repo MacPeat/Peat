@@ -21,7 +21,7 @@ The [recipe format](docs/recipe.md) uses bundled installer IDs. A recipe cannot 
 
 One [engine manifest](docs/engine-manifest.md) can install Wine and shared renderers. Both can run native Mac code with your account’s access. Peat verifies the archive hashes supplied by the manifest author. It does not authenticate the publisher. Engine setup removes quarantine attributes and these packages do not get Gatekeeper’s usual downloaded-app check. Verify the developer and download locations independently before enabling imports.
 
-The **Settings → Engine** switch covers both kinds of imports and starts off, including after an upgrade from engine-only permission. Disabling it cancels pending imports and leaves installed builds available. In the CLI, `peat engine install <manifest> --trust` authorizes one import. Existing local v0 engine files still work without the flag. Choose HTTPS for manifests and archives.
+The **Allow custom engine manifests** switch in **Settings → Engines** covers both kinds of imports and starts off, including after an upgrade from engine-only permission. Disabling it cancels pending imports and leaves installed builds available. In the CLI, `peat engine install <manifest> --trust` authorizes one import. Existing local v0 engine files still work without the flag. Choose HTTPS for manifests and archives.
 
 ## Highball libraries
 

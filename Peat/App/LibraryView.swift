@@ -5,14 +5,21 @@ import PeatKit
 /// for the whole app target.
 typealias LibraryItem = PeatKit.LibraryItem
 
-// One Library (Phase 2): the app's primary surface. One uniform cover grid across all
-// bottles and sources — store is a corner badge and a filter chip, never a section; the
-// bottle is a per-game property on the detail page, never the navigation.
+extension PeatKit.LibraryItem {
+    /// An install target for an owned game is not an installation.
+    var installationName: String? {
+        if installedOnMac { return L("Mac version") }
+        return installed ? bottleName : nil
+    }
+
+    var installationSymbol: String { installedOnMac ? "apple.logo" : "cylinder.split.1x2" }
+}
 
 struct LibraryView: View {
     @Environment(AppState.self) private var state
     @Environment(\.openSettings) private var openSettings
     @State private var search = ""
+    @State private var storeEnvironment: String?
     /// The chips stay as they were left: they reset on every start, which a player reported as a
     /// bug (Discord, 2026-10-05, 0.10.8).
     @AppStorage("library.sourceFilter") private var sourceFilter: LibrarySource?
@@ -47,13 +54,14 @@ struct LibraryView: View {
 
     /// The library without the games the player hid, or with the Hidden filter on, those alone.
     private var shown: [LibraryItem] {
-        LibraryIndex.visible(state.libraryItems, hidden: state.hiddenItems, showingHidden: showingHidden)
+        LibraryIndex.visible(state.libraryInstallations, hidden: state.hiddenItems, showingHidden: showingHidden)
     }
 
     private var filtered: [LibraryItem] {
         let account = activeSteamAccount   // once, not per item
         return shown.filter { item in
             if let sourceFilter, item.source != sourceFilter { return false }
+            if let storeEnvironment, item.installed != true || item.bottleName != storeEnvironment { return false }
             if installedOnly && !item.installedAnywhere { return false }
             // A game with no sign of whose it is is every account's (`.unknown`), so it stays, as
             // does one Peat cannot place (Steam for Mac's, or before the accounts are read).
@@ -64,7 +72,8 @@ struct LibraryView: View {
                 guard state.gameDB.entry(for: item)?.status == "verified-local" else { return false }
             }
             if !search.isEmpty && !item.title.localizedCaseInsensitiveContains(search)
-                && !state.displayTitle(item).localizedCaseInsensitiveContains(search) { return false }
+                && !state.displayTitle(item).localizedCaseInsensitiveContains(search)
+                && item.installationName?.localizedCaseInsensitiveContains(search) != true { return false }
             return true
         }
     }
@@ -96,13 +105,20 @@ struct LibraryView: View {
         .background(PeatBackdrop())
         .searchable(text: $search, prompt: L("Search your games"))
         .navigationDestination(for: LibraryItem.self) { GameDetailView(passedItem: $0) }
+        .onChange(of: state.storeRequest) { _, request in
+            guard let request else { return }
+            state.storeRequest = nil
+            search = ""
+            sourceFilter = request.source
+            storeEnvironment = request.environment
+        }
         #if DEBUG
         .navigationDestination(item: $debugGame) { GameDetailView(passedItem: $0) }
         .task {
             guard let wanted = ProcessInfo.processInfo.environment["HB_DEBUG_GAME"] else { return }
             for _ in 0..<30 {
                 try? await Task.sleep(for: .seconds(1))
-                if let item = state.libraryItems.first(where: { $0.title.localizedCaseInsensitiveContains(wanted) }) { debugGame = item; return }
+                if let item = state.libraryInstallations.first(where: { $0.title.localizedCaseInsensitiveContains(wanted) }) { debugGame = item; return }
             }
         }
         #endif
@@ -146,7 +162,7 @@ struct LibraryView: View {
                         }
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 16) {
-                                ForEach(homeItems) { item in
+                                ForEach(homeItems, id: \.installationID) { item in
                                     LibraryTile(item: item, entry: entry(for: item), width: 176, playOnCover: true)
                                 }
                             }
@@ -170,7 +186,7 @@ struct LibraryView: View {
                     } else {
                         LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 190), spacing: 14)],
                                   spacing: 18) {
-                            ForEach(filtered) { item in
+                            ForEach(filtered, id: \.installationID) { item in
                                 LibraryTile(item: item, entry: entry(for: item))
                             }
                         }
@@ -226,19 +242,19 @@ struct LibraryView: View {
         state.gameDB.entry(for: item)
     }
 
-    private var filterBar: some View {
+    @ViewBuilder private var filterBar: some View {
         HStack(spacing: 8) {
-            FilterChip(label: L("All"), on: sourceFilter == nil) { sourceFilter = nil }
-            FilterChip(label: "Steam", on: sourceFilter == .steam) { sourceFilter = .steam }
+            FilterChip(label: L("All"), on: sourceFilter == nil) { selectStore(nil) }
+            FilterChip(label: "Steam", on: sourceFilter == .steam) { selectStore(.steam) }
             // Steam's own sub-filter, with more than one Steam account on this Mac: whose games.
             if sourceFilter == .steam, state.steamAccounts.count > 1 { steamAccountMenu }
-            FilterChip(label: "Epic", on: sourceFilter == .epic) { sourceFilter = .epic }
-            FilterChip(label: "GOG", on: sourceFilter == .gog) { sourceFilter = .gog }
+            FilterChip(label: "Epic", on: sourceFilter == .epic) { selectStore(.epic) }
+            FilterChip(label: "GOG", on: sourceFilter == .gog) { selectStore(.gog) }
             // Only once Battle.net has installed something: most libraries never have a game from it.
             if sourceFilter == .battlenet || state.libraryItems.contains(where: { $0.source == .battlenet }) {
-                FilterChip(label: "Battle.net", on: sourceFilter == .battlenet) { sourceFilter = .battlenet }
+                FilterChip(label: "Battle.net", on: sourceFilter == .battlenet) { selectStore(.battlenet) }
             }
-            FilterChip(label: L("Programs"), on: sourceFilter == .pin) { sourceFilter = .pin }
+            FilterChip(label: L("Programs"), on: sourceFilter == .pin) { selectStore(.pin) }
             Divider().frame(height: 16)
             FilterChip(label: L("Installed"), on: installedOnly) { installedOnly.toggle() }
             FilterChip(label: L("Verified"), on: verifiedOnly) { verifiedOnly.toggle() }
@@ -251,6 +267,15 @@ struct LibraryView: View {
             }
             Spacer()
         }
+        if let storeEnvironment {
+            Button(storeEnvironment, systemImage: "xmark.circle.fill") { self.storeEnvironment = nil }
+                .controlSize(.small)
+        }
+    }
+
+    private func selectStore(_ source: LibrarySource?) {
+        storeEnvironment = nil
+        sourceFilter = source
     }
 
     @ViewBuilder private var emptyState: some View {
@@ -322,11 +347,11 @@ struct LibraryView: View {
     }
 
     /// A store with no game of its own in the library and no account behind it: Epic or GOG not
-    /// connected, Steam not installed in the default environment.
+    /// connected, Steam not installed in any environment.
     private func unconnected(_ source: LibrarySource) -> Bool {
         guard !state.libraryItems.contains(where: { $0.source == source }) else { return false }
         switch source {
-        case .steam: return state.defaultBottle.map(state.steamInstalled) != true
+        case .steam: return state.environments(with: .steam).isEmpty
         case .epic: return !state.epicSignedIn
         case .gog: return !state.gogSignedIn
         default: return false
@@ -336,7 +361,7 @@ struct LibraryView: View {
     private var steamCard: some View {
         sourceCard(symbol: "gamecontroller.fill", accent: true, title: L("Steam"),
                    text: L("Install Steam and sign in. Your Steam library shows up here. Its first start takes 15 to 25 minutes."),
-                   button: state.defaultBottle.map(state.steamInstalled) == true ? L("Open Steam") : L("Install Steam")) { state.installSteam() }
+                   button: state.launcherActionTitle(.steam)) { state.addLauncher(.steam) }
     }
 
     private var epicCard: some View {
@@ -484,11 +509,7 @@ struct LibraryTile: View {
                         }
                         .transition(.opacity)
                     }
-                    SourceBadge(source: item.source, mac: state.macSteamBuild(for: item), macListed: state.macListed(item),
-                                macInstalled: (item.source == .gog || item.source == .epic) && item.installedOnMac)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                        .padding(6)
-                    if let appid = item.steamAppID, state.session(forAppID: appid) != nil {
+                    if isRunning {
                         Text(L("Running"))
                             .font(.system(size: 9, weight: .bold))
                             .padding(.horizontal, 6).padding(.vertical, 3)
@@ -557,6 +578,9 @@ struct LibraryTile: View {
                     .font(.system(size: 12, weight: .semibold))
                     .lineLimit(1)
                     .foregroundStyle(.primary)
+                Label(item.installationName ?? L("Not installed"), systemImage: item.installedAnywhere ? item.installationSymbol : "arrow.down.circle")
+                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .help(item.installationName ?? L("Not installed"))
                 // Always reserve the verdict line: cells without one were shorter, and
                 // LazyVGrid centers cells vertically, so those covers sank below the row.
                 Text(verdict?.0 ?? " ")
@@ -585,17 +609,22 @@ struct LibraryTile: View {
         .contextMenu {
             LibraryItemMenu(item: item, playable: playable)
         }
-        .accessibilityLabel("\(item.title), \(item.source.rawValue)\(installationLabel)")
+        .accessibilityLabel("\(state.displayTitle(item)), \(item.source.rawValue)\(installationLabel)")
+        // Keep this control outside the NavigationLink so opening the launcher
+        // never also opens the game page.
+        .overlay(alignment: .topLeading) {
+            CoverLauncherButton(item: item).padding(6)
+        }
     }
 
     private var installationLabel: String {
         if item.installedOnMac { return ", " + (item.source == .steam ? L("Installed in Steam for Mac") : L("Mac version installed")) }
-        if item.needsSteamUpdate { return ", " + L("Update required") }
-        return item.installed ? "" : ", " + L("Not installed")
+        let location = item.installationName ?? L("Not installed")
+        return ", " + location + (item.needsSteamUpdate ? ", " + L("Update required") : "")
     }
 
     private var verdict: (String, Color)? { verdictLabel(entry?.status) }
-    private var isRunning: Bool { item.steamAppID.map { state.session(forAppID: $0) != nil } ?? false }
+    private var isRunning: Bool { state.session(for: item) != nil }
 }
 
 /// The menu of a game in the library, shared by the grid's tile and the list's row.
@@ -607,7 +636,7 @@ struct LibraryItemMenu: View {
 
     var body: some View {
         Group {
-            if let appid = item.steamAppID, let running = state.session(forAppID: appid) {
+            if let running = state.session(for: item) {
                 Button(L("Stop")) { state.stopSession(running) }
             } else if playable { Button(L("Play")) { state.play(item) } }
             if MacAppStub.existing(for: item.title) != nil {
@@ -683,6 +712,40 @@ func verdictLabel(_ status: String?) -> (String, Color)? {
     }
 }
 
+private struct CoverLauncherButton: View {
+    @Environment(AppState.self) private var state
+    @Environment(\.openSettings) private var openSettings
+    let item: LibraryItem
+    @State private var hovering = false
+
+    var body: some View {
+        let client = state.launcherDestination(for: item)
+        let label = client?.help ?? (item.source == .pin ? L("Programs & Launchers")
+            : String(format: L("Show %@ games in Peat"), GameLauncher(source: item.source)?.name ?? ""))
+        Button {
+            if let client {
+                client.open(in: state, steamDetails: item.steamAppID)
+            } else if item.source == .pin, let name = item.bottleName {
+                state.showEnvironment(name)
+                state.environmentPage = .programs
+                openSettings()
+            } else {
+                state.storeRequest = StoreRequest(source: item.source, environment: item.installed ? item.bottleName : nil)
+            }
+        } label: {
+            SourceBadge(source: item.source, mac: state.macSteamBuild(for: item), macListed: state.macListed(item),
+                        macInstalled: item.installedOnMac,
+                        action: item.source == .pin || client != nil ? "arrow.up.right" : "line.3.horizontal.decrease",
+                        hovering: hovering, actionHelp: label)
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .disabled(state.busy)
+        .accessibilityLabel(label)
+        .help(label)
+    }
+}
+
 struct SourceBadge: View {
     let source: LibrarySource
     /// A native Mac build on Steam (MacSteamBuild): an Apple logo in front of the label, and the
@@ -692,23 +755,36 @@ struct SourceBadge: View {
     var macListed = false
     /// That Mac version is installed (a GOG Mac build): the badge lit, as for Steam for Mac.
     var macInstalled = false
+    var action: String?
+    var hovering = false
+    var actionHelp: String?
     private var label: String {
         switch source { case .steam: "STEAM"; case .epic: "EPIC"; case .gog: "GOG"; case .pin: "EXE"; case .battlenet: "BATTLE.NET" }
     }
     private var lit: Bool { mac == .installed || macInstalled }
+    private var tooltip: String {
+        if let actionHelp { return actionHelp }
+        if macInstalled { return L("Mac version installed") }
+        if lit { return L("Installed in Steam for Mac") }
+        if mac != nil { return L("Native Mac build on Steam") }
+        guard macListed else { return "" }
+        return source == .gog ? L("GOG lists a Mac version") : L("Epic lists a Mac version")
+    }
+
     var body: some View {
         HStack(spacing: 3) {
             if mac != nil || macListed || macInstalled { Image(systemName: "apple.logo").font(.system(size: 8, weight: .semibold)) }
             Text(label)
+            if let action { Image(systemName: action).font(.system(size: 9, weight: .bold)) }
         }
-            .font(.system(size: 8.5, weight: lit ? .bold : .medium).monospaced())
+            .font(.system(size: action == nil ? 8.5 : 10, weight: .semibold).monospaced())
             .kerning(0.4)
-            .padding(.horizontal, 5).padding(.vertical, 2)
-            .background(RoundedRectangle(cornerRadius: 4).fill(lit ? .white.opacity(0.92) : .black.opacity(0.55)))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white.opacity(lit ? 0 : 0.18), lineWidth: 0.5))
-            .foregroundStyle(lit ? .black : .white.opacity(0.92))
-            .help(macInstalled ? L("Mac version installed") : lit ? L("Installed in Steam for Mac") : mac != nil ? L("Native Mac build on Steam")
-                  : macListed ? (source == .gog ? L("GOG lists a Mac version") : L("Epic lists a Mac version")) : "")
+            .padding(.horizontal, action == nil ? 5 : 8).padding(.vertical, action == nil ? 2 : 5)
+            .background(hovering ? PeatTheme.action : (lit ? .white.opacity(0.94) : .black.opacity(0.78)),
+                        in: RoundedRectangle(cornerRadius: 6))
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(action == nil ? 0.18 : 0.5)))
+            .foregroundStyle(lit && !hovering ? .black : .white)
+            .help(tooltip)
     }
 }
 

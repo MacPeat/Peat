@@ -1,8 +1,7 @@
 import SwiftUI
 import PeatKit
 
-/// Peat chooses the default for new environments. Each existing environment
-/// has its own engine, so selecting a row here must never switch it.
+/// Downloading a build must never switch the engine or renderer assigned to a game.
 struct EnginePane: View {
     @Environment(AppState.self) private var state
     @State private var removing: InstalledEngine?
@@ -10,55 +9,25 @@ struct EnginePane: View {
 
     var body: some View {
         let removable = state.removableEngines
-        let update = state.engineUpdate
+        let menu = state.engineMenu()
+        let installed = Dictionary(uniqueKeysWithValues: state.engines.map { ($0.id, $0) })
+        let users = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
+        let builds = wineBuilds(menu: menu)
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                if let engine = state.defaultEngine {
-                    let unusedIDs = Set(removable.map(\.id))
-                    let used = state.engines.filter { $0.id != engine.id && !unusedIDs.contains($0.id) }
-                    let names = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
-                    let isDefault = engine.id == AppState.bundledManifestID
-                    PreferenceSection(title: isDefault ? L("Default engine") : L("Installed engine"),
-                                      subtitle: isDefault
-                                        ? L("Peat uses Wine to run Windows games on your Mac. New environments start with this version.")
-                                        : AppState.bundledManifest.map { String(format: L("New environments start with %@. Existing environments keep their engine."), $0.displayName) }) {
-                        InstalledEngineRow(engine: engine, users: names[engine.id] ?? [], isDefault: isDefault,
-                                           upToDate: update == nil && engine.id == AppState.bundledManifestID)
-                            .id(engine.id)
-                        if let update {
-                            Divider()
-                            EngineUpdateRow(update: update, repair: update.id == engine.id)
-                        }
-                        if update?.id != engine.id, engine.ships("d3dmetal") {
-                            Divider()
-                            DirectXSupportRow(engine: engine)
-                        }
-                    }
-                    if !used.isEmpty || !removable.isEmpty {
-                        PreferenceSection(title: L("Other installed engines")) {
-                            ForEach(used, id: \.id) { other in
-                                InstalledEngineRow(engine: other, users: names[other.id] ?? [], isDefault: false)
-                                if other.id != used.last?.id || !removable.isEmpty { Divider() }
-                            }
-                            ForEach(removable, id: \.id) { unused in
-                                InstalledEngineRow(engine: unused, users: [], isDefault: false, size: sizes[unused.id]) {
-                                    removing = unused
-                                }
-                                if unused.id != removable.last?.id { Divider() }
-                            }
-                        }
-                    }
-                    if !state.bottles.isEmpty {
-                        HStack(spacing: 16) {
-                            Text(L("To switch engines, open an environment and select its Engine row."))
-                                .font(.callout).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 0)
-                            Button(L("Open Environments")) { state.showEnvironment() }
+                Text(L("Manage downloads here. Choose an engine and renderer in Environments, or set a renderer for one game in Game settings."))
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                PreferenceSection(title: L("Wine engines")) {
+                    ForEach(builds) { manifest in
+                        if manifest.id != builds.first?.id { Divider() }
+                        WineEngineRow(manifest: manifest, engine: installed[manifest.id], menu: menu,
+                                      users: users[manifest.id] ?? [], size: sizes[manifest.id],
+                                      removable: removable.contains { $0.id == manifest.id }) {
+                            removing = installed[manifest.id]
                         }
                     }
                 }
-                EngineDownloads(updateID: update?.id)
+                SharedRendererDownloads(menu: menu)
                 EngineManifestSettings()
             }
             .padding(.horizontal, 28)
@@ -90,6 +59,15 @@ struct EnginePane: View {
             }
         }
     }
+
+    /// Show each offered CPU build once, then any older or custom builds on disk.
+    /// Older downloads remain accessible from the corresponding current build.
+    private func wineBuilds(menu: EngineMenu?) -> [EngineManifest] {
+        let catalog = Dictionary(uniqueKeysWithValues: AppState.knownManifests.map { ($0.id, $0) })
+        let offered = menu?.groups.flatMap(\.variants).compactMap { catalog[$0.id] } ?? []
+        let offeredIDs = Set(offered.map(\.id))
+        return offered + state.engines.map(\.manifest).filter { !offeredIDs.contains($0.id) }
+    }
 }
 
 private extension EngineManifest {
@@ -102,70 +80,75 @@ private extension EngineManifest {
     }
 }
 
-private struct InstalledEngineRow: View {
+private struct WineEngineRow: View {
     @Environment(AppState.self) private var state
-    let engine: InstalledEngine
+    let manifest: EngineManifest
+    let engine: InstalledEngine?
+    let menu: EngineMenu?
     let users: [String]
-    let isDefault: Bool
-    var upToDate = false
-    var size: String? = nil
-    var remove: (() -> Void)? = nil
+    let size: String?
+    let removable: Bool
+    let remove: () -> Void
     @State private var expanded = false
 
-    private var usage: String {
-        if let name = users.first, users.count == 1 {
-            return String(format: L("Used by the “%@” environment"), name)
+    private var detail: String {
+        if let engine {
+            if !engine.isComplete { return L("Some engine files are missing") }
+            if users.count == 1 { return String(format: L("Used by the “%@” environment"), users[0]) }
+            if !users.isEmpty { return String(format: L("Used by %d environments"), users.count) }
+            if let size { return String(format: L("Unused · %@"), size) }
+            return L("Unused")
         }
-        if users.count > 1 { return String(format: L("Used by %d environments"), users.count) }
-        if isDefault { return L("No environments use this engine yet.") }
-        if let size { return String(format: L("Unused · %@"), size) }
-        return L("Unused")
+        switch manifest.family {
+        case .wine: return L("Uses shared renderers. Requires Rosetta.")
+        case .metalSharp: return L("Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
+        case .highball: return L("Renderer versions come with this engine.")
+        }
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 14) {
-                Image(systemName: isDefault ? "gearshape.2.fill" : "shippingbox")
-                    .font(.system(size: isDefault ? 24 : 17))
-                    .foregroundStyle(isDefault ? PeatTheme.accent : .secondary)
-                    .frame(width: 38, height: 38)
-                    .background(PeatTheme.accent.opacity(isDefault ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 9))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(state.engineMenu(currentID: engine.id)?.assignmentLabel ?? engine.manifest.settingsTitle)
-                        .font(isDefault ? .title2.weight(.semibold) : .body.weight(.medium))
-                        .textSelection(.enabled)
-                    Text(usage).font(.callout).foregroundStyle(.secondary)
-                    EngineDownloadVersions(id: engine.id)
-                }
-                .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                if upToDate {
-                    Label(L("Up to date"), systemImage: "checkmark.circle.fill").foregroundStyle(PeatTheme.success).fixedSize()
-                }
-                if let remove {
-                    Button(L("Remove…"), role: .destructive, action: remove)
-                        .disabled(state.busy)
-                        .accessibilityLabel(String(format: L("Remove %@…"), engine.manifest.settingsTitle))
-                }
+        let title = state.engineMenu(currentID: manifest.id)?.buildLabel ?? manifest.settingsTitle
+        let isDefault = manifest.id == menu?.defaultID
+        let custom = !AppState.bundledManifests.contains { $0.id == manifest.id }
+        let needsRepair = engine?.isComplete == false
+        DownloadRow(title: title, detail: detail, symbol: "shippingbox",
+                    badge: isDefault ? L("Default") : (custom ? L("Custom") : nil),
+                    bytes: manifest.downloadBytes, installed: engine?.isComplete == true,
+                    repair: needsRepair) {
+            if needsRepair { state.reinstallEngine(manifest.id) }
+            else { state.downloadEngine(manifest) }
+        } tools: {
+            if let menu, menu.group(for: manifest.id) != nil, menu.versions(for: manifest.id).count > 1 {
+                EngineVersionMenu(menu: menu, id: manifest.id)
+                    .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
+            }
+            if engine != nil {
                 Button {
                     expanded.toggle()
                 } label: {
-                    HStack(spacing: 5) {
+                    HStack(spacing: 4) {
                         Text(L("Details"))
                         Image(systemName: expanded ? "chevron.up" : "chevron.down").font(.caption.weight(.semibold))
                     }
-                    .frame(minHeight: 24).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .foregroundStyle(.secondary)
-                .help(String(format: L("Details for %@"), engine.manifest.settingsTitle))
-                .accessibilityLabel(String(format: L("Details for %@"), engine.manifest.settingsTitle))
+                .accessibilityLabel(String(format: L("Details for %@"), title))
                 .accessibilityValue(expanded ? L("Expanded") : L("Collapsed"))
             }
-            if expanded { EngineDetails(engine: engine, users: users).padding(.leading, 52) }
         }
-        .padding(.vertical, isDefault ? 14 : 10)
+        if expanded, let engine {
+            VStack(alignment: .leading, spacing: 10) {
+                EngineDetails(engine: engine, users: users)
+                if !needsRepair, engine.ships("d3dmetal") { DirectXSupportRow(engine: engine) }
+                if removable {
+                    Button(L("Remove…"), role: .destructive, action: remove)
+                        .disabled(state.busy)
+                        .accessibilityLabel(String(format: L("Remove %@…"), title))
+                }
+            }
+            .padding(.leading, 44).padding(.bottom, 12)
+        }
     }
 }
 
@@ -206,37 +189,6 @@ private struct EngineDetails: View {
         .font(.callout)
         .textSelection(.enabled)
         .fixedSize(horizontal: false, vertical: true)
-    }
-}
-
-private struct EngineUpdateRow: View {
-    @Environment(AppState.self) private var state
-    let update: EngineManifest
-    let repair: Bool
-
-    var body: some View {
-        HStack(spacing: 14) {
-            Image(systemName: repair ? "wrench.and.screwdriver" : "arrow.down.circle")
-                .font(.title2).foregroundStyle(PeatTheme.accent).frame(width: 38).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(repair ? L("Some engine files are missing") : String(format: L("%@ is available"), update.settingsTitle))
-                    .fontWeight(.medium)
-                Text(repair ? L("Reinstall the engine to restore its files.") : L("Your existing environments keep their version of Wine."))
-                    .font(.callout).foregroundStyle(.secondary)
-                if !repair { EngineDownloadVersions(id: update.id) }
-            }
-            .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 0)
-            Button { state.updateEngine() } label: {
-                Text(repair ? L("Reinstall engine") : L("Update engine"))
-                    .foregroundStyle(.black).fontWeight(.medium)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(PeatTheme.action)
-            .disabled(state.busy)
-            .help(update.id)
-        }
-        .padding(.vertical, 11)
     }
 }
 

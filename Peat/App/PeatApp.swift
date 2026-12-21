@@ -48,7 +48,7 @@ struct PeatApp: App {
                 } message: { Text(L("Peat's Wine engine is Intel code and needs Rosetta, Apple's translation layer. A macOS update can remove it. Peat can install it now, or run in Terminal: softwareupdate --install-rosetta --agree-to-license")) }
                 .alert(String(format: L("Open %@ in Peat?"), state.pendingPlayLink?.title ?? ""),
                        isPresented: Binding(get: { state.pendingPlayLink != nil }, set: { if !$0 { state.pendingPlayLink = nil } })) {
-                    Button(L("Play")) { if let item = state.pendingPlayLink { state.pendingPlayLink = nil; state.play(item) } }
+                    Button(L("Play")) { if let item = state.pendingPlayLink { state.pendingPlayLink = nil; state.playFromLink(item) } }
                     Button(L("Cancel"), role: .cancel) { state.pendingPlayLink = nil }
                 } message: { Text(L("This link did not come from one of your Peat apps, so it asks first.")) }
         }
@@ -56,17 +56,16 @@ struct PeatApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .newItem) {
-                if let bottle = state.defaultSteamBottle {
-                    Button(state.steamLauncherTitle(in: bottle)) { state.showSteam(in: bottle) }
-                        .keyboardShortcut("s", modifiers: [.command, .shift])
-                        .disabled(state.busy)
+                LaunchersMenu(state: state) {
+                    delegate.showLibrary()
+                    state.showAddGames = true
                 }
-                if !state.otherSteamBottles.isEmpty {
-                    Menu(L("Steam in another environment")) {
-                        ForEach(state.otherSteamBottles, id: \.name) { b in
-                            Button(b.name) { state.showSteam(in: b) }
-                        }
+                if !state.environments(with: .steam).isEmpty {
+                    Button(L("Open Steam")) {
+                        delegate.showLibrary()
+                        state.openLauncher(.steam)
                     }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
                     .disabled(state.busy)
                 }
                 Button(L("A Windows program I have…")) { state.chooseProgramToRun() }
@@ -238,20 +237,13 @@ struct ContentView: View {
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
-    @State private var showAddGames = false
-
-    /// Where a dropped or chosen program runs: the environment page it came from, else the default.
-    private var runTarget: Bottle? {
-        state.bottles.first { $0.name == state.pendingRunBottle } ?? state.defaultBottle
-    }
-
     var body: some View {
         @Bindable var state = state
         screen
         // Everything that takes time lives on one strip at the bottom, never modal (UX plan 0.5).
         .safeAreaInset(edge: .bottom, spacing: 0) { ActivityStrip() }
         // A Windows program dropped anywhere on the window, or picked from Add games and ⌘O,
-        // runs in the environment it was dropped on, else the default one.
+        // needs a destination when several environments are available.
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
             _ = provider.loadObject(ofClass: URL.self) { [state] url, _ in
@@ -269,7 +261,10 @@ struct ContentView: View {
             }
             return true
         }
-        .runDroppedDialog(state, target: runTarget)
+        .runDroppedDialog(state)
+        .sheet(item: $state.pendingDestination) { request in
+            EnvironmentRequestSheet(request: request)
+        }
         .sheet(isPresented: $state.showHighballImport) { HighballImportSheet() }
         .sheet(isPresented: $state.showLog) { LogSheet() }
         .sheet(isPresented: $state.showGPTKLicense) { GPTKLicenseSheet() }
@@ -379,40 +374,24 @@ struct ContentView: View {
         } else {
             // One library, full width (UX plan Phase 1): no sidebar, no bottles in the way.
             // Environments and the engine live in Settings (⌘,).
+            @Bindable var state = state
             NavigationStack {
                 LibraryView()
-                    .navigationDestination(isPresented: $showAddGames) { AddGamesView() }
+                    .navigationDestination(isPresented: $state.showAddGames) { AddGamesView() }
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
-                            if !showAddGames {
-                                if let bottle = state.defaultSteamBottle {
-                                    if state.otherSteamBottles.isEmpty {
-                                        Button(state.steamLauncherTitle(in: bottle)) { state.showSteam(in: bottle) }
-                                            .disabled(state.busy)
-                                            .help(state.steamLauncherTitle(in: bottle))
-                                    } else {
-                                        // A click opens the default environment's Steam as before, the arrow lists the others.
-                                        Menu {
-                                            ForEach(state.otherSteamBottles, id: \.name) { b in
-                                                Button(b.name) { state.showSteam(in: b) }
-                                            }
-                                        } label: {
-                                            Text(state.steamLauncherTitle(in: bottle))
-                                        } primaryAction: {
-                                            state.showSteam(in: bottle)
-                                        }
-                                        .disabled(state.busy)
-                                        .help(String(format: L("%@ in '%@'. The arrow opens Steam in another environment."), state.steamLauncherTitle(in: bottle), bottle.name))
-                                    }
+                            if !state.showAddGames {
+                                LaunchersMenu(state: state) { state.showAddGames = true }
+                                    .labelStyle(.titleAndIcon)
+                                Button { state.showAddGames = true } label: {
+                                    Label(L("Add Games"), systemImage: "plus")
                                 }
-                                Button { showAddGames = true } label: {
-                                    Label(L("Add games"), systemImage: "plus")
-                                }
-                                .disabled(state.busy || state.bottles.isEmpty)
+                                .labelStyle(.titleAndIcon)
+                                .disabled(state.busy)
                             }
                         }
                         ToolbarItem(placement: .automatic) {
-                            if !showAddGames {
+                            if !state.showAddGames {
                                 SettingsLink { Label(L("Settings"), systemImage: "gearshape") }
                             }
                         }
@@ -430,9 +409,9 @@ struct ContentView: View {
 // expression that Xcode 16's type checker gave up on ("unable to type-check this expression
 // in reasonable time", CI and the nightly E2E on 2026-09-08) while Xcode 26 took it fine.
 private extension View {
-    @MainActor func runDroppedDialog(_ state: AppState, target: Bottle?) -> some View {
+    @MainActor func runDroppedDialog(_ state: AppState) -> some View {
         self.sheet(isPresented: .init(get: { state.pendingRun != nil }, set: { if !$0 { state.pendingRun = nil; state.pendingRunBottle = nil } })) {
-            RunProgramSheet(initial: target?.name)
+            RunProgramSheet(initial: state.pendingRunBottle)
         }
     }
     @MainActor func d3dMetalAsk(_ state: AppState) -> some View {
@@ -862,8 +841,12 @@ struct CreateBottleSheet: View {
     @State private var rendererPackageID: String?
     @State private var attempted = false
     let sourceEnvironment: String?
+    let onCreated: ((String) -> Void)?
 
-    init(engineID: String? = nil, suggestedName: String = "play", sourceEnvironment: String? = nil) {
+    init(engineID: String? = nil, suggestedName: String = "play", sourceEnvironment: String? = nil,
+         installSteam: Bool = true, onCreated: ((String) -> Void)? = nil) {
+        self.onCreated = onCreated
+        _installSteam = State(initialValue: installSteam)
         _name = State(initialValue: suggestedName)
         _engineID = State(initialValue: engineID)
         self.sourceEnvironment = sourceEnvironment
@@ -934,7 +917,10 @@ struct CreateBottleSheet: View {
                     attempted = true
                     state.errorMessage = nil
                     state.createBottle(name: name, recipeID: installSteam ? "steam" : nil, engineID: id, renderer: renderer,
-                                       rendererPackageID: rendererPackageID) { dismiss() }
+                                       rendererPackageID: rendererPackageID) { [name] in
+                        dismiss()
+                        onCreated?(name)
+                    }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(nameProblem != nil || state.busy || selected?.selectable != true)
@@ -960,38 +946,49 @@ struct CreateBottleSheet: View {
     }
 }
 
-/// What runs a Windows program opened from the Finder, the File menu or a drop, and where: the
-/// environment it was dropped on or the default one first, any other one picked here. A program
-/// double clicked in the Finder always went to the default environment, and the only way to run it
-/// elsewhere was to drag it onto that environment's page (highball#754).
+/// Only a specific environment's Programs page supplies a destination. Finder,
+/// Add Games and drops elsewhere must ask when several destinations exist.
 struct RunProgramSheet: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
     @State private var bottleName: String
+    @State private var creating = false
 
     init(initial: String?) { _bottleName = State(initialValue: initial ?? "") }
 
     var body: some View {
-        let target = state.bottles.first { $0.name == bottleName } ?? state.defaultBottle
+        let choices = state.destinations
+        let name = EnvironmentDestination.resolved(choices.map(\.name), explicit: bottleName.isEmpty ? nil : bottleName)
+        let target = choices.first { $0.name == name }
         VStack(alignment: .leading, spacing: 14) {
             Text(String(format: L("Run %@?"), state.pendingRun?.lastPathComponent ?? "")).font(.title3.bold())
-            if state.bottles.count > 1 {
+            if choices.count > 1 || target == nil {
                 Picker(L("Environment"), selection: Binding(get: { target?.name ?? "" }, set: { bottleName = $0 })) {
-                    ForEach(state.bottles, id: \.name) { Text(verbatim: $0.name).tag($0.name) }
+                    Text(L("Choose environment…")).tag("")
+                    ForEach(choices, id: \.name) { Text(verbatim: $0.name).tag($0.name) }
                 }
                 .frame(width: 360)
             } else if let target {
                 Text(String(format: L("In the environment '%@'."), target.name)).foregroundStyle(.secondary)
             }
             HStack {
+                Button(L("New Environment…"), systemImage: "plus") { creating = true }
+                    .disabled(state.busy)
                 Spacer()
                 Button(L("Cancel")) { close() }.keyboardShortcut(.cancelAction)
-                Button(L("Run and add to Programs")) { run(in: target, andPin: true) }
-                Button(L("Run")) { run(in: target, andPin: false) }.keyboardShortcut(.defaultAction)
+                Group {
+                    Button(L("Run and add to Programs")) { run(in: target, andPin: true) }
+                    Button(L("Run")) { run(in: target, andPin: false) }.keyboardShortcut(.defaultAction)
+                }
+                .disabled(target == nil || state.busy)
             }
-            .disabled(target == nil)
         }
         .padding(24)
+        .sheet(isPresented: $creating) {
+            CreateBottleSheet(suggestedName: state.availableEnvironmentName("play"), installSteam: false) {
+                bottleName = $0
+            }
+        }
     }
 
     private func run(in bottle: Bottle?, andPin: Bool) {

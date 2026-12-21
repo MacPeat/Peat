@@ -185,7 +185,7 @@ struct LibrarySortInput: Equatable {
         switch column {
         case .title: .text(title)
         case .store: .text(item.source.rawValue)
-        case .environment: .text(folded(item.windowsEnvironmentName ?? ""))
+        case .environment: .text(folded(item.installationName ?? ""))
         case .installed: .number(item.installedAnywhere ? 1 : 0)
         case .lastPlayed: .number(item.lastPlayed?.timeIntervalSince1970 ?? -.infinity)
         case .size: sizes.size(for: item).map { Key.number(Double($0)) } ?? .unknown
@@ -331,7 +331,7 @@ struct LibraryListView: View {
             // Leading, not the default centre: a row narrower than the table would otherwise sit indented in the middle.
             LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
                 Section {
-                    ForEach(items) { item in
+                    ForEach(items, id: \.installationID) { item in
                         LibraryListRow(item: item, columns: visibleColumns, sizes: sizes)
                     }
                 } header: {
@@ -437,13 +437,20 @@ struct LibraryListRow: View {
                 CoverArt(item: item, thumbnail: true)
                     .frame(width: 28, height: 42)
                     .clipShape(RoundedRectangle(cornerRadius: 4))
-                Text(state.displayTitle(item)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(state.displayTitle(item)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                    if !columns.contains(.environment), let location = item.installationName {
+                        Label(location, systemImage: item.installationSymbol)
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1).help(location)
+                    }
+                }
             }
         case .store:
             SourceBadge(source: item.source, mac: state.macSteamBuild(for: item), macListed: state.macListed(item),
                         macInstalled: (item.source == .gog || item.source == .epic) && item.installedOnMac)
         case .environment:
-            Text(item.windowsEnvironmentName ?? "—").lineLimit(1).foregroundStyle(.secondary)
+            Text(item.installationName ?? "—").lineLimit(1).foregroundStyle(.secondary)
+                .help(item.installationName ?? L("Not installed"))
         case .installed:
             Text(installedText).lineLimit(1).foregroundStyle(.secondary)
         case .lastPlayed:
@@ -482,7 +489,7 @@ private struct LibraryRowPlay: View {
         // A plain frame on an empty view takes no width, so the slot is a clear rectangle with the button over it.
         Color.clear.frame(width: 28, height: 24)
             .overlay {
-                if let appid = item.steamAppID, let running = state.session(forAppID: appid) {
+                if let running = state.session(for: item) {
                     circle(icon: "stop.fill", label: L("Stop")) { state.stopSession(running) }
                 } else if enabled {
                     circle(icon: "play.fill", label: String(format: L("Play %@"), state.displayTitle(item))) { state.play(item) }

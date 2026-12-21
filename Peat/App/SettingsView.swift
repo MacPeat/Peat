@@ -16,7 +16,7 @@ struct SettingsView: View {
                 Tab(L("Environments"), systemImage: "cylinder.split.1x2", value: SettingsTab.environments) {
                     EnvironmentsPane()
                 }
-                Tab(L("Engine"), systemImage: "gearshape.2", value: SettingsTab.engine) {
+                Tab(L("Engines"), systemImage: "gearshape.2", value: SettingsTab.engines) {
                     EnginePane()
                 }
                 Tab(L("Recipes"), systemImage: "list.bullet.rectangle", value: SettingsTab.recipes) {

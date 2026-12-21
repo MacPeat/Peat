@@ -67,6 +67,24 @@
         }
       }
     },
+    "%@ is no longer installed in %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ n’est plus installé dans %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已从环境 %@ 中卸载。"
+          }
+        }
+      }
+    },
     "%@ is unavailable for this engine. Download it or choose another version in Game settings → Renderer." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -643,6 +661,24 @@
         }
       }
     },
+    "Choose a launcher, then the environment where you want to open or install it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un lanceur, puis l’environnement où l’ouvrir ou l’installer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择启动器，然后选择要在哪个环境中打开或安装它。"
+          }
+        }
+      }
+    },
     "Choose a unique renderer ID using letters, numbers, periods, underscores or hyphens." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -657,6 +693,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请使用字母、数字、点、下划线或连字符组成唯一的渲染器 ID。"
+          }
+        }
+      }
+    },
+    "Choose an environment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un environnement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择环境"
+          }
+        }
+      }
+    },
+    "Choose an environment when you install." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un environnement lors de l’installation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装时选择环境。"
           }
         }
       }
@@ -687,6 +759,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Choisissez un environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择环境…"
+          }
+        }
+      }
+    },
+    "Choose environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un environnement…"
           }
         },
         "zh-Hans" : {
@@ -873,6 +963,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "兼容的 Wine 构建"
+          }
+        }
+      }
+    },
+    "Connect once. Choose an environment when installing a Windows game." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous une fois. Choisissez un environnement à l’installation de chaque jeu Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "账户只需连接一次。安装 Windows 游戏时再选择环境。"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connecté"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
           }
         }
       }
@@ -1129,6 +1255,24 @@
         }
       }
     },
+    "Download versions…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger des versions…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载版本…"
+          }
+        }
+      }
+    },
     "Duplicate Environment…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1179,6 +1323,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 中使用的是之前的版本"
+          }
+        }
+      }
+    },
+    "Engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎"
           }
         }
       }
@@ -1633,6 +1795,24 @@
         }
       }
     },
+    "Known issues" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Problèmes connus"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已知问题"
+          }
+        }
+      }
+    },
     "Launcher" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1773,6 +1953,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查找 Windows 环境…"
+          }
+        }
+      }
+    },
+    "Mac version" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 版"
+          }
+        }
+      }
+    },
+    "Manage downloads here. Choose an engine and renderer in Environments, or set a renderer for one game in Game settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gérez vos téléchargements ici. Choisissez un moteur et un moteur de rendu dans Environnements, ou définissez le rendu d’un seul jeu dans ses réglages."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在这里管理下载。请前往“环境”选择引擎和渲染器，或在“游戏设置”中单独设置某个游戏的渲染器。"
           }
         }
       }
@@ -1989,6 +2205,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在此 Highball 文件夹中未找到 Windows 环境。"
+          }
+        }
+      }
+    },
+    "Open %@ in %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir %@ dans %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 %@（环境为 %@）"
+          }
+        }
+      }
+    },
+    "Open in Steam" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans Steam"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Steam 中打开"
+          }
+        }
+      }
+    },
+    "Open Steam for Mac" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir Steam pour Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 Mac 版 Steam"
           }
         }
       }
@@ -2839,6 +3109,24 @@
         }
       }
     },
+    "Show %@ games in Peat" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les jeux %@ dans Peat"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Peat 中显示 %@ 游戏"
+          }
+        }
+      }
+    },
     "Show Windows Drive in Finder" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2925,6 +3213,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储"
+          }
+        }
+      }
+    },
+    "Store accounts" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comptes des boutiques"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "商店账户"
           }
         }
       }
@@ -3477,6 +3783,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Moteur Wine"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wine 引擎"
+          }
+        }
+      }
+    },
+    "Wine engines" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs Wine"
           }
         },
         "zh-Hans" : {
@@ -5101,7 +5425,7 @@
         }
       }
     },
-    "Add games" : {
+    "Add Games" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {

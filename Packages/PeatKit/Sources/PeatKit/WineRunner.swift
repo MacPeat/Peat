@@ -587,10 +587,10 @@ public struct WineRunner: Sendable {
     /// a dead button (issue #33). `steam://open/main` forwarded the same way makes the running
     /// instance open its window, without restarting the wineserver under a game that may still
     /// be running. Verified 2026-09-03: silent instance, open/main, Steam window up in seconds.
-    public func showRunningSteam(onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult? {
+    public func showRunningSteam(appID: Int? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult? {
         guard steamIsRunning() else { return nil }
         let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
-        return try await start(steam, arguments: ["steam://open/main"], onOutput: onOutput)
+        return try await start(steam, arguments: [SteamLibrary.clientURL(for: appID).absoluteString], onOutput: onOutput)
     }
 
     public func kill() throws -> [pid_t] {
