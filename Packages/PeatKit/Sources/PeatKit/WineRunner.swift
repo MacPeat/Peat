@@ -743,7 +743,7 @@ public struct WineRunner: Sendable {
     /// rewrites every other setting as it stood then, so a second sync in the same launch would
     /// revert the marker the first one just wrote.
     private func markSynced(_ apply: (inout BottleSettings) -> Void) {
-        guard var fresh = try? Bottle.load(bottle.url) else { return }
+        guard var fresh = try? Bottle.load(bottle.directory) else { return }
         apply(&fresh.settings)
         try? fresh.save()
     }

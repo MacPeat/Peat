@@ -145,6 +145,11 @@ private struct EnvironmentIdentity: View {
                 } else {
                     Text(verbatim: bottle.name).font(.title3.bold()).lineLimit(1)
                 }
+                if bottle.isLinkedToHighball {
+                    Label(L("Linked to Highball"), systemImage: "link")
+                        .font(.caption).foregroundStyle(.secondary)
+                        .help(L("Windows programs, updates, uninstalls and sign-ins are shared with Highball."))
+                }
                 if bottle.name == state.defaultBottle?.name {
                     Text(L("Default")).font(.caption.weight(.semibold))
                         .foregroundStyle(PeatTheme.success)
@@ -200,7 +205,10 @@ private struct EnvironmentActions: View {
             Button(L("Stop All Processes…"), systemImage: "stop.circle") { pending = .stop }
                 .disabled(state.busy || missing)
             Divider()
-            Button(L("Delete Environment…"), systemImage: "trash", role: .destructive) { pendingDelete = bottle.name }
+            Button(bottle.isLinkedToHighball ? L("Remove Link…") : L("Delete Environment…"),
+                   systemImage: bottle.isLinkedToHighball ? "link.badge.minus" : "trash", role: .destructive) {
+                pendingDelete = bottle.name
+            }
                 .disabled(state.busy)
         }
         .fixedSize()

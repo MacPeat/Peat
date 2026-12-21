@@ -322,8 +322,11 @@ public struct BottleStore: Sendable {
         if let problem = Self.nameProblem(target) { throw PeatError.invalid(problem) }
         let dest = paths.bottle(target)
         guard !FileManager.default.fileExists(atPath: dest.path) else { throw PeatError.invalid("bottle '\(target)' already exists") }
-        try FileManager.default.copyItem(at: source.url, to: dest)
-        var copy = try Bottle.load(dest)
+        // Duplicating a live link must give the duplicate an independent Windows prefix.
+        let prefix = source.isLinkedToHighball ? source.url.resolvingSymlinksInPath() : source.url
+        try FileManager.default.copyItem(at: prefix, to: dest)
+        var copy = Bottle(url: dest, settings: source.settings)
+        copy.settings.highball = nil
         copy.settings.name = target
         try copy.save()
         return copy

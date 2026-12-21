@@ -402,6 +402,8 @@ public struct BottleSettings: Codable, Sendable {
     public internal(set) var needsSave = false
     public var name: String
     public var engineID: String
+    /// Also records the origin of independent copies so a second import is idempotent.
+    public internal(set) var highball: HighballLibrary.Origin?
     /// Older environments remain eligible for compatible updates until explicitly pinned.
     public var engineVersionPinned = false
     public var renderer: Renderer = .dxmt
@@ -511,7 +513,7 @@ public struct BottleSettings: Codable, Sendable {
     public func usesLocalRecipe(_ id: String) -> Bool { localRecipeRevisions?[id] != nil }
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, highball, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -543,6 +545,7 @@ public struct BottleSettings: Codable, Sendable {
         formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
         name = try c.decode(String.self, forKey: .name)
         engineID = try c.decode(String.self, forKey: .engineID)
+        highball = try c.decodeIfPresent(HighballLibrary.Origin.self, forKey: .highball)
         engineVersionPinned = try c.decodeIfPresent(Bool.self, forKey: .engineVersionPinned) ?? false
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
@@ -615,7 +618,13 @@ public struct BottleSettings: Codable, Sendable {
 }
 
 public struct Bottle: Sendable {
-    public let url: URL
+    /// The environment entry belongs to Peat. A live link keeps only its Windows prefix in Highball.
+    let directory: URL
+    public var isLinkedToHighball: Bool { settings.highball?.mode == .link }
+    public var url: URL { isLinkedToHighball ? Self.link(in: directory) : directory }
+    static func link(in directory: URL) -> URL {
+        directory.appending(path: ".highball-prefix", directoryHint: .isDirectory)
+    }
     public var settings: BottleSettings
 
     // Per-launch only. Saving settings during prefix setup must never persist a game's version.
@@ -646,10 +655,10 @@ public struct Bottle: Sendable {
 
     public var name: String { settings.name }
     public var driveC: URL { url.appending(path: "drive_c", directoryHint: .isDirectory) }
-    public var settingsURL: URL { url.appending(path: "bottle.json") }
+    public var settingsURL: URL { directory.appending(path: "bottle.json") }
 
     public init(url: URL, settings: BottleSettings) {
-        self.url = url
+        self.directory = url
         self.settings = settings
     }
 
@@ -661,12 +670,19 @@ public struct Bottle: Sendable {
     public static func load(_ url: URL) throws -> Bottle {
         let data = try Data(contentsOf: readableSettingsURL(in: url))
         let settings = try JSONDecoder.peat.decode(BottleSettings.self, from: data)
+        if let source = settings.highball, source.mode == .link {
+            let link = Self.link(in: url)
+            guard (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == source.path,
+                  FileManager.default.fileExists(atPath: link.appending(path: "drive_c").path) else {
+                throw PeatError.missing("Highball environment \(source.path)")
+            }
+        }
         return Bottle(url: url, settings: settings)
     }
 
     public func save() throws {
         var data = try JSONEncoder.peat.encode(settings)
-        let source = Self.readableSettingsURL(in: url)
+        let source = Self.readableSettingsURL(in: directory)
         if FileManager.default.fileExists(atPath: source.path) {
             guard let previous = try JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any] else {
                 throw PeatError.invalid("Expected a JSON object in \(source.lastPathComponent)")
@@ -769,12 +785,13 @@ public struct Bottle: Sendable {
     /// Sorted by name so two bottles holding the DLL always resolve to the same one, whatever
     /// order the filesystem reports.
     private func siblingLosslessScalingDLL() -> URL? {
-        let parent = url.deletingLastPathComponent()
+        let parent = directory.deletingLastPathComponent()
         let others = (try? FileManager.default.contentsOfDirectory(
             at: parent, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         for other in others.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-        where other.standardizedFileURL != url.standardizedFileURL {
-            guard let root = SteamLibrary.steamRoot(driveC: other.appending(path: "drive_c")) else { continue }
+        where other.standardizedFileURL != directory.standardizedFileURL {
+            let driveC = (try? Bottle.load(other))?.driveC ?? other.appending(path: "drive_c")
+            guard let root = SteamLibrary.steamRoot(driveC: driveC) else { continue }
             let dll = Self.losslessScalingDLL(inLibrary: root)
             if frameGenFile(dll) { return dll }
         }

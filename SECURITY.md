@@ -23,6 +23,12 @@ One [engine manifest](docs/engine-manifest.md) can install Wine and shared rende
 
 The **Settings → Engine** switch covers both kinds of imports and starts off, including after an upgrade from engine-only permission. Disabling it cancels pending imports and leaves installed builds available. In the CLI, `peat engine install <manifest> --trust` authorizes one import. Existing local v0 engine files still work without the flag. Choose HTTPS for manifests and archives.
 
+## Highball libraries
+
+Only import a library you trust. Both modes include Windows programs, launch arguments, environment variables, registry entries and saved launcher sign-ins. Peat reads the source to prepare the review, installs missing Wine builds from Peat’s catalog and keeps its store account files separate. The importer leaves Highball’s Mac tools, engines and app tokens in place.
+
+An APFS copy isolates changes inside the copied Windows environment. Existing links to external drives and Mac folders still point to those files. A live link shares the entire Windows prefix, including changes to sessions, updates and uninstalls. Quit the other app before using a linked environment.
+
 ## Builds and updates
 
 Local builds and archives use ad hoc signing. No automatic update feed is configured in this repository. A distribution build requires its own signing credentials, notarization and a matching provisioning profile for the cross-architecture Wine loader. See [the archive instructions](CONTRIBUTING.md#archive).

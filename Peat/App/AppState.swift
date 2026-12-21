@@ -60,6 +60,7 @@ final class AppState {
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
     var pendingImport: SettingsImport?
+    var showHighballImport = false
     let engineImport = CustomEngineImport()
     private var installingManifest = false
     var gamesByBottle: [String: [SteamGame]] = [:]
@@ -1862,6 +1863,27 @@ final class AppState {
         }
     }
 
+    func importHighball(_ library: HighballLibrary, mode: HighballLibrary.Mode) {
+        runBusy(L("Importing Highball library"),
+                done: DoneState(title: L("Highball library imported"), ctaTitle: nil, cta: nil),
+                stop: .cancelTask(label: L("Stop"))) { [self] in
+            try await Task.detached { try library.checkReady(mode: mode) }.value
+            for manifest in library.downloads where (try? engineStore.engine(manifest.id)) == nil {
+                try checkStopped()
+                stage = String(format: L("Downloading %@"), manifest.displayName)
+                _ = try await engineStore.install(manifest, existingEnginePolicy: .reject) { name, received, total in
+                    Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+                }
+            }
+            try checkStopped()
+            stage = mode == .copy ? L("Creating APFS copies") : L("Creating live links")
+            busyProgress = nil
+            let worker = Task.detached { try library.apply(mode: mode) }
+            try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+            if bottles.isEmpty { selectedBottle = library.environments.first?.name }
+        }
+    }
+
     /// Whether Intel code runs on this Mac: an actual Intel program is executed rather than a
     /// file looked for, because a Mac on macOS 27 reported "Bad CPU type in executable" on every
     /// Wine launch while the old file check said Rosetta was there (issue #101).
@@ -3424,6 +3446,18 @@ final class AppState {
         // was in fact succeeding.
         guard !deletingBottles.contains(name) else { return }
         deletingBottles.insert(name)
+        if let linked = bottles.first(where: { $0.name == name && $0.isLinkedToHighball }) {
+            runBusy(L("Removing Highball link"), cleanup: { [weak self] in self?.deletingBottles.remove(name) }) { [self] in
+                let store = bottleStore
+                try await Task.detached {
+                    guard try store.get(name).isLinkedToHighball, ProcessTable.liveServer(forPrefix: linked.url) == nil else {
+                        throw PeatError.failed(L("Close the Windows programs in this environment before removing the link."))
+                    }
+                    try store.delete(name)
+                }.value
+            }
+            return
+        }
         runBusy(String(format: L("Deleting the %@ environment"), name), showLogSheet: false,
                 cleanup: { [weak self] in self?.deletingBottles.remove(name) }) { [self] in
             let store = bottleStore
@@ -3818,8 +3852,11 @@ final class AppState {
     func epicRefresh() {
         epicSignedIn = epicStore.isAuthenticated
         guard epicSignedIn else {
-            epicOwned = []; epicInstalls = [:]; epicMacInstalls = [:]; epicInstallRecords = [:]; epicMacArch = [:]
+            let imported = epicStore.highballInstalls(in: bottles)
+            epicOwned = imported.map(\.game)
+            _ = applyEpicInstalls(imported.map(\.record), archs: [:])
             epicLibraryLoaded = true
+            rebuildLibrary()
             return
         }
         if !epicOwned.isEmpty { epicLibraryLoaded = true }
@@ -4649,6 +4686,7 @@ final class AppState {
     /// as long as the game.
     func epicPlay(_ game: EpicStore.Game, in bottle: Bottle, renderer: Renderer? = nil, throughEpicLauncherStandIn: Bool = false,
                   updateAction: EpicLaunchUpdateAction = .check) {
+        guard epicSignedIn else { showEpicSignIn = true; return }
         guard let engine = engine(for: bottle) else { return }
         if runningSessions.contains(where: { $0.title == game.app_title && $0.bottleName == bottle.name }) {
             fail(PeatError.failed(String(format: L("%@ is already running."), String(describing: game.app_title))))

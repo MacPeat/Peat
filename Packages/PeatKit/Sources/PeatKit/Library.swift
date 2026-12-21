@@ -680,6 +680,42 @@ public struct LibraryStore: Sendable {
         return shape
     }
 
+    /// Re-key program IDs and play locations when a Highball name was already in use.
+    /// Existing Peat preferences win. A corrupt destination must never look empty here.
+    func importedHistory(from source: PeatPaths, names: [String: String]) throws -> ImportFile? {
+        let file = LibraryStore(paths: source).fileURL
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: file.path) else { return nil }
+        let imported = try JSONDecoder.peat.decode(FileShape.self, from: Data(contentsOf: file))
+        let previous = fm.fileExists(atPath: fileURL.path) ? try Data(contentsOf: fileURL) : nil
+        var merged = try previous.map { try JSONDecoder.peat.decode(FileShape.self, from: $0) } ?? FileShape()
+        func remap(_ id: String) -> String? {
+            guard let uuid = PinID.uuid(in: id) else { return id }
+            let original = String(id.dropFirst("pin:".count).dropLast(uuid.count + 1))
+            return names[original].map { "pin:\($0):\(uuid)" }
+        }
+        for (id, play) in imported.items {
+            guard let key = remap(id), merged.items[key] == nil else { continue }
+            let location = play.bottle.flatMap { names[$0] }
+            if play.bottle != nil && location == nil { continue }
+            merged.items[key] = PlayRecord(lastPlayedAt: play.lastPlayedAt, bottle: location)
+        }
+        func adding<T>(_ incoming: [String: T]?, to values: inout [String: T]?) {
+            for (id, value) in incoming ?? [:] {
+                guard let key = remap(id), values?[key] == nil else { continue }
+                if values == nil { values = [:] }
+                values?[key] = value
+            }
+        }
+        adding(imported.overrides, to: &merged.overrides)
+        adding(imported.launchArgs, to: &merged.launchArgs)
+        adding(imported.displays, to: &merged.displays)
+        if let hidden = imported.hidden {
+            merged.hidden = Set(merged.hidden ?? []).union(hidden.compactMap(remap)).sorted()
+        }
+        return ImportFile(url: fileURL, previous: previous, data: try JSONEncoder.peat.encode(merged))
+    }
+
     /// Moves what this file keeps for one library id to another: when it was last played (with
     /// `bottle` as where), the renderer and its version, the launch arguments and the display. A program that
     /// moves to another environment gets a new id, and these were the player's choices for the

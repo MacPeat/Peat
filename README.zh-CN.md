@@ -19,6 +19,15 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "DerivedData/Build/Products/Debug/Peat Dev.
 
 调试版 **Peat Dev**（`de.himbeles.Peat.dev`）和正式版 **Peat**（`de.himbeles.Peat`） 各自使用 `~/Library/Application Support/` 下的同名目录。`PEAT_HOME` 可临时指定独立测试目录。运行 `unset PEAT_HOME` 后再启动即可恢复默认路径。默认的 Intel 引擎需要 Rosetta。
 
+## 导入 Highball 游戏库
+
+退出 Highball 及其 Windows 程序。在欢迎界面或“文件”菜单中选择“导入 Highball 游戏库…”。如果 Peat 未找到游戏库，请选择包含 `bottles` 的文件夹。确认环境名称和 Wine 版本。Peat 会保留已有的环境和偏好设置，跳过已导入的环境，并从自己的目录中下载缺少的引擎。
+
+- **APFS 副本**需要两个游戏库位于同一个本地 APFS 宗卷上。各环境独立，文件在修改前共享磁盘空间。Mac 文件夹和外部游戏库仍然共享。
+- **实时链接**会共享 Windows 文件和注册表。更新、卸载和启动器登录会影响两个应用。请保留 Highball 文件夹，每次只使用一个应用。“设置 → 环境 → 操作 → 移除链接…”只移除 Peat 的链接和本地设置。
+
+请仅导入受信任的游戏库。两种方式都会导入游戏、程序、配方、Windows 启动器的登录状态和游玩记录。部分启动器可能需要重新登录。Peat 的引擎、渲染器设置及 Epic 和 GOG 商店账户保持独立。
+
 ## 选择引擎
 
 “新建环境”默认选择 CrossOver 26.3（Wine 11 r38），也可选择 Sikarugir 或 MetalSharp。已有环境保留原来的引擎。选择 MetalSharp 后，可以在“CPU 转译”中选择 FEX 或 Rosetta。独立的 FEX 引擎只在启用预览时显示。已导入的自定义引擎使用自己的名称。

@@ -552,19 +552,29 @@ private struct DeleteEnvironmentDialog: ViewModifier {
     @State private var savesSize: String?
 
     func body(content: Content) -> some View {
+        let linked = state.bottles.first { $0.name == name }?.isLinkedToHighball == true
+        let title = linked ? L("Remove the link to %@?") : L("Delete the %@ environment?")
         content
-            .confirmationDialog(String(format: L("Delete the %@ environment?"), name ?? ""),
+            .confirmationDialog(String(format: title, name ?? ""),
                                 isPresented: $isPresented, titleVisibility: .visible) {
-                Button(L("Keep saves")) { delete(keepSaves: true) }.keyboardShortcut(.defaultAction)
-                Button(L("Delete everything"), role: .destructive) { delete(keepSaves: false) }
+                if linked {
+                    Button(L("Remove Link"), role: .destructive) { delete(keepSaves: false) }
+                } else {
+                    Button(L("Keep saves")) { delete(keepSaves: true) }.keyboardShortcut(.defaultAction)
+                    Button(L("Delete everything"), role: .destructive) { delete(keepSaves: false) }
+                }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Peat's save-backups folder."), $0) }
-                     ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Peat's save-backups folder."))
+                if linked {
+                    Text(L("Peat will remove its link and local settings. Highball keeps the Windows environment, games and saves."))
+                } else {
+                    Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Peat's save-backups folder."), $0) }
+                         ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Peat's save-backups folder."))
+                }
             }
             .task(id: isPresented ? name : nil) {
                 savesSize = nil
-                guard isPresented, let name else { return }
+                guard isPresented, !linked, let name else { return }
                 let environment = state.paths.bottle(name)
                 let bytes = await Task.detached { EnvironmentSaves.bytes(environment: environment) }.value
                 savesSize = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
@@ -610,13 +620,13 @@ struct OnboardingView: View {
                 .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
                 .disabled(state.busy)
                 .padding(.top, 6)
+                Button(L("Import Highball Library…")) { state.showHighballImport = true }
+                    .controlSize(.large).disabled(state.busy)
                 Text(state.setupInstallsRosetta
-                     ? L("Nothing to choose. Peat installs Rosetta for you, then the download takes a few minutes.")
-                     : L("Nothing to choose. The download takes a few minutes on most connections."))
+                     ? L("New environments start with CrossOver. Setup installs Rosetta and downloads Wine.")
+                     : L("New environments start with CrossOver. Downloading Wine takes a few minutes."))
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
                 Spacer().frame(height: 30)
-                Text(L("Peat downloads a Wine engine from public upstream releases. Nothing is hosted by us."))
-                    .font(.caption).foregroundStyle(.secondary)
                 Text(L("Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir"))
                     .font(.caption2).foregroundStyle(.secondary)
             }

@@ -140,7 +140,7 @@ public extension Bottle {
             if (try? fm.createSymbolicLink(atPath: entry, withDestinationPath: m.path)) != nil { made.append(m) }
         }
         let recorded = plan.mappings.filter { m in !plan.link.contains(m) || made.contains(m) }
-        if recorded != settings.externalDrives, var fresh = try? Bottle.load(url) {
+        if recorded != settings.externalDrives, var fresh = try? Bottle.load(directory) {
             fresh.settings.externalDrives = recorded
             try? fresh.save()
         }

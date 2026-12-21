@@ -17,7 +17,18 @@ Peat uses Swift 6 with complete concurrency checking. Xcode resolves the pinned 
 | Debug | Peat Dev.app | `de.himbeles.Peat.dev` | `~/Library/Application Support/Peat Dev` | `peat-dev` |
 | Release | Peat.app | `de.himbeles.Peat` | `~/Library/Application Support/Peat` | `peat` |
 
-Peat leaves Highball's settings and data alone. To test with a completely empty home, set `PEAT_HOME` to a fresh directory in the scheme’s **Run → Arguments → Environment Variables** or use the commands below. This override leaves the saved home unchanged.
+Peat starts with its own data folder. To test with a completely empty home, set `PEAT_HOME` to a fresh directory in the scheme’s **Run → Arguments → Environment Variables** or use the commands below. This override leaves the saved home unchanged.
+
+## Import a Highball library
+
+Quit Highball and its Windows programs. Choose **Import Highball Library…** on the welcome screen or under **File**. If Peat cannot find the library, select the folder containing `bottles`. Review environment names and Wine builds. Peat keeps existing environments and preferences, skips previous imports and downloads missing builds from its catalog.
+
+| Choose | What changes |
+| --- | --- |
+| **APFS Copy** | Creates an independent copy of each Windows environment on the same local APFS volume. Files share disk space until changed. Mac folders and external game libraries remain shared. |
+| **Live Link** | Both apps use the same Windows files and registry. Updates, uninstalls and launcher sign-ins affect both. Keep the Highball folder in place and use one app at a time. **Settings → Environments → Actions → Remove Link…** removes Peat’s link and local settings only. |
+
+Only import a library you trust. Both modes bring over installed games, programs, recipes, Windows launcher sessions and play history. A launcher may ask you to sign in again. Peat keeps its own engine and renderer preferences and separate Epic and GOG store accounts.
 
 ## Choose an engine
 
