@@ -5581,20 +5581,20 @@
         }
       }
     },
-    "Does not apply: this game draws with Vulkan directly, not through any Direct3D layer." : {
+    "This game uses Vulkan directly." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sans effet : ce jeu dessine directement avec Vulkan, sans couche Direct3D."
+            "value" : "Ce jeu utilise Vulkan directement."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "不适用：此游戏直接使用 Vulkan 渲染，不经过任何 Direct3D 转换层。"
+            "value" : "此游戏直接使用 Vulkan。"
           }
         }
       }
@@ -6411,24 +6411,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "环境变量，每行一个 KEY=VALUE 键值对。将应用于在此环境中启动的所有程序。"
-          }
-        }
-      }
-    },
-    "Environment's mode" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode de l'environnement"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "环境的默认模式"
           }
         }
       }
@@ -7771,24 +7753,6 @@
         }
       }
     },
-    "Graphics backend" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Moteur graphique"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图形后端"
-          }
-        }
-      }
-    },
     "Graphics layers" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -7825,38 +7789,20 @@
         }
       }
     },
-    "Graphics mode" : {
+    "renderer · engine · environment · files" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Mode graphique"
+            "value" : "moteur de rendu · moteur · environnement · fichiers"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "图形模式"
-          }
-        }
-      }
-    },
-    "graphics mode · engine · environment · files" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "mode graphique · moteur · environnement · fichiers"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "图形模式 · 引擎 · 环境 · 文件"
+            "value" : "渲染器 · 引擎 · 环境 · 文件"
           }
         }
       }
@@ -10159,24 +10105,6 @@
         }
       }
     },
-    "Mode for this game" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode pour ce jeu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此游戏的图形模式"
-          }
-        }
-      }
-    },
     "More" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -10711,20 +10639,20 @@
         }
       }
     },
-    "New Wine environments download the standard graphics packages they need. Choose a graphics mode in the environment or override it for one game." : {
+    "New Wine environments download the standard renderers they need. You can override the default renderer for individual games." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les nouveaux environnements Wine téléchargent les composants graphiques par défaut dont ils ont besoin. Choisissez un mode graphique pour l’environnement ou un mode spécifique à un jeu."
+            "value" : "Les nouveaux environnements Wine téléchargent les moteurs de rendu standard nécessaires. Vous pouvez choisir un moteur de rendu différent pour chaque jeu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新建的 Wine 环境会下载所需的标准图形组件。可以为环境选择图形模式，也可以为单个游戏单独指定。"
+            "value" : "新建的 Wine 环境会下载所需的标准渲染器。你可以为单个游戏单独指定渲染器。"
           }
         }
       }
@@ -17803,32 +17731,20 @@
         }
       }
     },
-    "To play with the environment's own graphics mode instead, change it under Advanced below; Peat then leaves it alone for every game in that environment." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "若要改用环境本身的图形模式运行，请在下方“高级”中修改；修改后 Peat 将对该环境中的所有游戏统一使用该设置。"
-          }
-        }
-      }
-    },
-    "To play with the environment's own graphics mode instead, change it under Game settings below; Peat then leaves it alone for every game in that environment." : {
+    "The renderer you choose here applies only to this game." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pour jouer avec le mode graphique de l’environnement, modifiez-le dans les Réglages du jeu ci-dessous ; Peat le conserve alors pour tous les jeux de cet environnement."
+            "value" : "Le moteur de rendu choisi ici s’applique uniquement à ce jeu."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "若要使用环境自身的图形模式，请在下方“游戏设置”中更改；此后 Peat 将对该环境中的所有游戏保留此设置。"
+            "value" : "在这里选择的渲染器只对该游戏生效。"
           }
         }
       }
@@ -18649,20 +18565,20 @@
         }
       }
     },
-    "Use the recommended backend for each game and %@ for other games." : {
+    "Use each game’s recommended renderer, or %@ if there’s no recommendation." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Utiliser le moteur graphique recommandé pour chaque jeu et %@ en l’absence de recommandation."
+            "value" : "Utiliser le moteur de rendu recommandé pour chaque jeu, ou %@ en l’absence de recommandation."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用每款游戏的推荐图形后端。若无推荐，则使用 %@。"
+            "value" : "使用每款游戏的推荐渲染器。若无推荐，则使用 %@。"
           }
         }
       }

@@ -238,7 +238,7 @@ struct EnvironmentsPane: View {
         VStack(alignment: .leading, spacing: 0) {
             row(L("Engine")) { EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name) }
             Divider().padding(.vertical, 8)
-            row(L("Graphics backend")) { GraphicsModePicker(bottle: bottle) }
+            row(L("Renderer")) { GraphicsModePicker(bottle: bottle) }
             Divider().padding(.vertical, 8)
             row(L("Windows components")) { WindowsComponentsRow(bottle: bottle) }
             Divider().padding(.vertical, 8)

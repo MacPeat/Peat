@@ -13,7 +13,7 @@ struct GraphicsBackendPicker: View {
 
     var body: some View {
         let downloads = options.filter { $0.download != nil }
-        Picker(L("Graphics backend"), selection: Binding(
+        Picker(L("Renderer"), selection: Binding(
             get: { selection },
             set: { mode in
                 guard let mode else { selection = nil; return }
@@ -106,7 +106,7 @@ struct GraphicsModePicker: View {
                 let name = engine.graphicsName(live.settings.renderer)
                 Text(live.settings.rendererExplicit
                      ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
-                     : String(format: L("Use the recommended backend for each game and %@ for other games."), name))
+                     : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 if engine.manifest.family == .wine {
                     versionPickers(engine)

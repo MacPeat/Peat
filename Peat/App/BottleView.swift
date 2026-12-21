@@ -328,7 +328,7 @@ struct EnvironmentSettingsPage: View {
             Form {
                 if selectedSection == .graphics {
                     Section(L("Graphics")) {
-                        LabeledContent(L("Graphics backend")) {
+                        LabeledContent(L("Renderer")) {
                             GraphicsModePicker(bottle: liveBottle)
                         }
                         Toggle(L("Enable DLSS (MetalFX)"), isOn: Binding(
@@ -907,7 +907,7 @@ struct PinSettingsSheet: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            Picker(L("Graphics backend"), selection: $pin.renderer) {
+            Picker(L("Renderer"), selection: $pin.renderer) {
                 Text(L("Environment default")).tag(Renderer?.none)
                 ForEach(state.engine(for: bottle)?.graphicsModes ?? [], id: \.self) { r in
                     Text(state.engine(for: bottle)?.graphicsName(r) ?? Renderer.displayName(r)).tag(Renderer?.some(r))

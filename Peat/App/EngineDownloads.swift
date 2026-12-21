@@ -54,7 +54,7 @@ struct EngineDownloads: View {
                 }
             }
         }
-        Text(L("New Wine environments download the standard graphics packages they need. Choose a graphics mode in the environment or override it for one game."))
+        Text(L("New Wine environments download the standard renderers they need. You can override the default renderer for individual games."))
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 }

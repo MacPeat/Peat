@@ -1011,7 +1011,7 @@ struct GameDetailView: View {
         .overlay(RoundedRectangle(cornerRadius: 12).stroke(PeatTheme.cardStroke))
     }
 
-    /// The explanation, and the way out: the environment's own settings are one click away.
+    /// Explain the recommendation and where to override it for this game.
     private var whyExplanation: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Why these settings")).font(.headline)
@@ -1028,9 +1028,11 @@ struct GameDetailView: View {
                     }
                 }
             }
-            Divider()
-            Text(L("To play with the environment's own graphics mode instead, change it under Game settings below; Peat then leaves it alone for every game in that environment."))
-                .font(.caption).foregroundStyle(.secondary)
+            if entry?.nativeVulkan != true {
+                Divider()
+                Text(L("The renderer you choose here applies only to this game."))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
         }
         .padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -1041,23 +1043,21 @@ struct GameDetailView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     if let bottle {
                         if entry?.nativeVulkan == true {
-                            row(L("Graphics mode"), L("Does not apply: this game draws with Vulkan directly, not through any Direct3D layer."))
-                        } else {
-                            if let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
-                                HStack(alignment: .top, spacing: 12) {
-                                    Text(L("Mode for this game")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
-                                    GraphicsBackendPicker(
-                                        bottle: bottle, manifest: engine.manifest, options: engine.graphicsChoices,
-                                        automatic: recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
-                                            ?? L("Environment's mode"),
-                                        selection: Binding(get: { state.rendererOverride(for: item) },
-                                                           set: { state.setRendererOverride($0, for: item.id) })).labelsHidden()
-                                }
-                            }
+                            row(L("Renderer"), L("This game uses Vulkan directly."))
+                        } else if let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
                             HStack(alignment: .top, spacing: 12) {
-                                Text(L("Environment's mode")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
-                                GraphicsModePicker(bottle: bottle)
+                                Text(L("Renderer")).font(.caption).foregroundStyle(.secondary)
+                                    .frame(width: Self.rowLabelWidth, alignment: .leading).padding(.top, 4)
+                                GraphicsBackendPicker(
+                                    bottle: bottle, manifest: engine.manifest, options: engine.graphicsChoices,
+                                    automatic: recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
+                                        ?? L("Automatic"),
+                                    selection: Binding(get: { state.rendererOverride(for: item) },
+                                                       set: { state.setRendererOverride($0, for: item.id) }))
+                                    .labelsHidden()
                             }
+                        } else {
+                            row(L("Renderer"), L("Engine missing"))
                         }
                         if let emulated = state.displayModeEmulation(for: item) {
                             HStack(alignment: .top, spacing: 12) {
@@ -1236,7 +1236,7 @@ struct GameDetailView: View {
                 Button { withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.15)) { showAdvanced.toggle() } } label: {
                     HStack(spacing: 8) {
                         Text(item.installedOnMac ? L("Windows version settings") : L("Game settings")).font(.headline)
-                        Text(L("graphics mode · engine · environment · files")).font(.caption.monospaced()).foregroundStyle(.tertiary)
+                        Text(L("renderer · engine · environment · files")).font(.caption.monospaced()).foregroundStyle(.tertiary)
                         Spacer(minLength: 0)
                     }
                     .contentShape(Rectangle())

@@ -23,13 +23,15 @@ Peat leaves Highball's settings and data alone. To test with a completely empty 
 
 In **New environment**, choose **Sikarugir**, **CrossOver** or **MetalSharp**. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
 
-The **Graphics backend** menu shows versions for the chosen engine. **Automatic** uses the recommended mode for each game and shows the fallback for everything else. Peat downloads any selected optional package when you create the environment.
+The **Renderer** menu shows compatible versions for the chosen engine. **Automatic** follows each game’s recommendation and shows the fallback for other games. Peat downloads any selected optional package when you create the environment.
+
+In **Game settings → Renderer**, choose a renderer for just that game. Choose **Game fix** or **Automatic** to clear your override. The shared default stays in **Settings → Environments → Renderer**.
 
 To switch engines, choose **Change…** in the environment’s settings or on a game’s advanced page. You can review the change before it affects the programs in that environment. Switching CPU architecture creates a separate environment. Games, saves, settings and Steam sign-in stay in the original environment. Older builds stay assigned until you choose to switch.
 
 ## Download Wine and graphics
 
-**Settings → Engine** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible backend from the graphics menu in an environment or game. The selection takes effect after a successful download.
+**Settings → Engine** lists the Wine engines and shared renderer packages separately. Downloading an engine leaves existing environments on their selected build. You can also download a compatible package from the **Renderer** menu in an environment or game. The selection takes effect after a successful download.
 
 | Engine | Graphics |
 | --- | --- |
