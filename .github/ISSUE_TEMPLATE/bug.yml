@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Highball itself broke (for game results, use the report form on highball-db)
+description: Report a Peat bug. For game results, use the Peat Compatibility report form.
 labels: [bug]
 body:
   - type: textarea
@@ -10,12 +10,12 @@ body:
     validations: { required: true }
   - type: input
     id: chip
-    attributes: { label: Chip and macOS, placeholder: "M1 Pro, macOS 14.6" }
+    attributes: { label: Chip and macOS, placeholder: "M1 Pro, macOS 27.0" }
     validations: { required: true }
   - type: input
     id: version
-    attributes: { label: Highball version, placeholder: "0.3.1" }
+    attributes: { label: Peat version, placeholder: "0.3.1" }
     validations: { required: true }
   - type: textarea
     id: log
-    attributes: { label: Log, description: "Attach or paste the newest file from ~/Library/Application Support/Highball/logs/" }
+    attributes: { label: Log, description: "In Settings → Troubleshooting, choose Show the logs folder. Redact personal paths, credentials and tokens before attaching the relevant log." }

@@ -1,0 +1,30 @@
+{
+  "be0a6de062b2": {
+    "kind": "patch",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/wine10-dep-20261003/wine10-dep-20261003.tar.xz",
+    "sha256": "be0a6de062b21b111c38aaaded76160c75ba3c167f7f6740b31cff3b8902a298",
+    "size": 434608,
+    "license": "LGPL-2.1+ (Wine; the same change in source form, for the CrossOver tree, is highball-engine's patches/0014-msync-unregister-early-return.patch, and for the DEP edit patches/0013-ntdll-nx-compat-from-main-image-permanent-under-rosetta.patch)",
+    "version": "20261003",
+    "order": 1,
+    "extract": {
+      "subpath": "ntdll.so",
+      "into": "engine/lib/wine/x86_64-unix/ntdll.so"
+    },
+    "note": "The Wine archive's ntdll.so (sha256 8eae29d1…) with the msync edit of wine10-msync-20261001 plus one more, made and checked by Scripts/build-wine10-dep.sh, re-signed ad hoc under its own identifier: in NtSetInformationProcess the ProcessExecuteFlags case always answers STATUS_ACCESS_DENIED, as Windows's AlwaysOn policy does, so data execution prevention stays on for every process. Before, a single loaded module without IMAGE_DLLCHARACTERISTICS_NX_COMPAT (most 32-bit games from before 2010) turned it off for the whole process, every readable mapping got PROT_EXEC, and under Rosetta a writable and executable page costs a Mach round trip on first touch, so a Direct3D 9 game streaming vertices through DXVK paid for every buffer write (highball#165, athei). Measured on an M4, macOS 27.0, with athei's d3d9stall: r19 spent 48 to 51 s in Lock+write per 1500 frames with two to four stalls over a second, this file 1.3 to 1.7 s with none. A program that writes code into data pages would now fault where it used to run; none is known yet."
+  },
+  "c5f47326fab5": {
+    "kind": "patch",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/wine10-msync-20261001/wine10-msync-20261001.tar.xz",
+    "sha256": "c5f47326fab52d92bd072225c385365da12e615ac2b732dd51c6d085570fcac9",
+    "size": 434740,
+    "license": "LGPL-2.1+ (Wine; the same change in source form, for the CrossOver tree, is highball-engine's patches/0014-msync-unregister-early-return.patch)",
+    "version": "20261001",
+    "order": 1,
+    "extract": {
+      "subpath": "ntdll.so",
+      "into": "engine/lib/wine/x86_64-unix/ntdll.so"
+    },
+    "note": "The Wine archive's ntdll.so (sha256 8eae29d1…) with one edit, made and checked by Scripts/build-wine10-msync.sh, re-signed ad hoc under its own identifier: a wait on several objects that finds one available while its registration is in flight now calls server_remove_wait before returning, as its timeout path does, instead of leaving the wineserver holding the registration. Replaces the file after the Wine archive unpacks (order 1)."
+  }
+}

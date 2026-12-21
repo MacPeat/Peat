@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <path id="outline" d="M205 768 L296 291 C313 201 365 162 457 162 H604 C684 162 747 186 789 230 C837 280 857 348 842 429 C815 573 703 662 531 662 H483 C453 662 441 678 435 705 L423 770 C411 838 362 872 300 872 H288 C227 872 193 832 205 768 Z M466 335 L433 495 C427 527 449 545 481 528 L648 442 C681 425 684 400 654 383 L526 310 C495 292 472 301 466 335 Z"/>
+    <clipPath id="cut">
+      <use xlink:href="#outline"/>
+    </clipPath>
+    <linearGradient id="ruby" gradientUnits="userSpaceOnUse" x1="355" y1="170" x2="490" y2="641">
+      <stop offset="0%" stop-color="#ff2f3c"/>
+      <stop offset="8%" stop-color="#ca0127"/>
+      <stop offset="25%" stop-color="#900019"/>
+      <stop offset="43%" stop-color="#440010"/>
+      <stop offset="65%" stop-color="#32000d"/>
+      <stop offset="84%" stop-color="#130008"/>
+      <stop offset="100%" stop-color="#950011"/>
+    </linearGradient>
+    <radialGradient id="light" gradientUnits="userSpaceOnUse" cx="358" cy="195" r="258">
+      <stop offset="0%" stop-color="#fff6e6" stop-opacity="0.91"/>
+      <stop offset="15%" stop-color="#ff4d61" stop-opacity="0.88"/>
+      <stop offset="43%" stop-color="#ff0922" stop-opacity="0.58"/>
+      <stop offset="71%" stop-color="#e8011c" stop-opacity="0.22"/>
+      <stop offset="88%" stop-color="#e8011c" stop-opacity="0.05"/>
+      <stop offset="100%" stop-color="#ed001a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bend" gradientUnits="userSpaceOnUse" cx="752" cy="332" r="217">
+      <stop offset="0%" stop-color="#21000a" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#63000c" stop-opacity="0.94"/>
+      <stop offset="77%" stop-color="#a30015" stop-opacity="0.57"/>
+      <stop offset="100%" stop-color="#900009" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="left" gradientUnits="userSpaceOnUse" x1="260" y1="479" x2="420" y2="509">
+      <stop offset="0%" stop-color="#ff6167" stop-opacity="0.86"/>
+      <stop offset="2.5%" stop-color="#ff0b2b" stop-opacity="0.74"/>
+      <stop offset="9%" stop-color="#ff000b" stop-opacity="0.71"/>
+      <stop offset="28%" stop-color="#cd0019" stop-opacity="0.41"/>
+      <stop offset="49%" stop-color="#a80009" stop-opacity="0.03"/>
+      <stop offset="65%" stop-color="#920017" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#fe0015" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="lip" gradientUnits="userSpaceOnUse" cx="540" cy="407" r="199">
+      <stop offset="0%" stop-color="#7a0010" stop-opacity="0"/>
+      <stop offset="40%" stop-color="#ff0031" stop-opacity="0.84"/>
+      <stop offset="60%" stop-color="#ef0025" stop-opacity="0.57"/>
+      <stop offset="80%" stop-color="#df0019" stop-opacity="0.17"/>
+      <stop offset="93%" stop-color="#e8001c" stop-opacity="0.025"/>
+      <stop offset="100%" stop-color="#e8001c" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="edge" gradientUnits="userSpaceOnUse" x1="288" y1="238" x2="622" y2="545">
+      <stop offset="0%" stop-color="#fff9f1"/>
+      <stop offset="12%" stop-color="#ffb19b"/>
+      <stop offset="33%" stop-color="#ff364d"/>
+      <stop offset="44%" stop-color="#ff0025"/>
+      <stop offset="63%" stop-color="#ff0316"/>
+      <stop offset="100%" stop-color="#9e000a"/>
+    </linearGradient>
+    <radialGradient id="glintRim" gradientUnits="userSpaceOnUse" cx="317" cy="233" r="94">
+      <stop offset="0%" stop-color="#fffefe" stop-opacity="0.9"/>
+      <stop offset="16%" stop-color="#ffdfd3" stop-opacity="0.55"/>
+      <stop offset="57%" stop-color="#ffb299" stop-opacity="0.17"/>
+      <stop offset="100%" stop-color="#ff6a5a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="outer" gradientUnits="userSpaceOnUse" x1="332" y1="167" x2="490" y2="648">
+      <stop offset="0%" stop-color="#ff9281" stop-opacity="0.32"/>
+      <stop offset="18%" stop-color="#ff4d4b" stop-opacity="0.1"/>
+      <stop offset="41%" stop-color="#ba000d" stop-opacity="0.16"/>
+      <stop offset="78%" stop-color="#fc0d1d" stop-opacity="0.09"/>
+      <stop offset="100%" stop-color="#fc260b" stop-opacity="0.04"/>
+    </linearGradient>
+    <linearGradient id="bloom" gradientUnits="userSpaceOnUse" x1="384" y1="154" x2="448" y2="324">
+      <stop offset="0%" stop-color="#ffe3cf" stop-opacity="0.62"/>
+      <stop offset="8%" stop-color="#ff9c6f" stop-opacity="0.61"/>
+      <stop offset="35%" stop-color="#ff1631" stop-opacity="0.22"/>
+      <stop offset="80%" stop-color="#f90014" stop-opacity="0.19"/>
+      <stop offset="100%" stop-color="#f90018" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="flash" gradientUnits="userSpaceOnUse" x1="307" y1="245" x2="467" y2="331">
+      <stop offset="0%" stop-color="#fffaf4" stop-opacity="0.94"/>
+      <stop offset="20%" stop-color="#ffefea" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#ff726f" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#ff6c62" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="glint" gradientUnits="userSpaceOnUse" x1="336" y1="202" x2="496" y2="285">
+      <stop offset="0%" stop-color="#ffc3b5" stop-opacity="0.22"/>
+      <stop offset="19%" stop-color="#ffa6a1" stop-opacity="0.07"/>
+      <stop offset="45%" stop-color="#ff6260" stop-opacity="0.11"/>
+      <stop offset="83%" stop-color="#ff354f" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#ff6c62" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <g clip-path="url(#cut)">
+    <rect width="1024" height="1024" fill="url(#ruby)"/>
+    <rect width="1024" height="1024" fill="url(#light)"/>
+    <rect width="1024" height="1024" fill="url(#bend)"/>
+    <rect width="1024" height="1024" fill="url(#left)"/>
+    <rect width="1024" height="1024" fill="url(#lip)"/>
+    <use xlink:href="#outline" fill="none" stroke="url(#outer)" stroke-linejoin="round" stroke-width="21"/>
+    <use xlink:href="#outline" fill="none" stroke="url(#edge)" stroke-linejoin="round" stroke-width="9"/>
+    <use xlink:href="#outline" fill="none" stroke="url(#glintRim)" stroke-linejoin="round" stroke-width="10"/>
+    <path d="M286 345 L296 291 C313 201 365 162 457 162 H604 C684 162 747 186 789 230 C673 176 638 196 486 204 C383 209 323 230 286 345 Z" fill="url(#bloom)"/>
+    <path d="M262 433 C299 222 365 172 466 172 H701 C543 192 461 218 400 305 C353 372 310 409 251 458 Z" fill="url(#glint)"/>
+    <path d="M300 291 C318 201 372 166 457 166 H581 C486 171 394 165 347 219 C325 244 313 261 300 291 Z" fill="url(#flash)"/>
+  </g>
+</svg>

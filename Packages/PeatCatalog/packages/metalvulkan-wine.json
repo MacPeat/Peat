@@ -1,0 +1,13 @@
+{
+  "4c4eb0cb04d8": {
+    "kind": "renderer",
+    "version": "14.0",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.0/metalvulkan-wine-v14.0.tar.zst",
+    "size": 66226,
+    "sha256": "4c4eb0cb04d8b1c6a9c59cf2b16e890e7556181ae4437074c44dc9c960f2e469",
+    "extract": {
+      "subpath": "metalvulkan-wine-v14.0",
+      "into": "sources/module"
+    }
+  }
+}

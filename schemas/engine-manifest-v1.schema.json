@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/MacPeat/Peat/main/schemas/engine-manifest-v1.schema.json",
+  "title": "Peat engine manifest v1",
+  "description": "One or more independently installable Wine builds or shared renderers. IDs must be unique across both lists, ignoring case. Peat verifies archive checksums, component roles, destinations and the staged layout.",
+  "type": "object",
+  "required": ["schemaVersion"],
+  "properties": {
+    "$schema": {"type": "string", "description": "Editor annotation only. Peat never retrieves this URL."},
+    "schemaVersion": {"type": "integer", "const": 1},
+    "engines": {"type": "array", "items": {"$ref": "engine-manifest-v0.schema.json"}},
+    "renderers": {"type": "array", "items": {"$ref": "#/$defs/renderer"}}
+  },
+  "anyOf": [
+    {"required": ["engines"], "properties": {"engines": {"minItems": 1}}},
+    {"required": ["renderers"], "properties": {"renderers": {"minItems": 1}}}
+  ],
+  "not": {"anyOf": [{"required": ["id"]}, {"required": ["components"]}]},
+  "$defs": {
+    "renderer": {
+      "type": "object",
+      "required": ["id", "renderer", "version", "arch", "wineSHA256", "components"],
+      "properties": {
+        "id": {
+          "type": "string", "maxLength": 128, "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
+          "description": "Choose a unique release ID. Peat reserves catalog IDs, installed IDs, existing pins, standard, licenses and imported, ignoring case."
+        },
+        "renderer": {"enum": ["dxmt", "dxvk", "d3dmetal", "mullion", "vkd3d", "winemetalgl"]},
+        "version": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9 ._+()-]{0,79}$"},
+        "arch": {"enum": ["x86_64", "arm64"]},
+        "wineSHA256": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"$ref": "#/$defs/sha256"}},
+        "components": {
+          "type": "object", "minProperties": 1,
+          "propertyNames": {"enum": ["dxmt", "dxvk", "d9vk", "d9vk-modern", "d3dmetal", "d3dmetal-tsshim", "mullion", "vkd3d", "winemetalgl", "metalvulkan-wine", "metalvulkan-driver", "metalvulkan-dxvk64", "metalvulkan-dxvk32", "metalvulkan-vkd3d"]},
+          "additionalProperties": {"$ref": "#/$defs/component"}
+        }
+      },
+      "oneOf": [
+        {"properties": {"renderer": {"const": "dxmt"}, "components": {"required": ["dxmt"], "maxProperties": 1}}},
+        {"properties": {"renderer": {"const": "mullion"}, "components": {"required": ["mullion"], "maxProperties": 1}}},
+        {"properties": {"renderer": {"const": "winemetalgl"}, "components": {"required": ["winemetalgl"], "maxProperties": 1}}},
+        {"properties": {"renderer": {"const": "dxvk"}, "components": {"required": ["dxvk"], "propertyNames": {"enum": ["dxvk", "d9vk", "d9vk-modern"]}}}},
+        {"properties": {"renderer": {"const": "d3dmetal"}, "components": {"required": ["d3dmetal", "d3dmetal-tsshim"], "maxProperties": 2}}},
+        {"properties": {"renderer": {"const": "vkd3d"}, "components": {"required": ["vkd3d"], "maxProperties": 1}}},
+        {"properties": {"renderer": {"const": "vkd3d"}, "arch": {"const": "x86_64"}, "components": {"required": ["metalvulkan-wine", "metalvulkan-driver", "metalvulkan-dxvk64", "metalvulkan-dxvk32", "metalvulkan-vkd3d"], "maxProperties": 5}}}
+      ]
+    },
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "path": {"type": "string", "minLength": 1, "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))[^\\\\\\u0000]+$"},
+    "extract": {
+      "type": "object", "required": ["into"],
+      "properties": {
+        "subpath": {"$ref": "#/$defs/path"}, "strip": {"$ref": "#/$defs/path"},
+        "into": {
+          "type": "string",
+          "pattern": "^(?:renderers/(?:dxmt|dxvk|d9vk|d9vk-modern|mullion|winemetalgl|vkd3d)(?:/wine)?|renderers/d3dmetal|renderers/d3dmetal-tsshim/wine|sources/(?:module|dxvk64|dxvk32|vkd3d)|renderers/vkd3d/wine/x86_64-unix/metalvulkan)$"
+        }
+      },
+      "not": {"required": ["subpath", "strip"]}
+    },
+    "component": {
+      "type": "object", "required": ["kind", "url", "sha256", "extract"],
+      "properties": {
+        "kind": {"const": "renderer"},
+        "url": {"type": "string", "format": "uri", "pattern": "^(?:https://[^/@?#\\s]+/|file://(?:localhost)?/).+"},
+        "sha256": {"$ref": "#/$defs/sha256"},
+        "size": {"type": "integer", "minimum": 1, "maximum": 1099511627776},
+        "license": {"type": "string"}, "note": {"type": "string"}, "version": {"type": "string"},
+        "order": {"type": "integer"}, "optional": {"const": false},
+        "refreshesPrefix": {"const": false}, "acceptance": {"type": "null"},
+        "extract": {"$ref": "#/$defs/extract"}
+      }
+    }
+  }
+}

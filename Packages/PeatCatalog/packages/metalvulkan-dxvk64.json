@@ -1,0 +1,13 @@
+{
+  "4125777e1a56": {
+    "kind": "renderer",
+    "version": "14.0",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.0/dxvk-v14.0-x86_64.tar.zst",
+    "size": 6140313,
+    "sha256": "4125777e1a56b5a88087dde4a56582c7cd03d176b7a2312d75fa788aed56847e",
+    "extract": {
+      "subpath": "dxvk-v14.0-x86_64",
+      "into": "sources/dxvk64"
+    }
+  }
+}

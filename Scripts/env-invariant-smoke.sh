@@ -4,13 +4,13 @@
 # services that outlive it. Every launch bug of 2026-09-18 broke this invariant while the launch
 # log's header claimed the right stack: services booted under a setup-time environment, an
 # installer's agent respawning the client without the overlay, a sync mode adopted silently.
-# `highball bottle ps --expect` reads the live process environments and fails on a mismatch.
+# `peat bottle ps --expect` reads the live process environments and fails on a mismatch.
 #
 # Cold-starts the Steam client in the Gaming environment (Steam's own pin forces sync off, so
 # the check compares against what that launch asked for), then asserts. Needs no sign-in and
 # no screen. Exit 0 on pass, 1 on a mismatch, 2 when the environment or engine is missing.
 set -u
-HB=${HB:-.build/debug/highball}
+HB=${HB:-DerivedData/Build/Products/Debug/peat}
 B=${1:-Gaming}
 OUT=private/env-invariant; mkdir -p "$OUT"
 $HB bottle list 2>/dev/null | grep -q "^$B\b" || { echo "env-invariant: no environment named $B"; exit 2; }

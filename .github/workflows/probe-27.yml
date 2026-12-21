@@ -1,0 +1,27 @@
+name: probe-macos27-d3d9
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - run: sw_vers && xcodebuild -version
+      - name: Build the development app
+        run: >-
+          xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
+          -configuration Debug build
+      - name: Install Rosetta for the Intel profile
+        run: sudo softwareupdate --install-rosetta --agree-to-license
+      - name: Run probe
+        run: Scripts/probe-d3d9-fullscreen.sh
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: probe-evidence
+          path: probe-out/

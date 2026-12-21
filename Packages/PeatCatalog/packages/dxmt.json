@@ -1,0 +1,80 @@
+{
+  "0b86f0c793e9": {
+    "extract": {
+      "into": "renderers/dxmt/wine",
+      "subpath": "highball"
+    },
+    "kind": "renderer",
+    "license": "MIT (Highball branch of DXMT: SwapDeviceContextState, cross-process opt-in)",
+    "sha256": "0b86f0c793e99ae88bb4ff5f8575403ad138598a44a90248c71d6bc3ec18923b",
+    "size": 18922634,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20260904T194518Z-7421db2/dxmt-highball-20260904T194518Z-7421db2.tar.gz"
+  },
+  "1b02c65ce31c": {
+    "extract": {
+      "into": "renderers/dxmt/wine",
+      "subpath": "highball"
+    },
+    "kind": "renderer",
+    "license": "MIT (Highball branch of DXMT: SwapDeviceContextState, cross-process opt-in)",
+    "sha256": "1b02c65ce31c49b2ae658b4dc9c5edf374ab3a36888bbd172aa2785b2055a551",
+    "size": 18923879,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20260928T092049Z-5c50790/dxmt-highball-20260928T092049Z-5c50790.tar.gz",
+    "note": "DXMT from Highball's fork (gauthierpiarrette/dxmt, branch highball-20260928 at 5c50790): upstream main of 2026-09-16 (v0.80 plus five months of upstream work, among it keyed-mutex and shared-resource support and DXGI functions Steam's overlay can hook) plus four Highball changes: cross-process swapchains behind DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN (off by default), SwapDeviceContextState implemented instead of aborting, 2D textures answering IDXGISurface, and the one that matters on this Wine: a shared texture with no D3DKMT device behind it is created as a private one, with one error line, instead of failing the game. On this Wine the driver assigns GPU LUIDs of its own, so DXMT's lookup of its adapter fails (the build also tries the primary display's name, which fails here too) and there is never a D3DKMT device; before this build every shared texture then died at creation."
+  },
+  "89e731b81cc1": {
+    "extract": {
+      "into": "renderers/dxmt/wine",
+      "subpath": "highball"
+    },
+    "kind": "renderer",
+    "license": "MIT (Highball branch of DXMT: SwapDeviceContextState, cross-process opt-in)",
+    "sha256": "89e731b81cc1ef741accb2e707159f121ed822a083f14f16da445cd8dbbf4703",
+    "size": 18928717,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20261017T231707Z-331c552/dxmt-highball-20261017T231707Z-331c552.tar.gz",
+    "note": "DXMT from Highball's fork (gauthierpiarrette/dxmt, branch highball-20260928 at 5c50790): upstream main of 2026-09-16 (v0.80 plus five months of upstream work, among it keyed-mutex and shared-resource support and DXGI functions Steam's overlay can hook) plus four Highball changes: cross-process swapchains behind DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN (off by default), SwapDeviceContextState implemented instead of aborting, 2D textures answering IDXGISurface, and the one that matters on this Wine: a shared texture with no D3DKMT device behind it is created as a private one, with one error line, instead of failing the game. On this Wine the driver assigns GPU LUIDs of its own, so DXMT's lookup of its adapter fails (the build also tries the primary display's name, which fails here too) and there is never a D3DKMT device; before this build every shared texture then died at creation. The DXMT is that branch plus a444716 (branch highball-20260930): the encoding context's Metal device is declared before the command helpers whose constructors build pipelines through it (Among Us's 64-bit build died at start in 8 of 12 launches before it). This revision's DXMT is that branch plus 331c552 (branch highball-20261018, by Sean Shmulevich, highball-db#465): a new option, d3d11.clampUnsupportedSampleCount, off by default and on for steep.exe only through a built-in profile. Steep asks for an 8x multisampled texture right after making its device without checking support, and dereferences it even when that fails. Apple GPUs offer 1, 2 and 4 samples, so DXMT refused the texture and the game's main thread faulted, leaving a process with no window. With the option the texture gets the highest supported count below, with a warning in the log. Every other game takes the same path as before."
+  },
+  "8f260e36b573": {
+    "extract": {
+      "into": "renderers/dxmt/wine",
+      "subpath": "v0.80"
+    },
+    "kind": "renderer",
+    "license": "MIT",
+    "sha256": "8f260e36b5739e68f3bad613381441385c4dc7b85b78ba8de653d5a6a264529d",
+    "size": 18681669,
+    "url": "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz"
+  },
+  "8f260e36b573-2": {
+    "kind": "renderer",
+    "url": "https://github.com/3Shain/dxmt/releases/download/v0.80/dxmt-v0.80-builtin.tar.gz",
+    "sha256": "8f260e36b5739e68f3bad613381441385c4dc7b85b78ba8de653d5a6a264529d",
+    "size": 18681669,
+    "license": "MIT",
+    "extract": {
+      "subpath": "v0.80",
+      "into": "renderers/dxmt/wine"
+    },
+    "layout": [
+      "x86_64-unix/winemetal.so",
+      "x86_64-windows/{d3d11,dxgi,d3d10core,winemetal,nvapi64,nvngx}.dll",
+      "i386-windows/{d3d11,dxgi,d3d10core,winemetal}.dll"
+    ],
+    "env": {
+      "WINEDLLPATH_PREPEND": "${renderers}/dxmt/wine"
+    },
+    "replacesTemplateRenderer": "dxmt v0.74"
+  },
+  "96feaf5d98d3": {
+    "extract": {
+      "into": "renderers/dxmt/wine",
+      "subpath": "highball"
+    },
+    "kind": "renderer",
+    "license": "MIT (Highball branch of DXMT: SwapDeviceContextState, cross-process opt-in)",
+    "sha256": "96feaf5d98d3c6cdc3edea9503e2891d435df8d5bfdf7d3f6998a56ec62bbd58",
+    "size": 18923969,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20260930T161516Z-a444716/dxmt-highball-20260930T161516Z-a444716.tar.gz",
+    "note": "DXMT from Highball's fork (gauthierpiarrette/dxmt, branch highball-20260928 at 5c50790): upstream main of 2026-09-16 (v0.80 plus five months of upstream work, among it keyed-mutex and shared-resource support and DXGI functions Steam's overlay can hook) plus four Highball changes: cross-process swapchains behind DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN (off by default), SwapDeviceContextState implemented instead of aborting, 2D textures answering IDXGISurface, and the one that matters on this Wine: a shared texture with no D3DKMT device behind it is created as a private one, with one error line, instead of failing the game. On this Wine the driver assigns GPU LUIDs of its own, so DXMT's lookup of its adapter fails (the build also tries the primary display's name, which fails here too) and there is never a D3DKMT device; before this build every shared texture then died at creation. This revision's DXMT is that branch plus a444716 (branch highball-20260930): the encoding context's Metal device is declared before the command helpers whose constructors build pipelines through it. Declared after them it was still uninitialised memory there, and a game could die at start in newComputePipelineStateWithDescriptor sent to a garbage object: Among Us's 64-bit build did in 8 of 12 launches on r13, and in none of 12 with this build. The bug is in upstream DXMT too."
+  }
+}

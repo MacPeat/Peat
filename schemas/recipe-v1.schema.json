@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/MacPeat/Peat/main/schemas/recipe-v1.schema.json",
+  "title": "Peat recipe v1",
+  "description": "A game, launcher or tweak. Package, profile and dependency IDs are resolved against the installed Peat release.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "id", "kind", "title", "steps"],
+  "properties": {
+    "$schema": {"type": "string", "description": "Editor hint only. Peat does not fetch this URL."},
+    "schemaVersion": {"type": "integer", "const": 1},
+    "id": {"$ref": "#/$defs/id"},
+    "kind": {"type": "string", "enum": ["game", "launcher", "tweak"]},
+    "title": {"$ref": "#/$defs/text"},
+    "requires": {"type": "array", "items": {"$ref": "#/$defs/id"}, "uniqueItems": true},
+    "optIn": {"$ref": "#/$defs/bool"},
+    "engine": {"anyOf": [{"$ref": "#/$defs/id"},{"type": "null"}]},
+    "renderer": {"anyOf": [{"$ref": "#/$defs/mode"},{"type": "null"}]},
+    "gameRenderer": {"$ref": "#/$defs/mode"},
+    "minMemoryGB": {"type": "integer", "minimum": 1, "maximum": 65536},
+    "steps": {"$ref": "#/$defs/steps"},
+    "knownIssues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["symptom"],
+        "properties": {
+          "symptom": {"$ref": "#/$defs/text"},
+          "cause": {"type": "string"},
+          "fix": {"type": "string"}
+        }
+      }
+    },
+    "lastVerified": {"anyOf": [{"$ref": "#/$defs/verification"},{"type": "null"}]},
+    "blocked": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {"reason": {"$ref": "#/$defs/text"}, "tracking": {"type": "string"}}
+    },
+    "flaky": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reason"],
+      "properties": {"reason": {"$ref": "#/$defs/text"}}
+    },
+    "installedMarkers": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["file"],
+            "properties": {"file": {"$ref": "#/$defs/path"}}
+          },
+          {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["registry", "value"],
+            "properties": {
+              "registry": {"$ref": "#/$defs/text"},
+              "value": {"type": "string"},
+              "equals": {"type": "string"},
+              "min": {"type": "integer", "minimum": 0, "maximum": 4294967295}
+            }
+          }
+        ]
+      }
+    },
+    "previewRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["engine", "steps"],
+      "properties": {
+        "engine": {"$ref": "#/$defs/id"},
+        "renderer": {"anyOf": [{"$ref": "#/$defs/mode"},{"type": "null"}]},
+        "gameRenderer": {"$ref": "#/$defs/mode"},
+        "minMemoryGB": {"type": "integer", "minimum": 1, "maximum": 65536},
+        "steps": {"$ref": "#/$defs/steps"},
+        "knownIssues": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["symptom"],
+            "properties": {
+              "symptom": {"$ref": "#/$defs/text"},
+              "cause": {"type": "string"},
+              "fix": {"type": "string"}
+            }
+          }
+        },
+        "lastVerified": {"anyOf": [{"$ref": "#/$defs/verification"},{"type": "null"}]},
+        "note": {"$ref": "#/$defs/text"},
+        "verified": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [],
+          "properties": {
+            "chip": {"type": "string"},
+            "macos": {"type": "string"},
+            "engine": {"type": "string"},
+            "fps": {"type": "string"}
+          }
+        }
+      }
+    }
+  },
+  "if": {"properties": {"kind": {"const": "game"}}},
+  "else": {"properties": {"gameRenderer": false, "previewRoute": false}},
+  "$defs": {
+    "string": {"type": "string"},
+    "bool": {"type": "boolean"},
+    "text": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"},
+    "path": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.{1,2}(?:/|$))(?!.*//)(?!.*[\\\\:\\u0000-\\u001f]).*[^/]$"
+    },
+    "variable": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
+    "mode": {
+      "type": "string",
+      "enum": ["wined3d", "dxmt", "mullion", "d3dmetal", "dxvk", "vkd3d", "winemetalgl"]
+    },
+    "sync": {"type": "string", "enum": ["none", "msync", "esync"]},
+    "winver": {"type": "string", "enum": ["win7", "win8", "win81", "win10", "win11"]},
+    "key": {"type": "string", "pattern": "^(?:HKCU|HKLM)\\\\.+"},
+    "regType": {"type": "string", "enum": ["REG_SZ", "REG_DWORD"]},
+    "fps": {"type": "integer", "minimum": 0, "maximum": 1000},
+    "verbs": {
+      "type": "array",
+      "items": {"type": "string", "pattern": "^[a-zA-Z0-9_][a-zA-Z0-9_.-]*$"},
+      "minItems": 1
+    },
+    "arguments": {"type": "array", "items": {"type": "string"}},
+    "codes": {"type": "array", "items": {"type": "integer", "minimum": -2147483648, "maximum": 2147483647}},
+    "options": {"type": "object", "additionalProperties": {"type": "string"}},
+    "pin": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "path", "arguments", "environment"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}$"
+        },
+        "name": {"$ref": "#/$defs/text"},
+        "path": {"$ref": "#/$defs/path"},
+        "arguments": {"$ref": "#/$defs/arguments"},
+        "environment": {
+          "type": "object",
+          "propertyNames": {"$ref": "#/$defs/variable"},
+          "additionalProperties": {"type": "string"}
+        },
+        "renderer": {"$ref": "#/$defs/mode"}
+      }
+    },
+    "verification": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["date"],
+      "properties": {
+        "date": {"$ref": "#/$defs/text"},
+        "engine": {"type": "string"},
+        "macos": {"type": "string"},
+        "chip": {"type": "string"},
+        "result": {"type": "string"}
+      }
+    },
+    "steps": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {"$ref": "#/$defs/installerStep"},
+          {"$ref": "#/$defs/registryStep"},
+          {"$ref": "#/$defs/winetricksStep"},
+          {"$ref": "#/$defs/environmentStep"},
+          {"$ref": "#/$defs/rendererStep"},
+          {"$ref": "#/$defs/syncStep"},
+          {"$ref": "#/$defs/winverStep"},
+          {"$ref": "#/$defs/fileStep"},
+          {"$ref": "#/$defs/copyStep"},
+          {"$ref": "#/$defs/pinStep"},
+          {"$ref": "#/$defs/noteStep"},
+          {"$ref": "#/$defs/dlloverrideStep"},
+          {"$ref": "#/$defs/framecapStep"},
+          {"$ref": "#/$defs/dxvkconfigStep"}
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 256
+    },
+    "installerStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "package"],
+      "properties": {
+        "type": {"const": "installer"},
+        "package": {"$ref": "#/$defs/id"},
+        "arguments": {"$ref": "#/$defs/arguments"},
+        "label": {"$ref": "#/$defs/text"},
+        "slow": {"$ref": "#/$defs/text"},
+        "okExitCodes": {"$ref": "#/$defs/codes"},
+        "msi": {"$ref": "#/$defs/bool"},
+        "note": {"$ref": "#/$defs/text"}
+      }
+    },
+    "registryStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "key", "name", "data"],
+      "properties": {
+        "type": {"const": "registry"},
+        "key": {"$ref": "#/$defs/key"},
+        "name": {"$ref": "#/$defs/string"},
+        "valueType": {"$ref": "#/$defs/regType"},
+        "data": {"$ref": "#/$defs/string"}
+      }
+    },
+    "winetricksStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "verbs"],
+      "properties": {
+        "type": {"const": "winetricks"},
+        "verbs": {"$ref": "#/$defs/verbs"},
+        "slow": {"$ref": "#/$defs/text"}
+      }
+    },
+    "environmentStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "value"],
+      "properties": {
+        "type": {"const": "environment"},
+        "name": {"$ref": "#/$defs/variable"},
+        "value": {"$ref": "#/$defs/string"},
+        "note": {"$ref": "#/$defs/text"}
+      }
+    },
+    "rendererStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "renderer"],
+      "properties": {"type": {"const": "renderer"}, "renderer": {"$ref": "#/$defs/mode"}}
+    },
+    "syncStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "sync"],
+      "properties": {"type": {"const": "sync"}, "sync": {"$ref": "#/$defs/sync"}}
+    },
+    "winverStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "winver"],
+      "properties": {"type": {"const": "winver"}, "winver": {"$ref": "#/$defs/winver"}}
+    },
+    "fileStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "path", "contents"],
+      "properties": {
+        "type": {"const": "file"},
+        "path": {"$ref": "#/$defs/path"},
+        "contents": {"$ref": "#/$defs/string"}
+      }
+    },
+    "copyStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "from", "to"],
+      "properties": {
+        "type": {"const": "copy"},
+        "from": {"$ref": "#/$defs/path"},
+        "to": {"$ref": "#/$defs/path"},
+        "asNative": {"$ref": "#/$defs/bool"}
+      }
+    },
+    "pinStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "pin"],
+      "properties": {"type": {"const": "pin"}, "pin": {"$ref": "#/$defs/pin"}}
+    },
+    "noteStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {"type": {"const": "note"}, "text": {"$ref": "#/$defs/text"}}
+    },
+    "dlloverrideStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value"],
+      "properties": {"type": {"const": "dlloverride"}, "value": {"$ref": "#/$defs/text"}}
+    },
+    "framecapStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "value"],
+      "properties": {"type": {"const": "framecap"}, "value": {"$ref": "#/$defs/fps"}}
+    },
+    "dxvkconfigStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "exe", "options"],
+      "properties": {
+        "type": {"const": "dxvkconfig"},
+        "exe": {"$ref": "#/$defs/text"},
+        "options": {"$ref": "#/$defs/options"}
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+name: Publish notarized release
+run-name: Peat ${{ inputs.version }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release version, e.g. 0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: peat-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: xcode-27
+    environment:
+      name: release
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ inputs.version }}
+    timeout-minutes: 75
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Archive and sign Peat
+        env:
+          DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          WINELOADER_PROFILE: ${{ secrets.WINELOADER_PROFILE }}
+        run: Scripts/release.sh archive
+
+      - name: Check the exported app and pinned packages
+        run: |
+          PEAT_APP="$RUNNER_TEMP/PeatRelease/export/Peat.app" Scripts/check-bundle.sh
+          git diff --exit-code -- Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+
+      - name: Notarize, staple and verify the release ZIP
+        env:
+          NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
+          NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
+          NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
+        run: Scripts/release.sh notarize
+
+      - name: Publish the verified build on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A maintainer may have created the tag while Apple was processing the app.
+          tag=$(git ls-remote --refs --tags origin "refs/tags/v$VERSION")
+          if [[ -n "$tag" ]]; then echo "::error::Tag v$VERSION already exists."; exit 1; fi
+          cd "$RUNNER_TEMP/PeatRelease"
+          zip="Peat-$VERSION.zip"
+          shasum -a 256 -c "$zip.sha256"
+          gh release create "v$VERSION" "$zip" "$zip.sha256" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "Peat $VERSION" --generate-notes

@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/recipe-v1.schema.json",
+  "schemaVersion": 1,
+  "id": "local-note",
+  "kind": "tweak",
+  "title": "Local recipe example",
+  "steps": [
+    { "type": "note", "text": "The example recipe ran in the selected environment." }
+  ]
+}

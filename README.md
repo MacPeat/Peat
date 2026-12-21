@@ -1,193 +1,145 @@
-<p align="center"><img src=".github/assets/logo.png" width="140" alt="Highball — a highball glass with ice"></p>
-<h1 align="center">Highball</h1>
-<p align="center"><b>Run Windows games on Apple Silicon. Free, open, and never locked to one Wine build.</b></p>
+<img src="Peat/Resources/AppIcon.png" alt="" width="96">
 
-<p align="center">English · <a href="README.zh-CN.md">简体中文</a></p>
+# Peat
 
-<p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-blue" alt="License: GPL-3.0"></a>
-  <a href="https://github.com/gauthierpiarrette/highball/releases/latest"><img src="https://img.shields.io/github/v/release/gauthierpiarrette/highball" alt="Latest release"></a>
-  <a href="https://github.com/gauthierpiarrette/highball/actions/workflows/ci.yml"><img src="https://github.com/gauthierpiarrette/highball/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-  <a href="https://github.com/gauthierpiarrette/highball/stargazers"><img src="https://img.shields.io/github/stars/gauthierpiarrette/highball?logo=github&label=stars" alt="GitHub stars"></a>
-  <img src="https://img.shields.io/badge/Apple%20Silicon-macOS%2014%2B-lightgrey" alt="Apple Silicon, macOS 14+">
-  <a href="https://discord.gg/WnyYpXuf67"><img src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white" alt="Discord: join the Highball server"></a>
-</p>
+Peat is a SwiftUI launcher for Windows games on Apple silicon. It uses Wine, a shared library of game recipes, and a catalog of runtime components. Peat is a fork of [Highball](https://github.com/gauthierpiarrette/highball).
 
-<p align="center"><img src=".github/assets/app.png" width="760" alt="Highball’s Library under the Steam filter: twelve games in one cover grid, each with its source badge and the open database’s verdict, all Verified"></p>
+[简体中文](README.zh-CN.md) · [Contributing](CONTRIBUTING.md) · [Report a game result](https://github.com/MacPeat/peat-compatibility/issues/new?template=report.yml)
 
-Highball is a native macOS app (and CLI) that sets up Wine, DXMT, D3DMetal and DXVK for
-you, installs Steam or connects your Epic library, and tells you honestly what runs, what
-doesn't, and which renderer to use.
+## Run Peat
 
-The difference is the data. Every verdict comes from an open, CC0 compatibility database:
-verified runs, per-game renderer verdicts, and the kernel-anti-cheat blocklist, with
-provenance on every claim. It's a standalone dataset any tool can build on
-([highball-db](https://github.com/gauthierpiarrette/highball-db), browsable at
-[gethighball.com/database](https://gethighball.com/database/)),
-so you can check whether your game runs before downloading a byte.
+Use **macOS 27 Golden Gate or later** on Apple silicon with **Xcode 27 or later**. Clone this repository and open `Peat.xcodeproj`. Select the **Peat** scheme and **My Mac**, then press **⌘R**. Use **⌘U** to run the test suite.
 
-## Download
+Peat uses Swift 6 with complete concurrency checking. Xcode resolves the pinned Swift packages on the first build. One checkout is sufficient. No preparation script, Python installation or Wine build is required. The first time you choose **Get started**, Peat downloads the selected runtime. The default Intel engine needs Rosetta.
 
-### [Download Highball for Apple Silicon (.dmg)](https://github.com/gauthierpiarrette/highball/releases/latest/download/Highball.dmg)
+| Configuration | Product | Bundle identifier | Application Support folder | URL scheme and installed CLI |
+| --- | --- | --- | --- | --- |
+| Debug | Peat Dev.app | `de.himbeles.Peat.dev` | `~/Library/Application Support/Peat Dev` | `peat-dev` |
+| Release | Peat.app | `de.himbeles.Peat` | `~/Library/Application Support/Peat` | `peat` |
 
-macOS 14+, notarized. Drag it to Applications, open it and press Get started: Highball
-installs Rosetta if needed, downloads the engine and prepares a Windows environment, then asks
-where your games are (Steam, Epic, or a Windows program you have).
+Peat starts with its own data folder. To test with a completely empty home, set `PEAT_HOME` to a fresh directory in the scheme’s **Run → Arguments → Environment Variables** or use the commands below. This override leaves the saved home unchanged.
 
-Or with Homebrew:
+## Import a Highball library
 
-```sh
-brew install --cask highball
-```
+Quit Highball and its Windows programs. Choose **Import Highball Library…** on the welcome screen or under **File**. If Peat cannot find the library, select the folder containing `bottles`. Review environment names and Wine builds. Peat keeps existing environments and preferences, skips previous imports and downloads missing builds from its catalog.
 
-Epic games check for updates through Legendary before Play. When an update is available,
-choose **Update and Play**, **Play without updating**, or **Cancel**. Updates show progress
-and can be stopped; an interrupted update must finish before the game can start. You can
-also skip an in-progress check. Checks time out after 10 seconds, and offline launches skip
-the check and cloud saves and use Legendary's offline mode where the game permits it.
+| Choose | What changes |
+| --- | --- |
+| **APFS Copy** | Creates an independent copy of each Windows environment on the same local APFS volume. Files share disk space until changed. Mac folders and external game libraries remain shared. |
+| **Live Link** | Both apps use the same Windows files and registry. Updates, uninstalls and launcher sign-ins affect both. Keep the Highball folder in place and use one app at a time. **Settings → Environments → Actions → Remove Link…** removes Peat’s link and local settings only. |
 
-Not sure it'll run your game? **[Check the compatibility database →](https://gethighball.com/database/)**
+Only import a library you trust. Both modes bring over installed games, programs, recipes, Windows launcher sessions and play history. A launcher may ask you to sign in again. Peat keeps its own engine and renderer preferences and separate Epic and GOG store accounts.
 
-> **Beta, working end to end:** one-button setup → Steam login → game, with the graphics
-> mode picked per game from the database and msync-accelerated launches. Auto-updating. Not a paid
-> tool and not a thin wrapper: engines are assembled from pinned, SHA-256-verified upstream
-> builds, and the compatibility data is public and free for anyone to reuse.
+## Open a launcher or add games
 
-## Will my game run?
+Use **Launchers** to open an installed client. If a client is installed in several environments, choose the environment from its submenu. **Launchers → Steam** also lists Steam for Mac when installed.
 
-That's the whole point of the project, so the answer lives in an open, CC0 database: a
-verified renderer verdict, the frame rate people actually got, and provenance on every
-claim. Verified runs, community reports and machine-derived predictions are labelled
-separately, so you always know which one you're looking at, and it flags kernel-anti-cheat
-titles as impossible before you download 80 GB.
+Use **＋ Add Games** to install a launcher or connect an Epic or GOG account. Peat asks where to install a game when several environments are available. For a standalone **Windows program**, choose an environment (or create one) before selecting the file. You can also drop the file on the window and choose the environment in the Run dialog.
 
-### [Search your game in the database →](https://gethighball.com/database/)
+Each installed copy has its own entry in the library. Look below the cover for the environment name or Mac version. Click the launcher button on a cover or beside **Play** to open that copy’s client. **Open in Steam** asks Steam to show the game’s library page. If Peat manages a store directly and no client is installed, the store button filters the library instead. Game settings stay open on the game page.
 
-Cyberpunk 2077, for one, runs 60–82 fps on an M5 (D3DMetal + FSR 2.1), and Red Dead
-Redemption 2 plays on an M1 Pro after a MoltenVK fix that is now a pull request upstream.
-Renderer switching, 32-bit apps via Wine's WoW64, Windows runtimes, ReShade, your Epic
-library via Legendary and your GOG library via gogdl work too.
+## Choose an engine
 
-## Launchers
+**New environment** starts with **CrossOver 26.3 (Wine 11 r38)**. You can also choose **Sikarugir** or **MetalSharp**. Existing environments keep their assigned engine. MetalSharp offers **FEX** and **Rosetta** under **CPU translation**. The standalone WineHQ engine named **FEX** appears when its preview is enabled. Imported engines appear under their own names.
 
-Steam and Epic (through Legendary) work on the default engine. Rockstar, the EA app and
-Ubisoft Connect draw their sign-in windows in an embedded browser that needs Highball's Wine 11
-engine (built from the CrossOver 26.3 tree); Play offers that engine when a game needs it, and
-you can move an environment to it in Settings. Rockstar signs in and runs GTA V and Red Dead
-Redemption 2 here, the EA app signs in and runs The Sims 4, Ubisoft Connect and Battle.net show
-their sign-in windows but no game has been played through them here yet. GOG Galaxy still comes
-up black, so you can't sign in through it; Connect GOG does Galaxy's jobs instead, through
-Heroic's gogdl and comet: sign in on GOG's page in your browser, and your GOG library installs
-straight into an environment with its covers, achievements and cloud saves. GOG games you
-installed from offline installers show up as GOG games too. Each launcher case is tracked in its
-recipe's `knownIssues`.
+The **Renderer** menu shows compatible versions for the chosen engine. **Automatic** follows each game’s recommendation and shows the fallback for other games. Peat downloads any selected optional package when you create the environment.
 
-## Getting started
+In **Settings → Environments**, choose the environment at the top. **Engine** and **Renderer** are on the overview. Open **Windows Components**, **Programs & Launchers** or **Advanced Settings** for more options. **Actions** includes showing the Windows drive in Finder, testing controllers, duplicating, repairing, stopping processes and deleting the selected environment.
 
-Requires Apple Silicon and macOS 14+, and prompts for Rosetta 2 if needed.
+Use **Settings → General → Storage** to move all Peat data. When `PEAT_HOME` is set, the location is read-only for that session.
 
-First run takes a while: the engine download is a few hundred MB, and Steam's first launch
-unpacks its own ~235 MB client. Under Rosetta that can take 15 to 25 minutes; the strip at the
-bottom of the window shows the step, the elapsed time and the range it usually takes. Let it
-finish. If it stalls, relaunch and it resumes.
+### Choose a version
 
-To uninstall, remove Highball.app and `~/Library/Application Support/Highball/`.
-If you set up the CLI in Settings, remove `~/.local/bin/highball` and the Highball block
-in `~/.zprofile` if present.
+The main menus show one entry per engine or renderer. **Choose version…** appears when there are compatible alternatives. The list shows the recommended version, installed versions and download sizes.
 
-⌘C / ⌘V / ⌘A work inside Windows apps — the Command keys are mapped to Ctrl, and Option to
-Alt so Alt-based game bindings keep working. Turn it off per environment (Settings, then
-Environments) for Wine's default, where Command acts as Alt.
+| Where | What changes |
+| --- | --- |
+| **Settings → Engines** | Use **Download versions…** to get an older build. Existing environments and games keep their selections. |
+| **Settings → Environments → Engine** | Choose a build and review the switch for the whole environment. Choosing an older build pins it across updates. |
+| **Settings → Environments → Renderer** | Set the shared version. With **Automatic**, you can pin D3DMetal while games that use DXMT keep using it. |
+| **Game settings → Renderer** | Override the renderer or version for one game. Choose **Recipe** or **Automatic** to clear both and follow the environment’s versions again. |
 
-<details><summary>Prefer the terminal? The CLI does everything the app does.</summary>
+**Recommended** follows the catalog for that engine and CPU. An explicit game version takes precedence over the shared version. For example, you can run one game with D3DMetal 4.0 beta 3 and keep the rest on beta 4. If the selected package becomes unavailable, Peat asks you to download it or change the selection.
 
-In Highball.app, choose **Settings → Troubleshooting → Install Command-Line Tool** to create
-`~/.local/bin/highball`. Choose **Add to Terminal PATH…** to enable `highball` in new zsh login shells.
-You can also build the standalone CLI from source.
+Engine revisions such as **r38** identify a build of a Wine release. A new revision can change components without changing Wine itself. Switching between FEX and Rosetta creates a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
+
+## Download Wine and graphics
+
+**Settings → Engines** manages downloads in two lists, **Wine engines** and **Shared renderers**. The **Default** badges mark the engine and fallback renderer for new environments. Downloading a build leaves existing environments on their selected versions. You can also download a compatible package from the **Renderer** menu in an environment or game. The selection takes effect after a successful download.
+
+| Engine | Graphics |
+| --- | --- |
+| Sikarugir Wine 10 and [CrossOver 26.3 with Wine 11](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) | New environments share DXMT, DXVK and D3DMetal 4.0 beta 4. DXMT is the initial mode. |
+| [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. MetalSharp includes D3DMetal 4.0 beta 4 on macOS 27. |
+| Older Highball profiles | The original engine-local renderers remain available for compatibility and rollback. |
+
+For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. Peat matches the CPU architecture and Wine checksum when offering renderer versions.
+
+D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](Packages/PeatCatalog/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
+
+The optional **Age of Empires IV** recipe names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The recipe requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
+
+### Import engines and renderers
+
+Choose **File → Import Engine Manifest…** to open a local JSON file or a direct HTTPS link. One manifest can contain Wine builds, shared renderers or both. Existing Highball engine manifests still work. In a combined file, select only the items you want to install.
+
+Imports start off. Manage them in **Settings → Engines → Allow custom engine manifests**. Only allow native code from a developer you trust. Check the sources and compatible Wine builds before installing. Peat verifies archive hashes and does not authenticate the publisher.
+
+Installation leaves your games and environments unchanged. Select a Wine build in **Settings → Environments → Engine** or pick a custom version in **Renderer → Choose version…**. See the [engine manifest guide](docs/engine-manifest.md), [renderer-only example](docs/examples/renderer-dxmt.json) and [v1 schema](schemas/engine-manifest-v1.schema.json).
+
+## Try a recipe
+
+Choose **File → Import Recipe…** to review a JSON file. In **Settings → Recipes** you can also export built-in recipes. Saving a local override keeps the original available. Use **Review…** on the local copy to apply it to one environment. You can restore the built-in version from its own row.
+
+See the [recipe guide](docs/recipe.md) for a [sample file](docs/examples/local-note.json), the [v1 schema](schemas/recipe-v1.schema.json), and CLI commands to validate and export recipes.
+
+## Build and test from Terminal
+
+Run these commands from the directory containing `Peat.xcodeproj`.
 
 ```sh
-git clone https://github.com/gauthierpiarrette/highball && cd highball        # the app + CLI
-git clone https://github.com/gauthierpiarrette/highball-db ../highball-db     # recipes + game database (CC0)
-swift build -c release
-.build/release/highball engine install spike/engine-manifest.json
-.build/release/highball engine accept <the id install printed> apple-gptk-license-2023-08-17  # optional: D3DMetal
-.build/release/highball bottle create play --recipe steam
-.build/release/highball run play Steam
+xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Debug \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath DerivedData \
+  -disableAutomaticPackageResolution build
+
+xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Debug \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath DerivedData \
+  -disableAutomaticPackageResolution test
 ```
 
-Run every command from the `highball` repo root. Recipe and database paths resolve relative
-to the current directory, with `highball-db` as a sibling folder.
-</details>
+The standalone CLI is built beside the app. These commands create a fresh home, inspect the packaged data, and launch the development app using that same home.
 
-Played something? `highball report` files the result to the open database (community reports
-already cover M4, M5 and macOS 15). The in-app **Report a Problem** button is for bugs in
-Highball itself. Questions and quick help: the [Highball Discord](https://discord.gg/WnyYpXuf67).
+```sh
+export PEAT_HOME="$(mktemp -d "${TMPDIR:-/tmp}/peat.XXXXXXXX")"
+products="$PWD/DerivedData/Build/Products/Debug"
+"$products/peat" config
+"$products/peat" engine list --bundled
+"$products/peat" recipe show steam
+open -n --env "PEAT_HOME=$PEAT_HOME" "$products/Peat Dev.app"
+```
 
-## Why Highball is built this way
+The CLI also supports independent downloads. These commands show the FEX build’s included modes and install the optional standalone Mullion renderer for modular Wine.
 
-This niche has a cautionary tale: [Whisky](https://github.com/Whisky-App/Whisky) was
-archived in 2025. Highball is built to avoid the ways these tools tend to die:
+```sh
+"$products/peat" renderer list --engine arm64-metalsharp17.0-r1
+"$products/peat" renderer install mullion-0.5.1
+"$products/peat" renderer list --engine x64-crossover26.3-r38
+```
 
-- **Engine-agnostic, and every patch is public.** Engines are assembled from *pinned,
-  SHA-256-verified* builds: upstream releases where they exist ([Gcenx](https://github.com/Gcenx)'s
-  builds, [DXMT](https://github.com/3Shain/dxmt), the
-  [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) runtime), and where a game needed a
-  fix nobody ships yet (a MoltenVK change for Red Dead Redemption 2, a Wine change for Guardians
-  of the Galaxy, the Wine 11 build from the CrossOver 26.3 tree), the patch and the build script
-  are in `spike/`, the artifact is a checksummed GitHub release asset, and the patch goes
-  upstream ([MoltenVK #2825](https://github.com/KhronosGroup/MoltenVK/pull/2825)). An engine
-  update is a JSON pull request.
-- **The database is the product.** Recipes ("Steam needs `sync: none`; this game needs
-  DXVK") are versioned CC0 data anyone can use, CrossOver users included. We don't know of
-  another machine-readable, CC0 recipe dataset for Wine on Mac.
-- **Additive to the ecosystem.** Bugs go upstream, donation links point at Gcenx and DXMT,
-  and if you want commercial-grade support you should buy
-  [CrossOver](https://www.codeweavers.com/crossover): it's the paid, supported option, and
-  it funds most of Wine's Mac work.
+Use `"$products/peat" engine install --profile arm64-metalsharp17.0-r1` to download MetalSharp Wine with FEX, or `x64-metalsharp17.0-r1` for Rosetta. Use `"$products/peat" engine install` for the recommended modular Wine. Omit the home override for normal use with `unset PEAT_HOME`. If you install the CLI from Settings, the link points to the app so it can also use its bundled tools.
 
-## Architecture
+## Project repositories
 
-`highball` (CLI) and the app are thin views over **HighballKit**: an *engine* is an
-identified, architecture-specific Wine runtime assembled from checksum-pinned manifest
-components under `engines/<id>`; a *bottle* is a `WINEPREFIX` plus `bottle.json`; renderers (WineD3D /
-DXMT / D3DMetal / DXVK) are directory overlays selected per launch via
-`WINEDLLPATH_PREPEND`; *recipes* are declarative JSON steps (installer, registry,
-winetricks, sync, renderer, pin, copy, file, note) applied to a bottle. D3DMetal is gated behind
-explicit acceptance of Apple's Game Porting Toolkit license and is never redistributed in
-this repository.
+| Repository | Contents |
+| --- | --- |
+| [Peat](https://github.com/MacPeat/Peat) | SwiftUI app, CLI, PeatKit, [local catalog](Packages/PeatCatalog) and tests |
+| [peat-compatibility](https://github.com/MacPeat/peat-compatibility) | Game, launcher and tweak recipes, compatibility evidence and play reports |
+| [peat-runtimes](https://github.com/MacPeat/peat-runtimes) | Runtime builders, patches, renderer workflows and Windows helper sources |
 
-An engine includes a required Wine core and may bundle its supporting libraries and renderer
-overlays together or as separate components. Both app and CLI installs validate the same
-[engine contract](docs/engine-manifest.md), verify component checksums, and check essential
-Wine files before committing the install. The [v0 JSON Schema](schemas/engine-manifest-v0.schema.json)
-describes the format; descriptive metadata such as `layout` and `verified` is informational.
+[PeatKit](Packages/PeatKit/Package.swift) resolves recipes against the installer sources, checksums and runtime profiles in `Packages/PeatCatalog`. The [Xcode lockfile](Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved) pins external dependencies, including the compatibility data. Use [the contributor guide](CONTRIBUTING.md) for local overrides, advancing dependencies, running integration checks and archiving.
 
-## Contributing
+## Distribution and credits
 
-- **Game results**: `highball report <bottle> "<title>" --rating N` opens a pre-filled
-  compatibility report on [highball-db](https://github.com/gauthierpiarrette/highball-db);
-  accepted ones are folded into `db/reports/` by CI.
-- **Bugs in Highball itself**: Highball menu → **Report a Problem** (pre-filled with your
-  system info and the log).
-- **Recipes**: PRs to [highball-db](https://github.com/gauthierpiarrette/highball-db)
-  `recipes/` with the CLI output attached. A verified recipe carries `lastVerified` (engine id,
-  macOS, chip) so stale data is visible, not silently wrong.
-- **Engines**: manifest PRs bumping pinned versions, with a verification note.
+Local archives use **Sign to Run Locally**. Maintainers can [publish a notarized build](CONTRIBUTING.md#publish-a-notarized-release) from GitHub Actions. Each release includes a ZIP of `Peat.app` and its SHA-256 checksum. Automatic updates remain disabled.
 
-## Licensing
-
-App + CLI + HighballKit: **GPL-3.0** ([LICENSE](LICENSE)). Recipes and database:
-**CC0-1.0** (in [highball-db](https://github.com/gauthierpiarrette/highball-db)). Wine is
-LGPL; DXMT is MIT/LGPL; DXVK is Zlib; D3DMetal is Apple-licensed (non-commercial, downloaded
-separately, never modified). Highball has no paid tier and never will: the app is GPL-3.0 and the
-data CC0, so anyone can rebuild and redistribute it for free, and a locked paid tier could
-never hold.
-
-## Credits
-
-Standing on: [Wine](https://winehq.org) · [Gcenx](https://github.com/Gcenx) (the entire
-free Mac Wine supply chain) · [CodeWeavers](https://www.codeweavers.com) (the CrossOver tree
-the Wine 11 engine is built from) · [3Shain's DXMT](https://github.com/3Shain/dxmt) ·
-[Sikarugir](https://github.com/Sikarugir-App/Sikarugir) · Apple's Game Porting Toolkit ·
-[Whisky](https://github.com/Whisky-App/Whisky), whose honesty about its own limits shaped
-this design.
+Peat is based on Highball by Gauthier Piarrette and its contributors. The app and CLI are [GPL-3.0](LICENSE). See [third-party components](Vendor/README.md) and [compatibility data licenses](https://github.com/MacPeat/peat-compatibility#data-licenses). Wine, DXMT, DXVK, Gcenx, Sikarugir, CodeWeavers and the wider Wine community make this work possible. Apple's Game Porting Toolkit components are downloaded separately after license acceptance.

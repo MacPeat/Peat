@@ -1,0 +1,56 @@
+{
+  "96cbbe89b71c": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/d3dmetal-4.0b2-gptk4.tar.xz",
+    "sha256": "96cbbe89b71cb07cc33bd761ae4b79452b9cdf3198593dfb779036caf85f07a9",
+    "size": 16462052,
+    "license": "apple-gptk-license-2023-08-17",
+    "version": "D3DMetal-4.0b2 (Game Porting Toolkit 4.0 beta 2, redist/lib; Apple Software Signing chain verified 2026-09-19)",
+    "order": 1,
+    "extract": {
+      "subpath": "renderers/d3dmetal",
+      "into": "renderers/d3dmetal"
+    },
+    "layout": [
+      "external/D3DMetal.framework",
+      "external/libd3dshared.dylib",
+      "wine/x86_64-windows/{d3d10,d3d11,d3d12,dxgi,nvapi64,nvngx-on-metalfx}.dll",
+      "wine/x86_64-unix/*.so -> ../../external/libd3dshared.dylib"
+    ],
+    "note": "Apple's D3DMetal from GPTK 4 (Metal 4), laid over the Template's GPTK 3 copy: rendererDir prefers renderers/d3dmetal. Same Apple licence text as GPTK 3 (identical modulo whitespace, 2026-09-19), so the same licence id and acceptance apply. The framework's own minimum is macOS 14, but it is offered on 27 or newer only, where it was measured."
+  },
+  "bdc8df8cab9e": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball/releases/download/engine-components/d3dmetal-4.0b3-gptk4.tar.xz",
+    "sha256": "bdc8df8cab9e3caf4bafb8e436aa9f72449bca369fe87b2df4d72ba92f765915",
+    "size": 16553892,
+    "license": "apple-gptk-license-2023-08-17",
+    "version": "D3DMetal-4.0b3 (Game Porting Toolkit 4.0 beta 3, redist/lib; Apple Software Signing chain verified 2026-10-15)",
+    "order": 1,
+    "extract": {
+      "subpath": "renderers/d3dmetal",
+      "into": "renderers/d3dmetal"
+    },
+    "layout": [
+      "external/D3DMetal.framework",
+      "external/libd3dshared.dylib",
+      "wine/x86_64-windows/{d3d10,d3d11,d3d12,d3d12core,dxgi,nvapi64,nvngx-on-metalfx}.dll",
+      "wine/x86_64-unix/*.so -> ../../external/libd3dshared.dylib"
+    ],
+    "note": "Apple's D3DMetal from GPTK 4 beta 3 (Metal 4), laid over the Template's GPTK 3 copy: rendererDir prefers renderers/d3dmetal. New in beta 3: d3d12core.dll and D3D12GetInterface (the Agility SDK entry point; the SDK configuration works, the device factory is not implemented), shader model 6.7, and SampleCmpLevel. Same Apple licence text as GPTK 3 and 4 beta 2 (identical, 2026-10-15), so the same licence id and acceptance apply. The framework's own minimum is macOS 14, but it is offered on 27 or newer only, where it was measured."
+  },
+  "d1584a694ef4": {
+    "kind": "renderer",
+    "url": "https://github.com/SELCORE/silver-palace-launcher/releases/download/d3dmetal-4.0b4/gptk-4.0b4-redist.tar.xz",
+    "sha256": "d1584a694ef4b4d77b254f5154af0a71d123597a56562fd02e9598b8c272d713",
+    "size": 30241088,
+    "license": "apple-gptk-license-2023-08-17",
+    "version": "D3DMetal-4.0b4 (Game Porting Toolkit 4.0 beta 4)",
+    "order": 1,
+    "extract": {
+      "subpath": "redist/lib",
+      "into": "renderers/d3dmetal"
+    },
+    "note": "Apple Game Porting Toolkit 4.0 beta 4 redistributable, mirrored by SELCORE. Apple signatures checked on the frameworks and libraries. All seven x86_64 Windows modules match MetalSharp Wine 17.0. Peat preserves License.rtf and Acknowledgements.rtf from the archive."
+  }
+}

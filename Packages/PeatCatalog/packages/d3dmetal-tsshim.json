@@ -1,0 +1,135 @@
+{
+  "1ac868e6a4a9": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "license": "MIT",
+    "note": "D3DMetal timestamp shim, same component as the default engine's r2.",
+    "order": 1,
+    "sha256": "1ac868e6a4a9f713cd4ed22b8b53b2b7dde2e702a39aa23aa19a58448dd4e731",
+    "size": 46096,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20260907/d3dmetal-tsshim-20260907.tar.xz",
+    "version": "20260907"
+  },
+  "1ac868e6a4a9-2": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20260907/d3dmetal-tsshim-20260907.tar.xz",
+    "sha256": "1ac868e6a4a9f713cd4ed22b8b53b2b7dde2e702a39aa23aa19a58448dd4e731",
+    "size": 46096,
+    "license": "MIT",
+    "version": "20260907",
+    "order": 1,
+    "extract": {
+      "subpath": "renderers/d3dmetal-tsshim/wine",
+      "into": "renderers/d3dmetal-tsshim/wine"
+    },
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "note": "D3DMetal timestamp shim: goes on WINEDLLPATH_PREPEND in front of the D3DMetal overlay for D3DMetal launches only (Bottle.environment), never a renderer of its own. At launch Highball hard-links D3DMetal's d3d12.dll beside it as d3d12_d3dmetal.dll and symlinks its x86_64-unix/d3d12.so, because Wine resolves builtin modules by base name. HB_D3D12_TSSHIM=0 leaves it idle."
+  },
+  "30fccd4ea8f8": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "license": "MIT",
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry the ordinals D3DMetal 4.0 beta 3 uses (D3D12CreateDevice at 101, D3D12GetInterface at 109, the two Serialize calls at 110 and 111), so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. HB_TSSHIM_ATOMIC64=1 in a game's variables answers yes to OPTIONS11's 64-bit atomics on descriptor heap resources, which D3DMetal 3 answers no to and Capcom's RE Engine requires (opt-in, for a game's fix to set). Input layouts that place elements with D3D12_APPEND_ALIGNED_ELEMENT reach D3DMetal with those offsets written out, which D3DMetal 4.0 beta 2 and beta 3 get wrong (HB_TSSHIM_APPEND_OFFSETS=0 passes them through). D3D12GetInterface is passed through, and a device factory it returns gets its CreateDevice wrapped so those devices are patched too. Built for beta 3. Beta 4 has the same 12 x86_64 d3d12.dll exports and ordinals. Older D3DMetal numbers the Serialize calls 109 and 110. Source: spike/tsshim, Scripts/build-tsshim.sh.",
+    "order": 1,
+    "sha256": "30fccd4ea8f88ad55d44e46b2ac943ad633b2c90fd6a56774294573062ae1259",
+    "size": 52852,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20261020/d3dmetal-tsshim-20261020.tar.xz",
+    "version": "20261020"
+  },
+  "453f33ef1442": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20260915/d3dmetal-tsshim-20260915.tar.xz",
+    "sha256": "453f33ef1442ec8d24e9a44d901d35d4d07431c05ae8318c30567facc78d9ef3",
+    "size": 46116,
+    "license": "MIT",
+    "version": "20260915",
+    "order": 1,
+    "extract": {
+      "subpath": "renderers/d3dmetal-tsshim/wine",
+      "into": "renderers/d3dmetal-tsshim/wine"
+    },
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry Microsoft's d3d12 ordinals (D3D12CreateDevice at 101), which D3DMetal mirrors, so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. Source: spike/tsshim, Scripts/build-tsshim.sh."
+  },
+  "453f33ef1442-2": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "license": "MIT",
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry Microsoft's d3d12 ordinals (D3D12CreateDevice at 101), which D3DMetal mirrors, so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. Source: spike/tsshim, Scripts/build-tsshim.sh.",
+    "order": 1,
+    "sha256": "453f33ef1442ec8d24e9a44d901d35d4d07431c05ae8318c30567facc78d9ef3",
+    "size": 46116,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20260915/d3dmetal-tsshim-20260915.tar.xz",
+    "version": "20260915"
+  },
+  "48c3040213ad": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "license": "MIT",
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry the ordinals D3DMetal 4.0 beta 3 uses (D3D12CreateDevice at 101, D3D12GetInterface at 109, the two Serialize calls at 110 and 111), so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. HB_TSSHIM_ATOMIC64=1 in a game's variables answers yes to OPTIONS11's 64-bit atomics on descriptor heap resources, which D3DMetal 3 answers no to and Capcom's RE Engine requires (opt-in, for a game's fix to set). D3D12GetInterface is passed through, and a device factory it returns gets its CreateDevice wrapped so those devices are patched too. Built for beta 3 only: older D3DMetal numbers the Serialize calls 109 and 110. Source: spike/tsshim, Scripts/build-tsshim.sh.",
+    "order": 1,
+    "sha256": "48c3040213ad37c41c21a8ee350ab6488c507af705f7492f49dd6fe5a818851d",
+    "size": 50892,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20261015/d3dmetal-tsshim-20261015.tar.xz",
+    "version": "20261015"
+  },
+  "5906fd46813e": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "license": "MIT",
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry Microsoft's d3d12 ordinals (D3D12CreateDevice at 101), which D3DMetal mirrors, so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. HB_TSSHIM_ATOMIC64=1 in a game's variables answers yes to OPTIONS11's 64-bit atomics on descriptor heap resources, which D3DMetal 3 answers no to and Capcom's RE Engine requires (opt-in, for a game's fix to set). Source: spike/tsshim, Scripts/build-tsshim.sh.",
+    "order": 1,
+    "sha256": "5906fd46813e0cbe5e59909f77fd86344768ea8c07babe60cf4d8bbad1d0d00a",
+    "size": 50532,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20261014/d3dmetal-tsshim-20261014.tar.xz",
+    "version": "20261014"
+  },
+  "88efa20839fd": {
+    "extract": {
+      "into": "renderers/d3dmetal-tsshim/wine",
+      "subpath": "renderers/d3dmetal-tsshim/wine"
+    },
+    "kind": "renderer",
+    "layout": [
+      "x86_64-windows/d3d12.dll"
+    ],
+    "license": "MIT",
+    "note": "A d3d12.dll in front of D3DMetal's that serves DirectX 12 timestamp queries (D3DMetal 3.0 resolves them to zero at a reported 60 Hz). Exports carry Microsoft's d3d12 ordinals (D3D12CreateDevice at 101), which D3DMetal mirrors, so games that bind d3d12 imports by ordinal load through it. Kill switch HB_D3D12_TSSHIM=0 idles the patches; the DLL stays in front. Source: spike/tsshim, Scripts/build-tsshim.sh.",
+    "order": 1,
+    "sha256": "88efa20839fd0b37695f962a08916db110f0d32bd09a5975d73ac231afe886c6",
+    "size": 50256,
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/d3dmetal-tsshim-20261005/d3dmetal-tsshim-20261005.tar.xz",
+    "version": "20260915"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "fill-specializations" : [
+    {
+      "value" : {
+        "linear-gradient" : [
+          "srgb:1.00000,0.87419,0.84770,1.00000",
+          "srgb:0.41817,0.18860,0.19321,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance" : "dark",
+      "value" : {
+        "linear-gradient" : [
+          "srgb:0.35885,0.07881,0.08444,1.00000",
+          "srgb:0.00000,0.00000,0.00300,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups" : [
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "linear-gradient" : [
+                  "srgb:1.00000,1.00000,1.00000,1.00000",
+                  "srgb:0.80000,0.80000,0.80000,1.00000"
+                ]
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Ribbon.svg",
+          "name" : "Ribbon"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Ruby glass",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.21
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.09
+      }
+    },
+    {
+      "layers" : [
+        {
+          "fill-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : {
+                "linear-gradient" : [
+                  "srgb:0.89000,0.89000,0.89000,1.00000",
+                  "srgb:0.35000,0.35000,0.35000,1.00000"
+                ]
+              }
+            }
+          ],
+          "glass" : true,
+          "image-name" : "Monogram.svg",
+          "name" : "P with play cutout"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Peat monogram",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0.07
+      },
+      "specular" : true,
+      "translucency" : {
+        "enabled" : true,
+        "value" : 0.12
+      }
+    },
+    {
+      "layers" : [
+        {
+          "glass" : false,
+          "hidden-specializations" : [
+            {
+              "appearance" : "tinted",
+              "value" : true
+            }
+          ],
+          "image-name" : "Ember.svg",
+          "name" : "Halo"
+        }
+      ],
+      "lighting" : "individual",
+      "name" : "Ember glow",
+      "shadow" : {
+        "kind" : "neutral",
+        "opacity" : 0
+      },
+      "specular" : false,
+      "translucency" : {
+        "enabled" : false,
+        "value" : 0
+      }
+    }
+  ],
+  "supported-platforms" : {
+    "circles" : [
+      "watchOS"
+    ],
+    "squares" : "shared"
+  }
+}

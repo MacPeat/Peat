@@ -1,0 +1,13 @@
+{
+  "76560ba61518": {
+    "kind": "renderer",
+    "version": "4.9.1",
+    "url": "https://github.com/metalsharp/WineMetalGL/releases/download/winemetalgl-4.9.1/winemetalgl-4.9.1-x86_64.tar.gz",
+    "size": 10412643,
+    "sha256": "76560ba6151833bd41e8f133792e4b1e43d67bd5675c18d71887ae8e47b9a2d2",
+    "extract": {
+      "subpath": "winemetalgl-4.9.1-x86_64",
+      "into": "renderers/winemetalgl"
+    }
+  }
+}

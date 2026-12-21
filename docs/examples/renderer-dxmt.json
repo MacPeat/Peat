@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schemas/engine-manifest-v1.schema.json",
+  "schemaVersion": 1,
+  "renderers": [
+    {
+      "id": "example-dxmt-a444716",
+      "renderer": "dxmt",
+      "version": "a444716",
+      "arch": "x86_64",
+      "wineSHA256": [
+        "7ba27a50b555ea2be818017c87f94f6fcd7b5d2a54269254f4886fc22d5adb7e"
+      ],
+      "components": {
+        "dxmt": {
+          "extract": {
+            "into": "renderers/dxmt/wine",
+            "subpath": "highball"
+          },
+          "kind": "renderer",
+          "license": "MIT (Highball branch of DXMT: SwapDeviceContextState, cross-process opt-in)",
+          "sha256": "96feaf5d98d3c6cdc3edea9503e2891d435df8d5bfdf7d3f6998a56ec62bbd58",
+          "size": 18923969,
+          "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/dxmt-highball-20260930T161516Z-a444716/dxmt-highball-20260930T161516Z-a444716.tar.gz"
+        }
+      }
+    }
+  ]
+}

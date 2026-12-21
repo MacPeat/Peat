@@ -1,0 +1,13 @@
+{
+  "7837bc7ce978": {
+    "kind": "renderer",
+    "version": "0.5.1",
+    "url": "https://github.com/dttdrv/mullion/releases/download/v0.5.1/mullion-v0.5.1.tar.gz",
+    "size": 43757482,
+    "sha256": "7837bc7ce9780131cd66c3d22f87cc1c01d13629ffea3f3772e58cc073fb6f2d",
+    "extract": {
+      "subpath": "v0.5.1",
+      "into": "renderers/mullion/wine"
+    }
+  }
+}

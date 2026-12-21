@@ -40,16 +40,14 @@ jobs:
             exit 0
           fi
           cat > /tmp/funnel-paths <<'EOF'
-          Sources/HighballKit/EngineStore.swift
-          Sources/HighballKit/BottleStore.swift
-          Sources/HighballKit/WineRunner.swift
-          Sources/HighballKit/Manifest.swift
-          Sources/HighballKit/Paths.swift
-          Sources/HighballKit/DownloadResume.swift
-          spike/engine-manifest.json
-          spike/engines/
+          Peat.xcodeproj/
+          Config/
+          Packages/
+          Peat/
+          WineLoader/
+          Vendor/
+          Scripts/test-app.sh
           Scripts/e2e-install.sh
-          Scripts/make-app.sh
           .github/workflows/funnel-gate.yml
           .github/workflows/nightly-e2e.yml
           EOF
@@ -72,26 +70,26 @@ jobs:
   funnel-install:
     needs: scope
     if: needs.scope.outputs.funnel == 'true'
-    runs-on: macos-15        # pinned like the nightly; macos-latest re-points silently
-    timeout-minutes: 90      # cold install is 25 to 45 min here; a hang is a failure, not a wait
+    runs-on: xcode-27
+    timeout-minutes: 90
+    env:
+      PEAT_TEST_CACHE: ${{ github.workspace }}/.build/e2e-cache
     steps:
       - uses: actions/checkout@v7
-      - name: rosetta (idempotent; image rotations have shipped without it)
-        run: sudo softwareupdate --install-rosetta --agree-to-license || true
-      - name: cache engine downloads (sha256-reverified on every reuse)
-        uses: actions/cache@v6
+      - run: sw_vers && xcodebuild -version
+      - name: Build the development app
+        run: >-
+          xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
+          -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
+          -configuration Debug build
+      - name: Install Rosetta for the Intel profile
+        run: sudo softwareupdate --install-rosetta --agree-to-license
+      - uses: actions/cache@v6
         with:
-          path: ~/hb-e2e/downloads
-          key: engine-dl-${{ hashFiles('spike/engine-manifest.json') }}
-          restore-keys: engine-dl-
-      - name: fresh install from the built bundle's manifest
+          path: .build/e2e-cache
+          key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/PeatCatalog/**/*.json') }}
+      - name: Fresh install from the built app
         run: Scripts/e2e-install.sh
-      - name: teardown
-        if: always()
-        run: |
-          for ws in "$HOME"/hb-e2e/engines/*/engine/bin/wineserver; do
-            [ -x "$ws" ] && "$ws" -k 2>/dev/null || true
-          done
 
   # The required context. Always runs, so a pull request is never held up waiting for a
   # status that cannot arrive. Green on its own when the change is outside the funnel.

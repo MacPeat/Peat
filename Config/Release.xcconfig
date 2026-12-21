@@ -1,0 +1,15 @@
+#include "Base.xcconfig"
+
+PEAT_APP_NAME = Peat
+PEAT_BUNDLE_ID = de.himbeles.Peat
+PEAT_URL_SCHEME = peat
+
+DEBUG_INFORMATION_FORMAT = dwarf-with-dsym
+GCC_OPTIMIZATION_LEVEL = s
+SWIFT_COMPILATION_MODE = wholemodule
+SWIFT_OPTIMIZATION_LEVEL = -O
+
+// Without a Team ID, library validation rejects the embedded Sparkle framework.
+// A Developer ID archive enables hardened runtime in Signing.xcconfig.
+ENABLE_HARDENED_RUNTIME = NO
+#include? "Signing.xcconfig"

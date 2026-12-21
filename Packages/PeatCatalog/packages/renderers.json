@@ -1,0 +1,28 @@
+{
+  "1b101d93ad23": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/renderers-arm64-20261031T230303Z-manual/renderers-arm64-20261031T230303Z-manual.tar.gz",
+    "size": 11818314,
+    "sha256": "1b101d93ad23ec72a89216388f250afcbd9b64babb49f21cc5feccea05fbac37",
+    "extract": {
+      "into": "renderers",
+      "subpath": "renderers"
+    },
+    "license": "mixed (LGPL-2.1 vkd3d-proton, zlib DXVK)",
+    "version": "vkd3d-proton and DXVK, ARM64EC builds with renderers-arm64 through vkd3d-proton 0010, dxvk 0003, dxil-spirv 0001",
+    "note": "renderers/vkd3d/wine and renderers/dxvk/wine. build-renderers-arm64 run 41250498323."
+  },
+  "9476a69f2b4f": {
+    "kind": "renderer",
+    "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/renderers-arm64-20261015T181326Z-arm64-r1/renderers-arm64-20261015T181326Z-arm64-r1.tar.gz",
+    "size": 11817971,
+    "sha256": "9476a69f2b4fc63c4da25888e1d36a41e5f1884f7c39809e1c03c1c577e15136",
+    "extract": {
+      "into": "renderers",
+      "subpath": "renderers"
+    },
+    "license": "mixed (LGPL-2.1 vkd3d-proton, zlib DXVK)",
+    "version": "vkd3d-proton 3.1 and DXVK 3.1 for MoltenVK, ARM64EC builds with highball-engine's renderers-arm64 patches",
+    "note": "renderers/vkd3d/wine (d3d12, d3d12core, dxgi, d3d11, d3d10core as native DLLs) and renderers/dxvk/wine, loaded through WINEDLLPATH when the environment's graphics mode is vkd3d or dxvk. Built by build-renderers-arm64 (run 38783123603)."
+  }
+}

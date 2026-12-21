@@ -1,0 +1,29 @@
+{
+  "id": "x64-sikarugir10.0_6-r32",
+  "displayName": "Wine 10.0 (Sikarugir)",
+  "arch": "x86_64",
+  "minMacOS": "27.0",
+  "requires": [
+    "rosetta2"
+  ],
+  "notes": [
+    "Wine and supporting libraries from x64-sikarugir10.0_6-r31. The graphics packages are managed independently."
+  ],
+  "baseEnv": {
+    "DYLD_FALLBACK_FRAMEWORK_PATH": "${frameworks}",
+    "DYLD_FALLBACK_LIBRARY_PATH": "${frameworks}:${frameworks}/GStreamer.framework/Versions/1.0/lib",
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all"
+  },
+  "packages": {
+    "moltenvk": "4ad96a8ea08e",
+    "runtime": "9fa15479e7ff-3",
+    "wine": "9da7ee0cbf38",
+    "winetricks": "f35c29737ca0",
+    "winemac": "5bf89e7c5c13",
+    "wineserver": "c5f47326fab5",
+    "ntdll-unix": "c5f47326fab5",
+    "audiobuf": "617b8feb3651"
+  },
+  "runtimeFamily": "wine"
+}

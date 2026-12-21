@@ -7,9 +7,9 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
-  # Swift package dependencies (Sparkle, swift-argument-parser).
+  # PeatKit's remote dependencies include the compatibility package.
   - package-ecosystem: swift
-    directory: /
+    directory: /Packages/PeatKit
     schedule:
       interval: weekly
     commit-message:

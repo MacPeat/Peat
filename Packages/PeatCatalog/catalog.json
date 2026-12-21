@@ -1,0 +1,186 @@
+{
+  "formatVersion": 2,
+  "defaultProfile": "x64-crossover26.3-r38",
+  "manifestSchema": "https://highball.app/schemas/engine-manifest/v0",
+  "engineFamilies": [
+    {
+      "id": "crossover",
+      "name": "CrossOver",
+      "version": "26.3 · Wine 11.0",
+      "profiles": [
+        "x64-crossover26.3-r38"
+      ],
+      "builtInGraphics": {
+        "wined3d": "WineD3D 11.0"
+      }
+    },
+    {
+      "id": "sikarugir",
+      "name": "Sikarugir",
+      "version": "Wine 10.0",
+      "profiles": [
+        "x64-sikarugir10.0_6-r32"
+      ],
+      "builtInGraphics": {
+        "wined3d": "WineD3D 10.0"
+      }
+    },
+    {
+      "id": "metalsharp",
+      "name": "MetalSharp",
+      "version": "Wine 17.0",
+      "profiles": [
+        "arm64-metalsharp17.0-r1",
+        "x64-metalsharp17.0-r1"
+      ],
+      "builtInGraphics": {
+        "mullion": "Mullion aaa41972",
+        "dxvk": "DXVK 3.2.1",
+        "vkd3d": "MetalVulkan 14.0",
+        "d3dmetal": "D3DMetal 4.0 beta 4",
+        "wined3d": "WineD3D · WineMetalGL 4.9.1"
+      }
+    },
+    {
+      "id": "fex",
+      "name": "FEX",
+      "version": "2610 · Wine 11.18",
+      "profiles": [
+        "arm64-wine11.18-r6"
+      ],
+      "legacyLines": [
+        "arm64-kk-wine11.18"
+      ],
+      "builtInGraphics": {
+        "dxvk": "DXVK 3.1",
+        "vkd3d": "VKD3D-Proton 3.1",
+        "wined3d": "WineD3D 11.18"
+      }
+    }
+  ],
+  "rendererPackages": {
+    "d3dmetal-4.0b4": {
+      "renderer": "d3dmetal",
+      "version": "4.0 beta 4",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "packages": {
+        "d3dmetal": "d1584a694ef4",
+        "d3dmetal-tsshim": "30fccd4ea8f8"
+      },
+      "standard": true
+    },
+    "d3dmetal-4.0b3": {
+      "renderer": "d3dmetal",
+      "version": "4.0 beta 3",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "packages": {
+        "d3dmetal": "bdc8df8cab9e",
+        "d3dmetal-tsshim": "30fccd4ea8f8"
+      },
+      "standard": false
+    },
+    "d3dmetal-4.0b2": {
+      "renderer": "d3dmetal",
+      "version": "4.0 beta 2",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38"
+      ],
+      "packages": {
+        "d3dmetal": "96cbbe89b71c",
+        "d3dmetal-tsshim": "453f33ef1442-2"
+      },
+      "standard": false
+    },
+    "dxmt-331c552": {
+      "renderer": "dxmt",
+      "version": "331c552",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38"
+      ],
+      "packages": {
+        "dxmt": "89e731b81cc1"
+      },
+      "standard": true
+    },
+    "dxmt-a444716": {
+      "renderer": "dxmt",
+      "version": "a444716",
+      "arch": "x86_64",
+      "wine": [
+        "7ba27a50b555"
+      ],
+      "packages": {
+        "dxmt": "96feaf5d98d3"
+      },
+      "standard": true
+    },
+    "dxvk-1.10.3": {
+      "renderer": "dxvk",
+      "version": "1.10.3-async",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "standard": true,
+      "packages": {
+        "dxvk": "9fa15479e7ff",
+        "d9vk": "9fa15479e7ff",
+        "d9vk-modern": "0fabdffde07e-2"
+      }
+    },
+    "metalvulkan-14.0": {
+      "renderer": "vkd3d",
+      "version": "14.0",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "standard": false,
+      "packages": {
+        "metalvulkan-wine": "4c4eb0cb04d8",
+        "metalvulkan-driver": "2570599697f2",
+        "metalvulkan-dxvk64": "4125777e1a56",
+        "metalvulkan-dxvk32": "916bad7b928a",
+        "metalvulkan-vkd3d": "05f917bfe562"
+      }
+    },
+    "mullion-0.5.1": {
+      "renderer": "mullion",
+      "version": "0.5.1",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "standard": false,
+      "packages": {
+        "mullion": "7837bc7ce978"
+      }
+    },
+    "winemetalgl-4.9.1": {
+      "renderer": "winemetalgl",
+      "version": "4.9.1",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "standard": false,
+      "packages": {
+        "winemetalgl": "76560ba61518"
+      }
+    }
+  }
+}

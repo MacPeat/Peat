@@ -1,6 +1,14 @@
 .build/
 .swiftpm/
-*.xcodeproj/xcuserdata/
+xcuserdata/
+Config/Signing.xcconfig
+*.p12
+*.p8
+*.provisionprofile
+*.mobileprovision
+Packages/*/Package.resolved
+*.xcarchive/
+Vendor/Windows/probe.exe
 DerivedData/
 .DS_Store
 dist/
@@ -22,8 +30,10 @@ private/
 *.swiftdeps~
 *~
 Scripts/winlist
-spike/epic-stub/EpicGamesLauncher.exe
+# Products left by builds from before the Xcode migration.
 spike/tools/cabextract
 spike/tools/cabextract.LICENSE
 spike/*/*.exe
 spike/*/*.dll
+
+__pycache__/

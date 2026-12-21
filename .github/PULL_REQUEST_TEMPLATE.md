@@ -6,7 +6,7 @@
 
 ## How it was verified
 
-<!-- What you actually ran. For code: `swift test` passing, plus anything you checked by hand. -->
+<!-- List the tests and manual checks you ran. -->
 
-- [ ] `swift build` and `swift test` pass locally
-- [ ] Game results and recipes go to [highball-db](https://github.com/gauthierpiarrette/highball-db), not this repo
+- [ ] The Peat scheme builds and tests pass in Xcode 27 or later
+- [ ] Game results and recipes go to [Peat Compatibility](https://github.com/MacPeat/peat-compatibility)
