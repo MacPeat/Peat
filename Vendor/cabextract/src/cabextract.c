@@ -196,7 +196,7 @@ static void memorise_file(struct file_mem **fml, char *name, char *from);
 static int recall_file(struct file_mem *fml, char *name, char **from);
 static void forget_files(struct file_mem **fml);
 static void add_filter(char *arg);
-static void free_filters();
+static void free_filters(void);
 static int ensure_filepath(char *path, int n);
 static char *cab_error(struct mscab_decompressor *cd);
 static void print_cli_args_error(const char *reason, const char *exec_name);
@@ -653,7 +653,8 @@ static void load_spanning_cabinets(struct mscabd_cabinet *basecab,
 static char *find_cabinet_file(char *origcab, char *cabname) {
   struct dirent *entry;
   struct stat st_buf;
-  int found = 0, len;
+  int found = 0;
+  size_t len;
   char *tail, *cab;
   DIR *dir;
 
@@ -662,14 +663,13 @@ static char *find_cabinet_file(char *origcab, char *cabname) {
 
   /* find if there's a directory path in the origcab */
   tail = origcab ? strrchr(origcab, '/') : NULL;
-  len = (tail - origcab) + 1;
+  len = tail ? (size_t) (tail - origcab) + 1 : 2;
 
   /* allocate memory for our copy */
-  if (!(cab = malloc((tail ? len : 2) + strlen(cabname) + 1))) return NULL;
+  if (!(cab = malloc(len + strlen(cabname) + 1))) return NULL;
 
   /* add the directory path from the original cabinet name, or "." */
-  if (tail) memcpy(cab, origcab, (size_t) len);
-  else      cab[0]='.', cab[1]='/', len=2;
+  memcpy(cab, tail ? origcab : "./", len);
   cab[len] = '\0';
 
   /* try accessing the cabinet with its current name (case-sensitive) */
@@ -1188,7 +1188,7 @@ static void add_filter(char *arg) {
 }
 
 /** Frees all memory used by args.filters */
-static void free_filters() {
+static void free_filters(void) {
     struct filter *f, *next;
     for (f = args.filters; f; f = next) {
         next = f->next;

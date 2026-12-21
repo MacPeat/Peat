@@ -777,7 +777,8 @@ static int cabd_find(struct mscab_decompressor_p *self, unsigned char *buf,
 
       /* for bytes 4-7 and 12-15, just advance state/pointer */
       default:
-        p++, state++;
+        p++;
+        state++;
       } /* switch(state) */
     } /* for (... p < pend ...) */
   } /* for (... offset < length ...) */
