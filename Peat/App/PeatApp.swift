@@ -31,7 +31,7 @@ struct PeatApp: App {
 
     var body: some Scene {
         WindowGroup(PeatIdentity.name, id: "main") {
-            ContentView()
+            ContentView(updater: delegate.updaterController?.updater)
                 // One library window handles every play link; without this SwiftUI opens a new
                 // window per link, one per Mac-app stub started (issue #53).
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
@@ -99,7 +99,7 @@ struct PeatApp: App {
             }
         }
         Settings {
-            SettingsView()
+            SettingsView(updater: delegate.updaterController?.updater)
                 .environment(state)
                 .tint(PeatTheme.action)
                 .preferredColorScheme(.dark)
@@ -124,8 +124,7 @@ struct CheckForUpdatesView: View {
     }
 }
 
-/// Sparkle asks which channels an install may see. Everyone sees stable; "Get beta builds"
-/// in Settings adds the beta channel, where each release soaks a day or two first.
+/// The release appcast currently publishes only the unnamed stable channel.
 final class UpdaterDelegate: NSObject, SPUUpdaterDelegate {
     func allowedChannels(for updater: SPUUpdater) -> Set<String> {
         UpdateChannels.allowed(beta: UserDefaults.standard.bool(forKey: UpdateChannels.betaDefaultsKey))
@@ -238,6 +237,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 struct ContentView: View {
+    let updater: SPUUpdater?
     @Environment(AppState.self) private var state
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
@@ -275,7 +275,7 @@ struct ContentView: View {
         .sheet(isPresented: $state.showGPTKLicense) { GPTKLicenseSheet() }
         .d3dMetalAsk(state)
         .engineAsk(state)
-        .updateAsk(state)
+        .updateAsk(state, updater: updater)
         .previewAsk(state)
         .previewMoveAsk(state)
         .macOSAsk(state)
@@ -513,13 +513,13 @@ private extension View {
         }
     }
 
-    @MainActor func updateAsk(_ state: AppState) -> some View {
+    @MainActor func updateAsk(_ state: AppState, updater: SPUUpdater?) -> some View {
         self.alert(state.pendingUpdate.map { String(format: L("%@ needs a newer Peat"), $0.recipe.title) } ?? "",
                isPresented: .init(get: { state.pendingUpdate != nil }, set: { if !$0 { state.pendingUpdate = nil } }),
                presenting: state.pendingUpdate) { pending in
             Button(L("Check for Updates…")) {
                 state.pendingUpdate = nil
-                if let updater = (NSApp.delegate as? AppDelegate)?.updaterController?.updater {
+                if let updater {
                     updater.checkForUpdates()
                 } else if let releases = URL(string: "https://github.com/MacPeat/Peat/releases") {
                     NSWorkspace.shared.open(releases)

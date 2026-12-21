@@ -1,9 +1,11 @@
 import SwiftUI
 import PeatKit
+import Sparkle
 
 /// Advanced is the Settings window (⌘,): environments live here and nowhere else (UX plan §3.7,
 /// canvas "Advanced: Settings"). Nothing here is needed to play a game.
 struct SettingsView: View {
+    let updater: SPUUpdater?
     @Environment(AppState.self) private var state
 
     var body: some View {
@@ -11,7 +13,7 @@ struct SettingsView: View {
         VStack(spacing: 0) {
             TabView(selection: $state.settingsTab) {
                 Tab(L("General"), systemImage: "slider.horizontal.3", value: SettingsTab.general) {
-                    GeneralPane()
+                    GeneralPane(updater: updater)
                 }
                 Tab(L("Environments"), systemImage: "cylinder.split.1x2", value: SettingsTab.environments) {
                     EnvironmentsPane()

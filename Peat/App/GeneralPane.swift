@@ -1,10 +1,11 @@
 import SwiftUI
 import PeatKit
+import Sparkle
 
 /// App preferences apply across games and environments.
 struct GeneralPane: View {
+    let updater: SPUUpdater?
     @Environment(AppState.self) private var state
-    @AppStorage(UpdateChannels.betaDefaultsKey) private var betaUpdates = false
     @AppStorage(AchievementToast.enabledDefaultsKey) private var achievementPopups = true
     @AppStorage(AppState.relaunchDefaultsKey) private var relaunchMacGames = false
 
@@ -33,20 +34,36 @@ struct GeneralPane: View {
                                      isOn: $achievementPopups, preview: state.previewAchievementPopup)
                 }
                 StoragePreferences()
-                if let updater = (NSApp.delegate as? AppDelegate)?.updaterController?.updater {
-                    PreferenceSection(title: L("Peat updates")) {
-                        PreferenceToggle(title: L("Get beta builds"),
-                                         detail: L("Beta versions arrive early and may be less stable. If you opt out, you’ll keep your build until a newer stable release."),
-                                         isOn: $betaUpdates)
-                            .onChange(of: betaUpdates) { _, on in
-                                if on { updater.checkForUpdatesInBackground() }
-                            }
-                    }
-                }
+                if let updater { UpdatePreferences(updater: updater) }
             }
             .padding(28)
             .frame(maxWidth: 820)
         }
+    }
+}
+
+/// Sparkle owns these preferences, including choices made in its permission prompt.
+private struct UpdatePreferences: View {
+    let updater: SPUUpdater
+    @State private var checks = false
+    @State private var downloads = false
+
+    var body: some View {
+        PreferenceSection(title: L("Peat updates")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Toggle(L("Automatically check for updates"), isOn: Binding(
+                    get: { checks }, set: { updater.automaticallyChecksForUpdates = $0 }
+                ))
+                Toggle(L("Automatically download and install updates"), isOn: Binding(
+                    get: { downloads }, set: { updater.automaticallyDownloadsUpdates = $0 }
+                ))
+                .disabled(!checks)
+            }
+            .toggleStyle(.checkbox)
+            .padding(.vertical, 12)
+        }
+        .onReceive(updater.publisher(for: \.automaticallyChecksForUpdates)) { checks = $0 }
+        .onReceive(updater.publisher(for: \.automaticallyDownloadsUpdates)) { downloads = $0 }
     }
 }
 

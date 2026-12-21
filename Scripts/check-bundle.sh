@@ -7,7 +7,13 @@ codesign --verify --deep --strict --verbose=1 "$APP"
 id=$(plutil -extract CFBundleIdentifier raw -o - "$INFO")
 case "$SCHEME" in
   peat-dev) test "$id" = de.himbeles.Peat.dev ;;
-  peat) test "$id" = de.himbeles.Peat ;;
+  peat)
+    test "$id" = de.himbeles.Peat
+    test "$(plutil -extract SUFeedURL raw -o - "$INFO")" = "https://github.com/MacPeat/Peat/releases/latest/download/appcast.xml"
+    test "$(plutil -extract SUPublicEDKey raw -o - "$INFO" | base64 --decode | wc -c)" -eq 32
+    test "$(plutil -extract SURequireSignedFeed raw -o - "$INFO")" = true
+    test "$(plutil -extract SUVerifyUpdateBeforeExtraction raw -o - "$INFO")" = true
+    ;;
 esac
 HELPERS="$APP/Contents/Helpers"
 RESOURCES="$APP/Contents/Resources"

@@ -19,8 +19,15 @@ Peat is free and open source.
 
 ## Get Peat
 
-You'll need an **Apple silicon Mac running macOS 27 or later**.
-To build Peat, install **Xcode 27 or later** and open the project.
+You'll need an **Apple silicon Mac running macOS 27 or later**. Download the
+Peat ZIP from [Releases](https://github.com/MacPeat/Peat/releases/latest),
+unzip it and move **Peat.app** to Applications.
+
+Choose **Peat → Check for Updates…** to check for a new version. Manage
+automatic checks and downloads in **Settings → General → Peat updates**.
+
+<details>
+<summary>Build Peat from source with Xcode 27 or later</summary>
 
 ```sh
 git clone https://github.com/MacPeat/Peat.git
@@ -30,7 +37,9 @@ open Peat.xcodeproj
 
 Select the **Peat** scheme and **My Mac**, then press **⌘R**. Xcode downloads
 the dependencies and opens **Peat Dev**, which keeps its library separate from Peat.
-Check [Releases](https://github.com/MacPeat/Peat/releases) for packaged builds.
+Peat Dev has no automatic updater.
+
+</details>
 
 ## Will my game run?
 

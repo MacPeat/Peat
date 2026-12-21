@@ -1,5 +1,5 @@
 #!/bin/bash
-# Called in two separate steps so the signing identity and notary key never coexist.
+# Each step receives only its own credentials.
 set -euo pipefail
 
 fail() { echo "::error::$*" >&2; exit 1; }
@@ -135,8 +135,40 @@ notarize() {
   shasum -a 256 "$zip" > "$zip.sha256"
 }
 
+appcast() {
+  local key="${SPARKLE_PRIVATE_KEY:?Missing Sparkle signing key}"
+  unset SPARKLE_PRIVATE_KEY
+  local tools="$RUNNER_TEMP/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin"
+  local notes="$PWD/docs/release-notes/$VERSION.md" zip="Peat-$VERSION.zip"
+  local updates="$private/updates" feed="$private/updates/appcast.xml"
+  local prefix="https://github.com/MacPeat/Peat/releases/download/v$VERSION/"
+  local signature
+
+  # Sign the final ZIP. The stable feed points to this tag's download URL.
+  cd "$work"
+  shasum -a 256 -c "$zip.sha256"
+  mkdir "$updates"
+  ln "$zip" "$updates/$zip"
+  if [[ -s "$notes" ]]; then cp "$notes" "$updates/Peat-$VERSION.md"; fi
+  printf '%s\n' "$key" | "$tools/generate_appcast" --ed-key-file - \
+    --download-url-prefix "$prefix" --maximum-deltas 0 --embed-release-notes "$updates"
+
+  # Sparkle can exit successfully with an unsigned enclosure on a key mismatch.
+  local item=/rss/channel/item
+  signature=$(xmllint --xpath "string($item/enclosure/@*[local-name()='edSignature'])" "$feed")
+  [[ -n "$signature" ]] || fail "No ZIP signature. Check SPARKLE_PRIVATE_KEY against Peat's SUPublicEDKey."
+  [[ "$(xmllint --xpath "string($item/enclosure/@url)" "$feed")" == "$prefix$zip" &&
+     "$(xmllint --xpath "string($item/*[local-name()='version'])" "$feed")" == "$GITHUB_RUN_NUMBER" &&
+     "$(xmllint --xpath "string($item/*[local-name()='shortVersionString'])" "$feed")" == "$VERSION" ]] ||
+    fail "Sparkle feed does not match the release URL, build number or version."
+  printf '%s\n' "$key" | "$tools/sign_update" --ed-key-file - --verify "$zip" "$signature"
+  printf '%s\n' "$key" | "$tools/sign_update" --ed-key-file - --verify "$feed"
+  mv "$feed" "$work/appcast.xml"
+}
+
 case "$1" in
   archive) archive ;;
   notarize) notarize ;;
-  *) fail "Expected archive or notarize." ;;
+  appcast) appcast ;;
+  *) fail "Expected archive, notarize or appcast." ;;
 esac

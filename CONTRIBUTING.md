@@ -65,13 +65,13 @@ The archive contains one application. Local builds use **Sign to Run Locally**. 
 
 For a local Developer ID archive, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. Local builds omit the restricted entitlement. Check the actual signatures and entitlements in the archive and use Xcode Organizer for Developer ID distribution and notarization. Local builds never submit or publish anything.
 
-Sparkle stays inactive until a Release build supplies Peat's own HTTPS `SUFeedURL` and `SUPublicEDKey`. Keep private keys and provisioning credentials out of Git.
+Release builds use Sparkle. Peat Dev disables the updater. [Peat/Info.plist](Peat/Info.plist) contains the public key and the stable feed URL. Sparkle asks about automatic updates on the second launch. Users can change their choice in **Settings → General → Peat updates**.
 
 Xcode uses the [shared package lockfile in CI](https://developer.apple.com/documentation/xcode/building-swift-packages-or-apps-that-use-them-in-continuous-integration-workflows). See Apple's [build configuration files](https://developer.apple.com/documentation/xcode/adding-a-build-configuration-file-to-your-project) and [distribution guide](https://developer.apple.com/documentation/xcode/distributing-your-app-for-beta-testing-and-releases).
 
 ## Publish a notarized release
 
-Once [the workflow](.github/workflows/release.yml) is on `main`, open **Actions → Publish notarized release → Run workflow**. Select `main` and enter a new version such as `0.1.0`. The [manual run](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) creates the tag `v0.1.0` on the selected commit. Leave that tag free.
+Open [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml) and choose **Run workflow**. Select `main` and enter a new version in `major.minor.patch` format. The workflow creates the tag `v<version>` on the selected commit. Leave that tag free. Start a new run for each release so `GITHUB_RUN_NUMBER`, which supplies Sparkle's build number, increases.
 
 ### One-time setup
 
@@ -85,6 +85,7 @@ In [Settings → Environments → release](https://github.com/MacPeat/Peat/setti
 | `NOTARY_KEY` | Complete text of the App Store Connect API key (`.p8`), including both header and footer |
 | `NOTARY_KEY_ID` | API key ID |
 | `NOTARY_ISSUER_ID` | Issuer ID for a team API key. Omit for an individual key. |
+| `SPARKLE_PRIVATE_KEY` | The unmodified text exported by Sparkle's `generate_keys -x` for the `MacPeat` account. Only the appcast step uses it. |
 
 These macOS commands upload the three files directly to GitHub. Replace the filenames with your own paths. Enter the password and IDs in the environment settings.
 
@@ -94,10 +95,31 @@ base64 -i WineLoader.provisionprofile | gh secret set WINELOADER_PROFILE --repo 
 gh secret set NOTARY_KEY --repo MacPeat/Peat --env release < AuthKey.p8
 ```
 
+### Sparkle signing key
+
+The private key is in the maintainer's login Keychain under the `MacPeat` account. Keep an encrypted backup separate from GitHub. All releases must use the same key unless you plan a [key rotation](https://sparkle-project.org/documentation/). Never commit the exported key or print it in a build log.
+
+After building Peat with `-derivedDataPath DerivedData`, use the pinned Sparkle tools to restore the GitHub secret from that Keychain if necessary. This checks the public key before uploading the private key.
+
+```sh
+(
+  set -eu
+  umask 077
+  keys=DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys
+  test "$("$keys" --account MacPeat -p)" = "$(plutil -extract SUPublicEDKey raw -o - Peat/Info.plist)"
+  private=$(mktemp -d)
+  trap 'rm -f "$private/ed-key" && rmdir "$private"' EXIT
+  "$keys" --account MacPeat -x "$private/ed-key"
+  gh secret set SPARKLE_PRIVATE_KEY --repo MacPeat/Peat --env release < "$private/ed-key"
+)
+```
+
 ### What gets published
 
-Xcode archives and exports the signed app. The workflow verifies the helper signatures and WineLoader entitlement, then [submits the app to Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). After acceptance it staples the ticket to `Peat.app`, rebuilds the ZIP and checks the extracted app with Gatekeeper. Only then does it publish `Peat-0.1.0.zip` and `Peat-0.1.0.zip.sha256` on [GitHub Releases](https://github.com/MacPeat/Peat/releases).
+Xcode archives and exports the signed app. The workflow verifies the helper signatures and WineLoader entitlement, then [submits the app to Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). After acceptance it staples the ticket to `Peat.app`, rebuilds the ZIP and checks the extracted app with Gatekeeper.
 
-Write player-facing release notes in `docs/release-notes/<version>.md` before running the workflow. For example, [0.1.0](docs/release-notes/0.1.0.md) covers the changes since Highball. If the file is absent or empty, GitHub generates the notes.
+[Sparkle](https://sparkle-project.org/documentation/publishing/) signs the final ZIP and the stable feed. The workflow checks both signatures, the download URL, the version and the build number before publishing `Peat-<version>.zip`, `Peat-<version>.zip.sha256` and `appcast.xml` together on [GitHub Releases](https://github.com/MacPeat/Peat/releases). Keep `appcast.xml` on every release marked **Latest**. Edits after generation invalidate the feed signature.
 
-To start the same workflow from the command line, run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f version=0.1.0`.
+Write player-facing notes in `docs/release-notes/<version>.md` before running the workflow. GitHub displays the notes and Sparkle embeds them in the signed feed. If the file is absent or empty, GitHub generates notes for the release page only.
+
+To start the same workflow from Terminal, set `VERSION` to the new version and run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f version="$VERSION"`.

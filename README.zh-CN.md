@@ -15,7 +15,12 @@ Peat 是一款免费开源的原生 Mac 应用，让你在同一个游戏库里�
 
 ## 获取 Peat
 
-你需要一台搭载 **Apple 芯片**、运行 **macOS 27 或更高版本**的 Mac。从源码构建 Peat 时，请先安装 **Xcode 27 或更高版本**，然后打开项目。
+你需要一台搭载 **Apple 芯片**、运行 **macOS 27 或更高版本**的 Mac。请从[发布页面](https://github.com/MacPeat/Peat/releases/latest)下载 Peat 的 ZIP 文件，解压后将 **Peat.app** 移到“应用程序”文件夹。
+
+选择 **Peat → 检查更新…** 来查看是否有新版本。在 **设置 → 通用 → Peat 更新** 中可以管理自动检查和下载。
+
+<details>
+<summary>使用 Xcode 27 或更高版本从源码构建 Peat</summary>
 
 ```sh
 git clone https://github.com/MacPeat/Peat.git
@@ -23,7 +28,9 @@ cd Peat
 open Peat.xcodeproj
 ```
 
-在 Xcode 中选择 **Peat** 方案和 **My Mac**，按 **⌘R**。Xcode 会下载依赖并启动 **Peat Dev**。开发版和正式版各自使用独立的游戏库。你也可以在[发布页面](https://github.com/MacPeat/Peat/releases)查看是否已有打包好的版本。
+在 Xcode 中选择 **Peat** 方案和 **My Mac**，按 **⌘R**。Xcode 会下载依赖并启动 **Peat Dev**。开发版和正式版各自使用独立的游戏库。Peat Dev 不提供自动更新。
+
+</details>
 
 ## 我的游戏能玩吗？
 

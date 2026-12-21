@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Release version, e.g. 0.1.0'
+        description: 'Release version (major.minor.patch)'
         required: true
         type: string
 
@@ -50,6 +50,11 @@ jobs:
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
         run: Scripts/release.sh notarize
 
+      - name: Sign the final ZIP and verify the Sparkle appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: Scripts/release.sh appcast
+
       - name: Publish the verified build on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
@@ -65,6 +70,6 @@ jobs:
           if [[ -s "$notes" ]]; then
             notes_args=(--notes-file "$notes")
           fi
-          gh release create "v$VERSION" "$zip" "$zip.sha256" \
+          gh release create "v$VERSION" "$zip" "$zip.sha256" appcast.xml \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "Peat $VERSION" "${notes_args[@]}"
