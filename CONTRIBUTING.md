@@ -44,6 +44,12 @@ Scripts/upgrade-smoke.sh
 
 `Scripts/firstrun-smoke.sh` downloads the default engine. `Scripts/e2e-install.sh` also boots Wine and tests a real Visual C++ installation. Its optional `--with-dotnet48` flag exercises Winetricks. These networked checks require Rosetta. The main test suite uses local fixtures and skips environment-specific probes when their prerequisites are unavailable.
 
+### GitHub Actions
+
+[CI](.github/workflows/ci.yml) runs `build-test` on every pull request and push to `main`. The [rule for `main`](https://github.com/MacPeat/Peat/rules/30146179) requires this check to pass before merging. The optional [Installation checks workflow](.github/workflows/nightly-e2e.yml) tests a fresh install on pull requests that touch the packaged CLI, its dependencies, the catalog or the install scripts.
+
+Daily and manual runs reuse the build for `Scripts/e2e-canary.sh`, which downloads each component in the default engine profile without using the installer cache and checks its SHA-256. Saturday's run includes .NET Framework 4.8. To run the checks on demand, select **Actions → Installation checks → Run workflow** and enable `dotnet48` if needed.
+
 ## Archive
 
 Select **Product → Archive** or run the following command.
