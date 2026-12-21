@@ -95,7 +95,9 @@ public struct BottleStore: Sendable {
 
     /// Creates the directory + bottle.json, then runs `wineboot -u` to populate the prefix.
     /// `renderer` nil starts the environment on the engine's default mode (Renderer.defaultMode).
-    public func create(name rawName: String, engine: InstalledEngine, renderer: Renderer? = nil, windowsVersion: WindowsVersion = .win10) async throws -> Bottle {
+    public func create(name rawName: String, engine: InstalledEngine, renderer: Renderer? = nil,
+                       rendererPackageID: String? = nil, pinEngineVersion: Bool = false,
+                       windowsVersion: WindowsVersion = .win10) async throws -> Bottle {
         let name = rawName.trimmingCharacters(in: .whitespaces)
         if let problem = Self.nameProblem(name) { throw PeatError.invalid(problem) }
         // Wine reaches the engine and the environment through Windows paths, so a folder name
@@ -109,16 +111,26 @@ public struct BottleStore: Sendable {
         var existing = stat()
         guard lstat(url.path, &existing) != 0 else { throw PeatError.invalid("bottle '\(name)' already exists") }
         let store = RendererStore(paths: paths)
-        if let renderer {
+        var pins = [String: String]()
+        if let rendererPackageID {
+            guard let renderer,
+                  let package = engine.manifest.compatibleRenderers(in: try BundledData.shared.rendererPackages)
+                    .first(where: { $0.id == rendererPackageID && $0.mode == renderer }) else {
+                throw PeatError.invalid("\(rendererPackageID) is unavailable for \(engine.manifest.displayName)")
+            }
+            pins[renderer.rawValue] = package.id
+        } else if let renderer {
             guard let option = engine.graphicsChoices.first(where: { $0.mode == renderer }) else {
                 throw PeatError.invalid("\(Renderer.displayName(renderer)) is unavailable for \(engine.manifest.displayName)")
             }
             if let package = option.download, !package.isStandard { try await store.install(package) }
         }
-        try await store.prepare(for: engine.manifest)
+        try await store.prepare(for: engine.manifest, pins: pins)
         try Task.checkCancellation()
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var settings = BottleSettings(name: name, engineID: engine.id)
+        settings.engineVersionPinned = pinEngineVersion
+        settings.rendererPackages = pins
         settings.renderer = renderer ?? Renderer.defaultMode(for: engine)
         settings.rendererExplicit = renderer != nil
         settings.windowsVersion = windowsVersion

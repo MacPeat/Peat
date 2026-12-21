@@ -122,7 +122,8 @@ extension EngineManifest {
     /// Before Wine has been installed, only the catalog and the shared store
     /// are available. For existing environments, also respect exact pins and
     /// check the files in older Highball engines.
-    public func graphicsChoices(in store: RendererStore, installed engine: InstalledEngine? = nil) -> [GraphicsChoice] {
+    public func graphicsChoices(in store: RendererStore, installed engine: InstalledEngine? = nil,
+                                pins: [String: String]? = nil) -> [GraphicsChoice] {
         let catalog = try? BundledData.shared
         let builtIns = catalog?.engineFamilies.first { $0.profiles.contains(id) }?.builtInGraphics ?? [:]
         let packages = catalog?.rendererPackages ?? []
@@ -132,7 +133,7 @@ extension EngineManifest {
             let gate = Self.gatedRenderers[mode.rawValue]
             let needsLicense = gate.map { !(engine?.hasAccepted($0) ?? store.hasAccepted($0)) } ?? false
             if source == .shared {
-                let pin = engine?.rendererPins[mode.rawValue]
+                let pin = (pins ?? engine?.rendererPins)?[mode.rawValue]
                 let release = resolver.select(mode, pin: pin, installed: { id in
                     packages.first { $0.id == id }.map(store.installed) == true
                 }) ?? resolver.select(mode, pin: pin, installed: { _ in true })
@@ -141,7 +142,8 @@ extension EngineManifest {
                                       download: store.installed(package) ? nil : package, needsLicense: needsLicense)
             }
             if source == .engineLocal {
-                guard engine?.ships(mode.rawValue) ?? (builtIns[mode.rawValue] != nil) else { return nil }
+                let ships = builtIns[mode.rawValue] != nil || (family == .highball && components[mode.rawValue] != nil)
+                guard engine?.ships(mode.rawValue) ?? ships else { return nil }
             }
             return GraphicsChoice(mode: mode, name: graphicsName(mode), download: nil, needsLicense: needsLicense)
         }

@@ -25,9 +25,20 @@ In **New environment**, choose **Sikarugir**, **CrossOver** or **MetalSharp**. M
 
 The **Renderer** menu shows compatible versions for the chosen engine. **Automatic** follows each game’s recommendation and shows the fallback for other games. Peat downloads any selected optional package when you create the environment.
 
-In **Game settings → Renderer**, choose a renderer for just that game. Choose **Game fix** or **Automatic** to clear your override. The shared default stays in **Settings → Environments → Renderer**.
+### Choose a version
 
-To switch engines, choose **Change…** in the environment’s settings or on a game’s advanced page. You can review the change before it affects the programs in that environment. Switching CPU architecture creates a separate environment. Games, saves, settings and Steam sign-in stay in the original environment. Older builds stay assigned until you choose to switch.
+The main menus show one entry per engine or renderer. **Choose version…** appears when there are compatible alternatives. The list shows the recommended version, installed versions and download sizes.
+
+| Where | What changes |
+| --- | --- |
+| **Settings → Engine** | Download a version for later. Existing environments and games keep their selections. |
+| **Settings → Environments → Engine → Change…** | Choose a build and review the switch for the whole environment. Choosing an older build pins it across updates. |
+| **Settings → Environments → Renderer** | Set the shared version. With **Automatic**, you can pin D3DMetal while games that use DXMT keep using it. |
+| **Game settings → Renderer** | Override the renderer or version for one game. Choose **Recipe** or **Automatic** to clear both and follow the environment’s versions again. |
+
+**Recommended** follows the catalog for that engine and CPU. An explicit game version takes precedence over the shared version. For example, you can run one game with D3DMetal 4.0 beta 3 and keep the rest on beta 4. If the selected package becomes unavailable, Peat asks you to download it or change the selection.
+
+Engine revisions such as **r38** identify a build of a Wine release. A new revision can change components without changing Wine itself. Switching between FEX and Rosetta creates a separate environment. Games, saves, settings and Steam sign-in stay in the original environment.
 
 ## Download Wine and graphics
 
@@ -39,11 +50,11 @@ To switch engines, choose **Change…** in the environment’s settings or on a 
 | [MetalSharp Wine 17](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) | Choose native ARM with FEX or Intel with Rosetta. Each signed app includes its own [graphics backends](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/USAGE.md#graphics-lanes). Mullion is the initial mode. MetalSharp includes D3DMetal 4.0 beta 4 on macOS 27. |
 | Older Highball profiles | The original engine-local renderers remain available for compatibility and rollback. |
 
-For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. When several compatible versions of a renderer are installed, you can pin one in the environment’s graphics settings.
+For modular Wine, the optional [Mullion](https://github.com/dttdrv/mullion/releases/tag/v0.5.1), [MetalVulkan](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) and [WineMetalGL](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) overlays are experimental. MetalVulkan combines VKD3D-Proton and DXVK. Peat verifies the archives and prepares the overlays in `$PEAT_HOME/renderers`. It never runs the installers inside these archives. Peat matches the CPU architecture and Wine checksum when offering renderer versions.
 
 D3DMetal requires acceptance of Apple’s license. Peat installs [4.0 beta 4](Packages/PeatCatalog/packages/d3dmetal.json) alongside older shared versions when an environment follows the standard. Environments pinned to beta 3 keep using it. In the CLI, run `peat renderer install d3dmetal-4.0b4` to install the package independently.
 
-The optional **Age of Empires IV** fix names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The fix requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
+The optional **Age of Empires IV** recipe names the tested r36 profile. New environments can use the same Wine and x87sidecar build through r38 with the shared D3DMetal package. The recipe requests D3DMetal, advertises AVX through Rosetta and sets `HB_AOE4=1` for this game only. You can leave the environment’s AVX switch off. Your per-game graphics mode takes priority.
 
 ### Test a custom engine
 

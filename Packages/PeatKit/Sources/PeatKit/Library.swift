@@ -248,8 +248,10 @@ public enum LibraryIndex {
             }
             let displays = store.displayChoices()
             if let display = displays[from], displays[to] == nil { store.setDisplay(display, for: to) }
-            let overrides = store.rendererOverrides()
-            if let renderer = overrides[from], overrides[to] == nil { store.setRendererOverride(renderer, for: to) }
+            let overrides = store.rendererPreferences()
+            if let preference = overrides[from], overrides[to] == nil {
+                store.setRendererOverride(preference.mode, for: to, version: preference.version)
+            }
             let custom = names.names()
             if let name = NameStore.name(for: from, in: custom), NameStore.name(for: to, in: custom) == nil {
                 try? names.setName(name, for: to)
@@ -499,7 +501,7 @@ public enum LibraryListing {
 /// Which existing environment a game that needs another engine should use (highball-db#318).
 /// The engine ask offers the best one before "New environment", so pressing Play again after
 /// making one never makes a second. An environment holding the game comes first, then one
-/// with the game's fix applied, then any other on an engine the fix accepts.
+/// with the game's recipe applied, then any other on an engine the recipe accepts.
 public enum EnvironmentFit {
     public struct Candidate: Equatable, Sendable {
         public let name: String
@@ -517,6 +519,23 @@ public enum EnvironmentFit {
             rank(a.element) != rank(b.element) ? rank(a.element) < rank(b.element) : a.offset < b.offset
         }?.element
     }
+}
+
+/// An existing mode-only override follows the environment's version. Choosing
+/// Recommended explicitly follows the catalog even if the environment is pinned.
+public struct RendererPreference: Equatable, Sendable {
+    public enum Version: Codable, Equatable, Sendable {
+        case recommended
+        case pinned(String)
+
+        public var packageID: String? {
+            if case let .pinned(id) = self { return id }
+            return nil
+        }
+    }
+
+    public let mode: Renderer
+    public let version: Version?
 }
 
 /// Last-played persistence for the Continue shelf. Lives in its own library.json at the
@@ -540,6 +559,7 @@ public struct LibraryStore: Sendable {
         /// to change one game without changing the whole environment). Optional so files written
         /// before it still decode.
         var overrides: [String: Renderer]?
+        var rendererVersions: [String: RendererPreference.Version]?
         /// Launch arguments the player set for one game, by library id, passed after any the
         /// database adds (highball#236: the only ways were Steam's own Launch Options or a program
         /// entry). Optional so older files still decode.
@@ -569,12 +589,22 @@ public struct LibraryStore: Sendable {
 
     public func rendererOverrides() -> [String: Renderer] { loadShape().overrides ?? [:] }
 
-    /// Sets, or with nil clears, the graphics mode this one game runs with.
-    public func setRendererOverride(_ renderer: Renderer?, for id: String) {
+    public func rendererPreferences() -> [String: RendererPreference] {
+        let shape = loadShape()
+        return (shape.overrides ?? [:]).reduce(into: [:]) { result, item in
+            result[item.key] = RendererPreference(mode: item.value, version: shape.rendererVersions?[item.key])
+        }
+    }
+
+    /// Change both fields in a single write. A mode change or reset clears any old pin.
+    public func setRendererOverride(_ renderer: Renderer?, for id: String, version: RendererPreference.Version? = nil) {
         var shape = loadShape()
         var overrides = shape.overrides ?? [:]
         overrides[id] = renderer
         shape.overrides = overrides.isEmpty ? nil : overrides
+        var versions = shape.rendererVersions ?? [:]
+        versions[id] = renderer == nil ? nil : version
+        shape.rendererVersions = versions.isEmpty ? nil : versions
         try? paths.ensure()
         if let data = try? JSONEncoder.peat.encode(shape) { try? data.write(to: fileURL, options: .atomic) }
     }
@@ -651,7 +681,7 @@ public struct LibraryStore: Sendable {
     }
 
     /// Moves what this file keeps for one library id to another: when it was last played (with
-    /// `bottle` as where), the graphics mode, the launch arguments and the display. A program that
+    /// `bottle` as where), the renderer and its version, the launch arguments and the display. A program that
     /// moves to another environment gets a new id, and these were the player's choices for the
     /// program, not for the environment (highball#753). The hidden mark needs no move, it is found
     /// by the program's own uuid (PinID). Anything the new id already has stays.
@@ -661,9 +691,10 @@ public struct LibraryStore: Sendable {
         if let record = shape.items.removeValue(forKey: old), shape.items[new] == nil {
             shape.items[new] = PlayRecord(lastPlayedAt: record.lastPlayedAt, bottle: bottle)
         }
-        if var all = shape.overrides, let value = all.removeValue(forKey: old) {
-            if all[new] == nil { all[new] = value }
-            shape.overrides = all
+        let version = shape.rendererVersions?.removeValue(forKey: old)
+        if let mode = shape.overrides?.removeValue(forKey: old), shape.overrides?[new] == nil {
+            shape.overrides?[new] = mode
+            shape.rendererVersions?[new] = version
         }
         if var all = shape.launchArgs, let value = all.removeValue(forKey: old) {
             if all[new] == nil { all[new] = value }
@@ -690,16 +721,19 @@ public struct LibraryStore: Sendable {
         var whole = loadShape()
         let keptItems = whole.items.filter { validIDs.contains($0.key) }
         let keptOverrides = (whole.overrides ?? [:]).filter { validIDs.contains($0.key) }
+        let keptVersions = (whole.rendererVersions ?? [:]).filter { keptOverrides[$0.key] != nil }
         let keptArgs = (whole.launchArgs ?? [:]).filter { validIDs.contains($0.key) }
         let keptDisplays = (whole.displays ?? [:]).filter { validIDs.contains($0.key) }
         let keptHidden = (whole.hidden ?? []).filter { validIDs.contains($0) }
         guard keptItems.count != whole.items.count
                 || keptOverrides.count != (whole.overrides ?? [:]).count
+                || keptVersions.count != (whole.rendererVersions ?? [:]).count
                 || keptArgs.count != (whole.launchArgs ?? [:]).count
                 || keptDisplays.count != (whole.displays ?? [:]).count
                 || keptHidden.count != (whole.hidden ?? []).count else { return }
         whole.items = keptItems
         whole.overrides = keptOverrides.isEmpty ? nil : keptOverrides
+        whole.rendererVersions = keptVersions.isEmpty ? nil : keptVersions
         whole.launchArgs = keptArgs.isEmpty ? nil : keptArgs
         whole.displays = keptDisplays.isEmpty ? nil : keptDisplays
         whole.hidden = keptHidden.isEmpty ? nil : keptHidden

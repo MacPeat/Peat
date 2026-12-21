@@ -1,7 +1,7 @@
 import Foundation
 
-/// An entry in the catalog's chooser. Historical profiles remain addressable by ID
-/// for restores and recipes. Only the listed profiles can become new choices.
+/// Only the listed profiles appear in the main chooser. The version picker
+/// can also offer earlier builds of each profile, including declared legacy lines.
 public struct EngineFamily: Decodable, Identifiable, Sendable {
     public let id: String
     public let name: String
@@ -14,6 +14,20 @@ public struct EngineFamily: Decodable, Identifiable, Sendable {
         if profiles.contains(id) { return true }
         guard let line = EngineManifest.line(of: id) else { return false }
         return legacyLines?.contains(line) == true || profiles.contains { EngineManifest.line(of: $0) == line }
+    }
+
+    func isEarlier(_ id: String, than profile: String) -> Bool {
+        guard !profiles.contains(id), let line = EngineManifest.line(of: id) else { return false }
+        return EngineManifest.isAtOrAfter(current: profile, wanted: id) || legacyLines?.contains(line) == true
+    }
+}
+
+extension BundledData {
+    /// Also used by explicit CLI assignments, where a hidden profile may already be installed.
+    public func isHistoricalEngine(_ id: String) -> Bool {
+        engines.contains { $0.id == id } && engineFamilies.contains { family in
+            family.profiles.contains { family.isEarlier(id, than: $0) }
+        }
     }
 }
 
@@ -36,13 +50,13 @@ public struct EngineMenu: Sendable {
     public let current: EngineChoice?
     public let defaultID: String
     private let families: [EngineFamily]
+    private let builds: [String: [EngineChoice]]
 
     public init(catalog: BundledData, visible: [EngineManifest], installed: [InstalledEngine],
                 currentID: String? = nil, macOS: String = EngineManifest.currentMacOS) {
         families = catalog.engineFamilies
         defaultID = catalog.defaultEngine.id
-        let offered = Set(catalog.engineFamilies.flatMap(\.profiles))
-        var known = visible.filter { offered.contains($0.id) }
+        var known = visible
         if let currentID, !known.contains(where: { $0.id == currentID }),
            let assigned = catalog.engines.first(where: { $0.id == currentID }) {
             known.append(assigned)
@@ -52,11 +66,20 @@ public struct EngineMenu: Sendable {
         current = inventory.first { $0.id == currentID }
         let available = Dictionary(uniqueKeysWithValues: inventory.filter(\.selectable).map { ($0.id, $0) })
         let visibleIDs = Set(visible.map(\.id))
+        var versions = [String: [EngineChoice]]()
         let choices = catalog.engineFamilies.compactMap { family -> Group? in
             let variants = family.profiles.filter(visibleIDs.contains).compactMap { available[$0] }
             guard !variants.isEmpty else { return nil }
+            for variant in variants {
+                let earlier = available.values.filter { build in
+                    !build.custom && build.arch == variant.arch && visibleIDs.contains(build.id)
+                        && family.isEarlier(build.id, than: variant.id)
+                }.sorted { $0.id.compare($1.id, options: .numeric) == .orderedDescending }
+                versions[variant.id] = [variant] + earlier
+            }
             return Group(id: family.id, name: family.name, version: family.version, variants: variants)
         }
+        builds = versions
         // User imports are explicit choices. Never infer a product from a custom ID.
         groups = choices + inventory.filter { $0.custom && $0.selectable }.map {
             Group(id: "custom:\($0.id)", name: $0.displayName, version: nil, variants: [$0])
@@ -65,6 +88,27 @@ public struct EngineMenu: Sendable {
 
     public func group(for id: String) -> Group? {
         groups.first { $0.variants.contains { $0.id == id } }
+    }
+
+    /// Recommended first, then visible rollback builds for the same CPU.
+    public func versions(for id: String) -> [EngineChoice] {
+        if let options = builds[id] { return options }
+        if let options = builds.values.first(where: { $0.contains { $0.id == id } }) { return options }
+        if let custom = group(for: id)?.variants.first, custom.custom { return [custom] }
+        return []
+    }
+
+    public func exactChoice(for id: String?) -> EngineChoice? {
+        guard let id else { return nil }
+        return versions(for: id).first { $0.id == id }
+    }
+
+    public func familyGroup(for id: String) -> Group? {
+        versions(for: id).first.flatMap { group(for: $0.id) }
+    }
+
+    public func isHistorical(_ id: String) -> Bool {
+        versions(for: id).first.map { $0.id != id } ?? false
     }
 
     /// The newest advertised counterpart of an old default is a candidate for
@@ -81,5 +125,17 @@ public struct EngineMenu: Sendable {
         guard let current else { return nil }
         if current.custom { return current.displayName }
         return families.first { $0.contains(current.id) }?.name ?? current.displayName
+    }
+}
+
+extension EngineChoice {
+    public var revisionLabel: String? {
+        guard !custom, let revision = EngineManifest.revision(of: id) else { return nil }
+        // The FEX and KosmicKrisp lines reuse revision numbers.
+        if let line = EngineManifest.line(of: id),
+           (try? BundledData.shared.engineFamilies.contains { $0.legacyLines?.contains(line) == true }) == true {
+            return displayName
+        }
+        return "r\(revision)"
     }
 }

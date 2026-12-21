@@ -13,10 +13,10 @@ extension GamePageCopy {
         ByteCountFormatter.string(fromByteCount: Int64(m.downloadBytes), countStyle: .file)
     }
 
-    /// The fix names an engine this build does not ship: the database moved ahead of the app.
+    /// The recipe names an engine this build does not ship: the database moved ahead of the app.
     static func updateAsk(recipe: PeatKit.Recipe, engineID: String, canPlay: Bool) -> String {
-        let play = canPlay ? " " + L("You can also play without the fix, as before.") : ""
-        return String(format: L("%@'s fix runs on the %@ engine, and this version of Peat does not ship it yet. Check for Updates gets the version that does.%@"),
+        let play = canPlay ? " " + L("You can also play without the recipe.") : ""
+        return String(format: L("%@'s recipe runs on the %@ engine, and this version of Peat does not ship it yet. Check for Updates gets the version that does.%@"),
                       recipe.title, engineID, play)
     }
 
@@ -91,7 +91,7 @@ extension GamePageCopy {
     /// "major.minor.patch", shown without a patch of 0.
     static func macOSAsk(recipe: PeatKit.Recipe, floor: String, current: String) -> String {
         let shown = current.hasSuffix(".0") ? String(current.dropLast(2)) : current
-        return String(format: L("%@'s fix runs on an engine that needs macOS %@ or later, and this Mac runs macOS %@. Once macOS is updated, Play sets it up. You can also play without the fix, as before."),
+        return String(format: L("%@'s recipe runs on an engine that needs macOS %@ or later, and this Mac runs macOS %@. Once macOS is updated, Play sets it up. You can also play without the recipe."),
                       recipe.title, floor, shown)
     }
 

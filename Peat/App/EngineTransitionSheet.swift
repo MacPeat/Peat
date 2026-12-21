@@ -45,6 +45,20 @@ struct EngineTransitionSheet: View {
                     ? L("The environment and everything in it. Programs installed later run on the new engine too.")
                     : String(format: L("Everything in this environment moves to the new engine, including %@."), programList))
             section(L("What stays"), L("Your installed programs, saves and Steam sign-in stay in this environment. Peat keeps the previous engine installed."))
+            if let target {
+                if target.family != .wine {
+                    let detail = target.components["d3dmetal"] == nil ? "" : " \(target.graphicsName(.d3dmetal))"
+                    Text(L("Renderer versions come with this engine.") + detail)
+                        .font(.callout).foregroundStyle(.secondary)
+                }
+                if let bottle, bottle.settings.rendererPackages.contains(where: { key, id in
+                    guard let mode = Renderer(rawValue: key) else { return true }
+                    return !target.rendererVersions(for: mode).contains { $0.id == id }
+                }) {
+                    Text(L("This switch clears incompatible renderer versions pinned to the environment. Games keep their own pins."))
+                        .font(.callout).foregroundStyle(PeatTheme.warning).fixedSize(horizontal: false, vertical: true)
+                }
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(L("Steps")).font(.callout.weight(.medium))
@@ -102,11 +116,12 @@ struct EngineTransitionSheet: View {
     }
 
     private var targetName: String {
-        guard let menu = state.engineMenu(), let group = menu.group(for: transition.targetID),
-              let choice = menu.choice(for: transition.targetID) else {
+        guard let menu = state.engineMenu(), let group = menu.familyGroup(for: transition.targetID),
+              let choice = menu.exactChoice(for: transition.targetID) else {
             return target.map(GamePageCopy.shortEngineName) ?? transition.targetID
         }
-        return group.variants.count > 1 ? "\(group.name) · \(choice.cpuName)" : group.name
+        return [group.name, choice.revisionLabel, group.variants.count > 1 ? choice.cpuName : nil]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 
     /// Up to four names, then how many more, so a big library does not turn into a wall of text.

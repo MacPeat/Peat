@@ -211,7 +211,8 @@ struct Bottle: AsyncParsableCommand {
             let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: BundledData.shared.defaultEngine.id)
             guard let eng else { fail("no engine installed") }
             print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
-            let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer)
+            let pinEngine = try engine.map { try BundledData.shared.isHistoricalEngine($0) } ?? false
+            let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer, pinEngineVersion: pinEngine)
             print("created \(bottle.url.path)")
             if let recipe {
                 var r = RecipeRunner(engine: eng, bottle: bottle)
@@ -252,9 +253,10 @@ struct Bottle: AsyncParsableCommand {
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
                 let old = try EngineStore().engine(b.settings.engineID)
                 guard old.manifest.arch == eng.manifest.arch else { fail("create a separate environment for a different CPU architecture") }
-                try await RendererStore().prepare(for: eng.manifest)
+                try await RendererStore().prepare(for: eng.manifest, pins: b.settings.rendererPackages)
                 b.settings.adaptGraphics(to: eng)
                 b.settings.engineID = eng.id
+                b.settings.engineVersionPinned = try BundledData.shared.isHistoricalEngine(eng.id)
             case "renderer":
                 guard let r = PeatKit.Renderer(rawValue: value) else { fail("bad renderer") }
                 let engine = try EngineStore().engine(b.settings.engineID).selecting(b.settings.rendererPackages)
@@ -502,9 +504,6 @@ struct Run: AsyncParsableCommand {
     func run() async throws {
         let b = try BottleStore().get(bottle)
         adoptKnownEngineFacts()
-        let eng = try EngineStore().engine(b.settings.engineID)
-        let runner = WineRunner(engine: eng, bottle: b)
-        await BottleStore.preflight(runner: runner, bottle: b) { print($0) }
         let echo: @Sendable (String) -> Void = { print($0) }
         let out: (@Sendable (String) -> Void)? = verbose ? echo : nil
         // Resolve the game's recipe once for both the Steam restart check and the launch.
@@ -518,14 +517,16 @@ struct Run: AsyncParsableCommand {
         }()
         let entry = steamAppID.flatMap { cliGameDB[$0] }
         let scoped = b.settings.environment(forGame: entry?.id)
-        let renderer: Renderer? = {
-            if let renderer = self.renderer { return renderer }
-            if let appid = steamAppID { return recipeMode(in: b.settings, itemID: "steam:\(appid)", entry: entry) }
-            guard let pin, !LibraryIndex.isLauncherPin(pin) else { return nil }
-            let item = LibraryItem(source: .pin, id: "pin:\(b.name):\(pin.id.uuidString)", title: pin.name,
-                                   bottleName: b.name, installed: true, pinID: pin.id)
-            return pin.renderer ?? recipeMode(in: b.settings, itemID: item.id, entry: cliGameDB.entry(for: item))
-        }()
+        let game: LibraryItem? = pin.flatMap { pin in
+            guard steamAppID == nil, !LibraryIndex.isLauncherPin(pin) else { return nil }
+            return LibraryItem(source: .pin, id: "pin:\(b.name):\(pin.id.uuidString)", title: pin.name,
+                               bottleName: b.name, installed: true, pinID: pin.id)
+        }
+        let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer,
+            itemID: steamAppID.map { "steam:\($0)" } ?? game?.id,
+            entry: entry ?? game.flatMap { cliGameDB.entry(for: $0) }, fallback: game == nil ? nil : pin?.renderer)
+        let eng = runner.engine
+        await BottleStore.preflight(runner: runner, bottle: runner.bottle) { print($0) }
         if !scoped.isEmpty { print("with the game's own variables: " + scoped.keys.sorted().joined(separator: ", ")) }
         if steamAppID != nil {
             var mode = renderer ?? pin?.renderer
@@ -813,11 +814,17 @@ private func enclosingApp() -> URL? {
 
 private let cliGameDB = GameDB(directories: GameDB.defaultDirectories())
 
-/// Direct CLI launches keep their usual settings unless the bottle has a fix for this game.
-/// A choice in the game's settings takes precedence over that fix, just as in Play.
-private func recipeMode(in settings: BottleSettings, itemID: String, entry: @autoclosure () -> GameDBEntry?) -> Renderer? {
-    guard !settings.gameRenderers.isEmpty, let row = entry(), settings.gameRenderers[row.id] != nil else { return nil }
-    return settings.launchRenderer(for: row, gameOverride: LibraryStore().rendererOverrides()[itemID])
+/// CLI launches use the same per-game package as Play. An explicit command-line
+/// renderer takes priority. A program outside the library uses its own settings.
+private func gameLaunch(in bottle: PeatKit.Bottle, requested: Renderer?, itemID: String?,
+                        entry: @autoclosure () -> GameDBEntry?, fallback: Renderer? = nil) throws -> (WineRunner, Renderer?) {
+    let choice = itemID.flatMap { LibraryStore().rendererPreferences()[$0] }
+    let row = choice != nil || !bottle.settings.gameRenderers.isEmpty ? entry() : nil
+    let game = bottle.applying(row?.nativeVulkan == true ? nil : choice)
+    let engine = try EngineStore().engine(game.settings.engineID).selecting(game.rendererPackages)
+    let mode = requested ?? game.settings.launchRenderer(for: row, gameOverride: choice?.mode ?? fallback)
+    if let mode { try game.validateRendererVersion(for: mode, in: engine) }
+    return (WineRunner(engine: engine, bottle: game), mode)
 }
 
 private func recipeDocument(_ idOrPath: String, local: Bool) throws -> RecipeDocument {
@@ -904,10 +911,9 @@ struct Epic: AsyncParsableCommand {
             let store = EpicStore()
             _ = try await store.ensureInstalled()
             let b = try BottleStore().get(bottle)
-            let eng = try EngineStore().engine(b.settings.engineID)
+            let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "epic:\(app)",
+                                                    entry: cliGameDB.byEpicAppName[app])
             let info = try store.launchInfo(app, offline: offline)
-            let runner = WineRunner(engine: eng, bottle: b)
-            let renderer = self.renderer ?? recipeMode(in: b.settings, itemID: "epic:\(app)", entry: cliGameDB.byEpicAppName[app])
             let result = try await runner.start(info.executable, arguments: info.arguments,
                                                 renderer: renderer, extraEnvironment: info.environment,
                                                 workingDirectory: info.workingDirectory)
@@ -1015,8 +1021,8 @@ struct GOG: AsyncParsableCommand {
             guard let game = GOGStore.installedGames(driveC: b.driveC).first(where: { $0.id == id }),
                   let task = game.launchTask(choice: GOGSettings.load(store).launchChoice[id]),
                   let launch = GOGStore.launch(task, in: game) else { fail("GOG game \(id) is not installed in \(b.name)") }
-            let eng = try EngineStore().engine(b.settings.engineID)
-            let runner = WineRunner(engine: eng, bottle: b)
+            let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "gog:\(id)",
+                                                    entry: cliGameDB.byTitle[GameDB.normalizedTitle(game.title)])
             let saves = GOGSaves(store: store)
             let settings = GOGSettings.load(store)   // the game page's choices hold here too
             var folders: [(GOGSaves.Location, URL)] = []
@@ -1033,8 +1039,6 @@ struct GOG: AsyncParsableCommand {
             }
             let result: LaunchResult
             do {
-                let renderer = self.renderer ?? recipeMode(in: b.settings, itemID: "gog:\(id)",
-                                                           entry: cliGameDB.byTitle[GameDB.normalizedTitle(game.title)])
                 result = try await runner.start(launch.executable, arguments: launch.arguments, renderer: renderer,
                                                 workingDirectory: launch.workingDirectory)
             } catch {

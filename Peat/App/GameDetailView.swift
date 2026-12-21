@@ -63,7 +63,7 @@ struct GameDetailView: View {
     private var entry: GameDBEntry? {
         var row = state.gameDB.entry(for: item)
         // On a game's preview route the route's mode is the game's, whatever the row verified for its other route.
-        if let recipe = fixRecipe, recipe.isPreviewRoute {
+        if let recipe = applicableRecipe, recipe.isPreviewRoute {
             row?.renderer = recipe.renderer; row?.rendererMinMacOS = nil
             if let verified = recipe.previewRouteVerified { row?.verified = verified; row?.lastVerified = recipe.lastVerified?.date }
         }
@@ -82,25 +82,25 @@ struct GameDetailView: View {
         guard let name = item.bottleName, let appid = item.steamAppID else { return false }
         return state.gamesByBottle[name]?.contains { $0.appid == appid } == true
     }
-    private var fixRecipe: PeatKit.Recipe? { item.installedOnMac && !item.installed ? nil : state.fixRecipe(for: item) }
-    private var fixApplied: Bool {
-        guard let fixRecipe, let bottle else { return false }
-        return bottle.settings.recipes.contains(fixRecipe.id) && fixRecipe.artifactsPresent(driveC: bottle.driveC, steamGames: state.gamesByBottle[bottle.name] ?? [])
+    private var applicableRecipe: PeatKit.Recipe? { item.installedOnMac && !item.installed ? nil : state.applicableRecipe(for: item) }
+    private var recipeApplied: Bool {
+        guard let applicableRecipe, let bottle else { return false }
+        return bottle.settings.recipes.contains(applicableRecipe.id) && applicableRecipe.artifactsPresent(driveC: bottle.driveC, steamGames: state.gamesByBottle[bottle.name] ?? [])
     }
     private var running: GameSession? {
         if let appid = item.steamAppID, let s = state.session(forAppID: appid) { return s }
         return state.runningSessions.first { $0.title == item.title && $0.bottleName == item.bottleName }
     }
     private var verdict: GamePageCopy.Verdict { GamePageCopy.verdict(entry, myChip: state.machineChip) }
-    /// Include a fix Play is about to apply. An optional fix contributes a mode only once applied.
+    /// Include a recipe Play is about to apply. An optional recipe contributes a mode only once applied.
     private var recipeRenderer: Renderer? {
         guard entry?.nativeVulkan != true else { return nil }
-        if let recipe = fixRecipe, !recipe.isOptIn, !fixApplied { return recipe.gameRenderer }
+        if let recipe = applicableRecipe, !recipe.isOptIn, !recipeApplied { return recipe.gameRenderer }
         return bottle?.settings.launchRenderer(for: entry)
     }
     private var willDo: [GamePageCopy.WillDo] {
-        GamePageCopy.willDo(entry, recipe: fixRecipe, applied: fixApplied, bottleRenderer: bottle?.settings.renderer ?? .dxvk,
-                            explicit: (bottle?.settings.rendererExplicit ?? false) && fixRecipe?.isPreviewRoute != true, gameOverride: state.rendererOverride(for: item),
+        GamePageCopy.willDo(entry, recipe: applicableRecipe, applied: recipeApplied, bottleRenderer: bottle?.settings.renderer ?? .dxvk,
+                            explicit: (bottle?.settings.rendererExplicit ?? false) && applicableRecipe?.isPreviewRoute != true, gameOverride: state.rendererOverride(for: item),
                             recipeRenderer: recipeRenderer,
                             needsDirect3D12: item.installed && entry?.nativeVulkan != true && state.programNeedsDirect3D12(item))
     }
@@ -958,17 +958,6 @@ struct GameDetailView: View {
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func localizedWillDo(_ line: GamePageCopy.WillDo) -> String {
-        guard let recipe = fixRecipe, recipe.isOptIn else { return line.text }
-        if line.text == "Keep the \(recipe.title) fix you applied under Game settings" {
-            return String(format: L("Keep the %@ fix you applied under Game settings"), recipe.title)
-        }
-        if line.text == "Leave the optional \(recipe.title) fix alone; it is under Game settings for when the notes say your Mac needs it" {
-            return String(format: L("Leave the optional %@ fix alone; it is under Game settings for when the notes say your Mac needs it"), recipe.title)
-        }
-        return line.text
-    }
-
     private var willDoCard: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Next to Play on Mac, "Play" alone would read as the Mac build's.
@@ -979,7 +968,7 @@ struct GameDetailView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(line.cost == nil || line.done ? PeatTheme.success : PeatTheme.accent)
                         .frame(width: 14)
-                    Text(localizedWillDo(line)).font(.callout)
+                    Text(line.text).font(.callout)
                     if let cost = line.cost {
                         Text(cost).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
@@ -1048,13 +1037,20 @@ struct GameDetailView: View {
                             HStack(alignment: .top, spacing: 12) {
                                 Text(L("Renderer")).font(.caption).foregroundStyle(.secondary)
                                     .frame(width: Self.rowLabelWidth, alignment: .leading).padding(.top, 4)
+                                let preference = state.libraryOverrides[item.id]
+                                let game = bottle.applying(preference)
                                 GraphicsBackendPicker(
-                                    bottle: bottle, manifest: engine.manifest, options: engine.graphicsChoices,
-                                    automatic: recipeRenderer.map { String(format: L("Game fix (%@)"), engine.graphicsName($0)) }
+                                    bottle: bottle, manifest: engine.manifest,
+                                    options: engine.selecting(game.rendererPackages).graphicsChoices,
+                                    automatic: recipeRenderer.map { String(format: L("Recipe (%@)"), engine.graphicsName($0)) }
                                         ?? L("Automatic"),
-                                    selection: Binding(get: { state.rendererOverride(for: item) },
-                                                       set: { state.setRendererOverride($0, for: item.id) }))
-                                    .labelsHidden()
+                                    selection: preference?.mode, automaticMode: recipeRenderer,
+                                    pins: game.rendererPackages, isGame: true
+                                ) { mode, version in
+                                    if preference == nil, version == .recommended, let mode,
+                                       bottle.settings.rendererPackages[mode.rawValue] == nil { return }
+                                    state.setRendererOverride(mode, for: item.id, version: version)
+                                }
                             }
                         } else {
                             row(L("Renderer"), L("Engine missing"))
@@ -1066,7 +1062,7 @@ struct GameDetailView: View {
                                     Toggle(L("Emulate display mode changes"), isOn: Binding(
                                         get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
                                         .toggleStyle(.checkbox)
-                                    Text(L("For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A fix from the database may have set this already."))
+                                    Text(L("For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A recipe may have set this already."))
                                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -1096,7 +1092,7 @@ struct GameDetailView: View {
                                     TextField("", text: $argsText, prompt: Text(L("None")))
                                         .font(.body.monospaced()).frame(maxWidth: 360)
                                         .onSubmit { state.setLaunchArguments(argsText, for: item) }
-                                    Text(L("Passed to the game on every Play from Peat, after any its fix adds. Quote arguments that contain spaces."))
+                                    Text(L("Peat adds these arguments after the recipe’s arguments each time you play. Quote arguments that contain spaces."))
                                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                                 }
                             }
@@ -1123,7 +1119,7 @@ struct GameDetailView: View {
                                 .frame(width: 110, alignment: .leading).padding(.top, 4)
                             EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name)
                         }
-                        // Variables a fix scoped to this game (highball#198): the environment's own
+                        // Variables a recipe scoped to this game (highball#198): the environment's own
                         // editor shows only the environment-wide ones, so the page says what this
                         // game gets on top of them.
                         if let entry, bottle.settings.usesLocalRecipe(entry.id) {
@@ -1140,7 +1136,7 @@ struct GameDetailView: View {
                                     ForEach(scoped.keys.sorted(), id: \.self) { key in
                                         Text("\(key)=\(scoped[key] ?? "")").font(.callout.monospaced()).textSelection(.enabled)
                                     }
-                                    Text(L("Set by this game's fix, applied to its launches only."))
+                                    Text(L("The recipe sets these variables for this game only."))
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -1219,11 +1215,11 @@ struct GameDetailView: View {
                                     .help(log.lastPathComponent)
                             }
                         }
-                        if let fixRecipe, item.installed {
+                        if let applicableRecipe, item.installed {
                             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                                Text(L("Fix")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                                Button(fixApplied ? String(format: L("Re-apply the %@ fix"), fixRecipe.title) : String(format: L("Apply the %@ fix now"), fixRecipe.title)) {
-                                    state.applyRecipe(fixRecipe.id, to: bottle)
+                                Text(L("Recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+                                Button(recipeApplied ? String(format: L("Reapply the %@ recipe"), applicableRecipe.title) : String(format: L("Apply the %@ recipe now"), applicableRecipe.title)) {
+                                    state.applyRecipe(applicableRecipe.id, to: bottle)
                                 }
                                 .controlSize(.small).disabled(state.busy)
                             }

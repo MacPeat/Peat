@@ -18,10 +18,15 @@ public struct RendererStore: PackageStore {
 
     /// Environment setup is the consumer of the standard renderer packages.
     /// Downloading an engine alone never installs, changes or removes them.
-    public func prepare(for manifest: EngineManifest, progress: DownloadProgress? = nil) async throws {
+    public func prepare(for manifest: EngineManifest, pins: [String: String] = [:],
+                        progress: DownloadProgress? = nil) async throws {
         guard manifest.family == .wine else { return }
         let compatible = manifest.compatibleRenderers(in: try BundledData.shared.rendererPackages)
-        for package in compatible where package.isStandard {
+        // A pinned version replaces its standard download. An incompatible
+        // environment pin is dropped on an explicit engine switch.
+        let selected = compatible.filter { pins[$0.mode.rawValue] == $0.id }
+        let pinned = Set(selected.map(\.mode))
+        for package in selected + compatible.filter({ $0.isStandard && !pinned.contains($0.mode) }) {
             try await install(package, progress: progress)
         }
     }

@@ -67,6 +67,60 @@
         }
       }
     },
+    "%@ is unavailable for this engine. Download it or choose another version in Game settings → Renderer." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est indisponible pour ce moteur. Téléchargez cette version ou choisissez-en une autre dans Réglages du jeu → Moteur de rendu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此引擎无法使用 %@。请下载此版本，或在“游戏设置 → 渲染器”中选择其他版本。"
+          }
+        }
+      }
+    },
+    "%@'s recipe runs on an engine that needs macOS %@ or later, and this Mac runs macOS %@. Once macOS is updated, Play sets it up. You can also play without the recipe." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette de %@ utilise un moteur qui nécessite macOS %@ ou ultérieur. Ce Mac utilise macOS %@. Après la mise à jour de macOS, cliquez sur Jouer pour le configurer. Vous pouvez aussi jouer sans la recette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的配方需要的引擎要求 macOS %@ 或更高版本。此 Mac 运行的是 macOS %@。更新 macOS 后点击“开始游戏”即可设置。你也可以不使用配方启动。"
+          }
+        }
+      }
+    },
+    "%@'s recipe runs on the %@ engine, and this version of Peat does not ship it yet. Check for Updates gets the version that does.%@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette de %@ utilise le moteur %@, qui n’est pas encore inclus dans cette version de Peat. Recherchez les mises à jour pour obtenir une version compatible.%@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的配方使用 %@ 引擎，当前版本的 Peat 尚未提供该引擎。请检查更新以获取支持该引擎的版本。%@"
+          }
+        }
+      }
+    },
     "-dx11 -skiplauncher \"an argument with spaces\"" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -139,20 +193,38 @@
         }
       }
     },
-    "Applying the built-in version replaces this environment’s local fix. It cannot undo installers, registry edits or file changes." : {
+    "Apply the %@ recipe now" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La version intégrée remplacera le correctif local de cet environnement. Elle ne peut pas annuler les installations ni les modifications du registre ou des fichiers."
+            "value" : "Appliquer la recette %@ maintenant"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "应用内置版本会替换此环境的本地修复，但无法撤销软件安装、注册表编辑或文件更改。"
+            "value" : "立即应用 %@ 配方"
+          }
+        }
+      }
+    },
+    "Applying the built-in version replaces this environment’s local recipe. It cannot undo installers, registry edits or file changes." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version intégrée remplace la recette locale de cet environnement. Les installations et les modifications du registre ou des fichiers sont conservées."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用内置版本会替换此环境的本地配方。已安装的程序、注册表编辑和文件更改无法撤销。"
           }
         }
       }
@@ -265,6 +337,24 @@
         }
       }
     },
+    "Choose version…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir la version…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择版本…"
+          }
+        }
+      }
+    },
     "Create an environment before applying a recipe." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -297,6 +387,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前本地 JSON"
+          }
+        }
+      }
+    },
+    "Download only" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléchargement uniquement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅下载"
           }
         }
       }
@@ -351,6 +459,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导出配方…"
+          }
+        }
+      }
+    },
+    "For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A recipe may have set this already." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour les jeux qui s’ouvrent dans une petite fenêtre, sont décentrés ou refusent le plein écran. Wine simule le changement de mode d’affichage et redimensionne l’image. Une recette a peut-être déjà activé ce réglage."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于窗口过小、偏离中心或无法全屏运行的游戏。Wine 会模拟显示模式切换并缩放图像。配方可能已启用此设置。"
           }
         }
       }
@@ -481,6 +607,24 @@
         }
       }
     },
+    "Keep the %@ recipe you applied under Game settings" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conserver la recette %@ appliquée dans les réglages du jeu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留你在游戏设置中应用的 %@ 配方"
+          }
+        }
+      }
+    },
     "Launcher" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -607,6 +751,24 @@
         }
       }
     },
+    "Peat adds these arguments after the recipe’s arguments each time you play. Quote arguments that contain spaces." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À chaque lancement, Peat ajoute ces arguments après ceux de la recette. Mettez les arguments contenant des espaces entre guillemets."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次启动游戏时，Peat 都会在配方的参数后追加这些参数。包含空格的参数请用引号括起来。"
+          }
+        }
+      }
+    },
     "Pin %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -625,6 +787,60 @@
         }
       }
     },
+    "Pin this version" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Épingler cette version"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固定此版本"
+          }
+        }
+      }
+    },
+    "Pinned" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Version épinglée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已固定"
+          }
+        }
+      }
+    },
+    "Play without the recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jouer sans la recette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不使用配方启动"
+          }
+        }
+      }
+    },
     "Preview route" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -639,6 +855,60 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预览配置"
+          }
+        }
+      }
+    },
+    "Reapply the %@ recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réappliquer la recette %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新应用 %@ 配方"
+          }
+        }
+      }
+    },
+    "Recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配方"
+          }
+        }
+      }
+    },
+    "Recipe (%@)" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recette (%@)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配方（%@）"
           }
         }
       }
@@ -733,6 +1003,24 @@
         }
       }
     },
+    "Recommended" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recommandée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "推荐"
+          }
+        }
+      }
+    },
     "Remove Local Copy" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -801,6 +1089,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 %@ 会删除其本地文件。已应用的更改会保留在相应环境中。如果有内置版本，你仍可应用它。"
+          }
+        }
+      }
+    },
+    "Renderer versions come with this engine." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les versions des moteurs de rendu sont fournies avec ce moteur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染器版本由此引擎提供。"
           }
         }
       }
@@ -985,6 +1291,24 @@
         }
       }
     },
+    "The %@ recipe is optional. You can apply it in Game settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette %@ est facultative. Vous pouvez l’appliquer dans les réglages du jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 配方是可选的。你可以在游戏设置中应用它。"
+          }
+        }
+      }
+    },
     "The engine %@ is not installed." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -999,6 +1323,96 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "尚未安装引擎 %@。"
+          }
+        }
+      }
+    },
+    "The recipe for %@ requests D3DMetal for this game only." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette de %@ demande D3DMetal uniquement pour ce jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的配方仅为此游戏请求使用 D3DMetal。"
+          }
+        }
+      }
+    },
+    "The recipe sets these variables for this game only." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette définit ces variables uniquement pour ce jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配方仅为此游戏设置这些变量。"
+          }
+        }
+      }
+    },
+    "This environment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet environnement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境"
+          }
+        }
+      }
+    },
+    "This game" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏"
+          }
+        }
+      }
+    },
+    "This game's recipe uses %@. The environment stays on %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette de ce jeu utilise %@. L’environnement conserve %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏的配方使用 %@。环境仍使用 %@"
           }
         }
       }
@@ -1039,6 +1453,24 @@
         }
       }
     },
+    "This switch clears incompatible renderer versions pinned to the environment. Games keep their own pins." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce changement supprime les versions de rendu incompatibles épinglées à cet environnement. Les jeux conservent leurs propres versions épinglées."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换引擎会清除此环境中固定的不兼容渲染器版本。游戏会保留各自固定的版本。"
+          }
+        }
+      }
+    },
     "Tweak" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1071,6 +1503,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows 版本设置"
+          }
+        }
+      }
+    },
+    "You can also play without the recipe." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez aussi jouer sans la recette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你也可以不使用配方启动。"
           }
         }
       }
@@ -1911,42 +2361,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "需下载 %@"
-          }
-        }
-      }
-    },
-    "%@'s fix runs on an engine that needs macOS %@ or later, and this Mac runs macOS %@. Once macOS is updated, Play sets it up. You can also play without the fix, as before." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le correctif de %@ utilise un moteur qui nécessite macOS %@ ou plus récent, et ce Mac utilise macOS %@. Une fois macOS mis à jour, Jouer le configure. Vous pouvez aussi jouer sans le correctif, comme avant."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的修复方案需要使用支持 macOS %@ 或更高版本的引擎，而此 Mac 运行 macOS %@。更新 macOS 后，点击“开始游戏”会自动配置。你也可以像以前一样，不使用此修复方案游玩。"
-          }
-        }
-      }
-    },
-    "%@'s fix runs on the %@ engine, and this version of Peat does not ship it yet. Check for Updates gets the version that does.%@" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le correctif de %@ tourne sur le moteur %@, que cette version de Peat ne fournit pas encore. Rechercher les mises à jour donne la version qui le fournit.%@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的修复方案需要运行在 %@ 引擎上，而当前版本的 Peat 尚未内置该引擎。请点击“检查更新…”获取包含该引擎的新版本。%@"
           }
         }
       }
@@ -3159,42 +3573,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apple 的 Game Porting Toolkit 许可协议"
-          }
-        }
-      }
-    },
-    "Apply %@ fix" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appliquer le correctif %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "应用 %@ 修复方案"
-          }
-        }
-      }
-    },
-    "Apply the %@ fix now" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Appliquer le correctif %@ maintenant"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "立即应用 %@ 修复方案"
           }
         }
       }
@@ -6919,24 +7297,6 @@
         }
       }
     },
-    "Fix" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correctif"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "修复方案"
-          }
-        }
-      }
-    },
     "Flaky" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -6987,24 +7347,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此游戏同步的文件夹"
-          }
-        }
-      }
-    },
-    "For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A fix from the database may have set this already." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pour un jeu qui s'ouvre en petit, décentré, ou refuse son mode plein écran. Le Mac ne peut pas changer l'affichage pour lui, alors Wine fait comme si et met l'image à l'échelle. Un correctif de la base de données l'a peut-être déjà activé."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "适用于启动后窗口过小、偏离中心或拒绝进入全屏模式的游戏。Mac 无法为其切换系统物理分辨率，因此 Wine 会模拟已完成切换并将画面缩放至全屏。兼容性数据库中的修复方案可能已自动启用此项。"
           }
         }
       }
@@ -7251,24 +7593,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "游戏封面"
-          }
-        }
-      }
-    },
-    "Game fix (%@)" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Correctif du jeu (%@)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "游戏修复方案（%@）"
           }
         }
       }
@@ -8503,24 +8827,6 @@
         }
       }
     },
-    "Install the fix first" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installer d'abord le correctif"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "先安装修复方案"
-          }
-        }
-      }
-    },
     "Install the Mac version" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -9259,36 +9565,6 @@
         }
       }
     },
-    "Keep the %@ fix you applied under Advanced" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留你在“高级”中应用的 %@ 修复方案"
-          }
-        }
-      }
-    },
-    "Keep the %@ fix you applied under Game settings" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conserver le correctif %@ appliqué dans Réglages du jeu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留你在“游戏设置”中应用的 %@ 修复方案"
-          }
-        }
-      }
-    },
     "Keep the original manifest and archives if you want to install this custom engine again." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -9513,36 +9789,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保持运行并退出"
-          }
-        }
-      }
-    },
-    "Leave the optional %@ fix alone; it is under Advanced for when the notes say your Mac needs it" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂不启用可选的 %@ 修复方案；若说明中提到你的 Mac 需要它，可在“高级”中开启"
-          }
-        }
-      }
-    },
-    "Leave the optional %@ fix alone; it is under Game settings for when the notes say your Mac needs it" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laisser le correctif facultatif %@ désactivé ; il se trouve dans Réglages du jeu si les notes indiquent que votre Mac en a besoin"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂不应用可选的 %@ 修复方案；当说明指出你的 Mac 需要它时，可在“游戏设置”中启用"
           }
         }
       }
@@ -11713,24 +11959,6 @@
         }
       }
     },
-    "Passed to the game on every Play from Peat, after any its fix adds. Quote arguments that contain spaces." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Transmis au jeu à chaque lancement depuis Peat, après ceux qu'ajoute son correctif. Mettez entre guillemets les arguments qui contiennent des espaces."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每次通过 Peat 开始游戏时传递给游戏，放在修复方案添加的参数之后。包含空格的参数请加引号。"
-          }
-        }
-      }
-    },
     "Passed to the program on every launch. Quote arguments that contain spaces." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -12727,24 +12955,6 @@
         }
       }
     },
-    "Play without the fix" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Jouer sans le correctif"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不应用修复直接运行"
-          }
-        }
-      }
-    },
     "Pour your first game" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -13041,24 +13251,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请先退出 %@：它仍在运行。"
-          }
-        }
-      }
-    },
-    "Re-apply the %@ fix" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réappliquer le correctif %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新应用 %@ 修复方案"
           }
         }
       }
@@ -14535,24 +14727,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为此游戏设置环境变量 %@"
-          }
-        }
-      }
-    },
-    "Set by this game's fix, applied to its launches only." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Définies par le correctif de ce jeu, appliquées à ses lancements seulement."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "由此游戏的修复方案设置，仅在启动该游戏时生效。"
           }
         }
       }
@@ -16891,24 +17065,6 @@
         }
       }
     },
-    "The fix for %@ requests D3DMetal for this game only." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le correctif de %@ demande D3DMetal pour ce jeu uniquement."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 的修复方案仅为此游戏请求使用 D3DMetal。"
-          }
-        }
-      }
-    },
     "The game didn't start. Try again, or turn off Sync saves with Epic on the game's page to play with this Mac's saves." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -17493,24 +17649,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此游戏自行管理存档，保存在此 Mac 上或发行商的服务中。"
-          }
-        }
-      }
-    },
-    "This game's fix uses %@. The environment stays on %@" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Le correctif de ce jeu utilise %@. L’environnement reste sur %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按修复方案为此游戏使用 %@。当前环境仍使用 %@"
           }
         }
       }
@@ -19371,24 +19509,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "昨天"
-          }
-        }
-      }
-    },
-    "You can also play without the fix, as before." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vous pouvez aussi jouer sans le correctif, comme avant."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "你也可以像之前一样，不应用修复方案直接开始游戏。"
           }
         }
       }

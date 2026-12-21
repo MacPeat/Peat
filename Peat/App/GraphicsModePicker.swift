@@ -9,48 +9,105 @@ struct GraphicsBackendPicker: View {
     let manifest: EngineManifest
     let options: [GraphicsChoice]
     let automatic: String
-    @Binding var selection: Renderer?
+    let selection: Renderer?
+    var automaticMode: Renderer?
+    let pins: [String: String]
+    var isGame = false
+    let choose: (Renderer?, RendererPreference.Version?) -> Void
+
+    private var packageID: String? {
+        selection.flatMap { pins[$0.rawValue] }
+    }
+
+    /// An automatic environment may still supply a particular D3DMetal version
+    /// to recipes. It should never need to switch every game to D3DMetal first.
+    private var versions: [RendererPackage] {
+        if let mode = selection ?? automaticMode { return manifest.rendererVersions(for: mode) }
+        guard !isGame, bottle != nil else { return [] }
+        return options.flatMap { choice -> [RendererPackage] in
+            let releases = manifest.rendererVersions(for: choice.mode)
+            return releases.count > 1 ? releases : []
+        }
+    }
+
+    private var currentLabel: String {
+        guard let selection else { return automatic }
+        if let packageID, !versions.contains(where: { $0.id == packageID }) {
+            return "\(packageID) · \(L("Unavailable"))"
+        }
+        guard let choice = options.first(where: { $0.mode == selection }) else {
+            return "\(Renderer.displayName(selection)) · \(L("Unavailable"))"
+        }
+        return packageID == nil ? choice.name : "\(choice.name) · \(L("Pinned"))"
+    }
 
     var body: some View {
+        if bottle == nil {
+            LabeledContent(L("Renderer")) { menu }
+        } else {
+            menu
+        }
+    }
+
+    private var menu: some View {
         let downloads = options.filter { $0.download != nil }
-        Picker(L("Renderer"), selection: Binding(
-            get: { selection },
-            set: { mode in
-                guard let mode else { selection = nil; return }
-                guard let choice = options.first(where: { $0.mode == mode }) else { return }
-                if let bottle, let package = choice.download {
-                    state.downloadRenderer(package) {
-                        guard let live = state.bottles.first(where: { $0.name == bottle.name }),
-                              live.settings.engineID == manifest.id, let engine = state.engine(for: live),
-                              engine.id == manifest.id, engine.selectedPackage(for: mode)?.id == package.id
-                        else { return }
-                        selection = mode
-                    }
-                } else {
-                    selection = mode
-                }
+        return Menu {
+            Button { choose(nil, nil) } label: {
+                if selection == nil { Label(automatic, systemImage: "checkmark") }
+                else { Text(automatic) }
             }
-        )) {
-            Text(automatic).tag(Renderer?.none)
             Divider()
             ForEach(options.filter { $0.download == nil }) { option in
-                Text(label(option)).tag(Renderer?.some(option.mode))
+                Button { select(option) } label: {
+                    if selection == option.mode { Label(label(option), systemImage: "checkmark") }
+                    else { Text(label(option)) }
+                }
             }
             if !downloads.isEmpty {
                 Section(bottle == nil ? L("Download during setup") : L("Download & use")) {
                     ForEach(downloads) { option in
-                        Label(label(option), systemImage: "arrow.down.circle")
-                            .tag(Renderer?.some(option.mode))
+                        Button { select(option) } label: {
+                            Label(label(option), systemImage: "arrow.down.circle")
+                        }
                     }
                 }
             }
-            if let selection, !options.contains(where: { $0.mode == selection }) {
-                Text("\(Renderer.displayName(selection)) · \(L("Unavailable"))")
-                    .tag(Renderer?.some(selection)).disabled(true)
+            if versions.count > 1 {
+                Divider()
+                RendererVersionMenu(versions: versions, pins: pins,
+                                    scope: isGame ? L("This game") : L("This environment")) { package in
+                    installIfNeeded(package) {
+                        choose(package.mode, package.isStandard ? .recommended : .pinned(package.id))
+                    }
+                }
+            }
+        } label: {
+            Text(verbatim: currentLabel)
+        }
+        .accessibilityLabel(L("Renderer"))
+        .accessibilityValue(currentLabel)
+        .disabled(state.busy)
+    }
+
+    private func select(_ option: GraphicsChoice) {
+        installIfNeeded(option.download) {
+            // Reselecting the current mode must not lose a pin.
+            if option.mode != selection || (packageID != nil && !versions.contains { $0.id == packageID }) {
+                choose(option.mode, nil)
             }
         }
-        .pickerStyle(.menu)
-        .disabled(state.busy)
+    }
+
+    private func installIfNeeded(_ package: RendererPackage?, then apply: @escaping @MainActor () -> Void) {
+        guard let bottle, let package else { apply(); return }
+        state.downloadRenderer(package) {
+            guard let live = state.bottles.first(where: { $0.name == bottle.name }),
+                  live.settings.engineID == manifest.id, let engine = state.engine(for: live),
+                  engine.id == manifest.id,
+                  engine.manifest.rendererVersions(for: package.mode).contains(where: { $0.id == package.id })
+            else { return }
+            apply()
+        }
     }
 
     private func label(_ choice: GraphicsChoice) -> String {
@@ -82,69 +139,42 @@ struct GraphicsModePicker: View {
     private var live: Bottle { state.bottles.first { $0.name == bottle.name } ?? bottle }
 
     /// nil means that per-game compatibility recommendations can override the default.
-    private var selection: Binding<Renderer?> {
-        Binding(get: { live.settings.rendererExplicit ? live.settings.renderer : nil },
-                set: { newValue in
-                    var copy = live
-                    copy.settings.rendererExplicit = newValue != nil
-                    if let mode = newValue {
-                        copy.settings.renderer = mode
-                        if let engine = state.engine(for: copy), !copy.supportsDLSS(engine: engine, renderer: mode) {
-                            copy.settings.dlssEnabled = false
-                        }
-                    }
-                    state.update(copy)
-                })
+    private var selection: Renderer? { live.settings.rendererExplicit ? live.settings.renderer : nil }
+
+    private func choose(_ mode: Renderer?, version: RendererPreference.Version?) {
+        var copy = live
+        if let version, let mode {
+            copy.settings.rendererPackages[mode.rawValue] = version.packageID
+        } else {
+            copy.settings.rendererExplicit = mode != nil
+            if let mode { copy.settings.renderer = mode }
+        }
+        if let engine = state.engine(for: copy), !copy.supportsDLSS(engine: engine, renderer: copy.settings.renderer) {
+            copy.settings.dlssEnabled = false
+        }
+        state.update(copy)
     }
 
     var body: some View {
         if let engine = state.engine(for: live), engine.id == live.settings.engineID {
             VStack(alignment: .leading, spacing: 6) {
                 GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
-                                      automatic: L("Automatic"), selection: selection)
-                    .labelsHidden()
+                                      automatic: L("Automatic"), selection: selection,
+                                      pins: live.settings.rendererPackages,
+                                      choose: choose)
                 let name = engine.graphicsName(live.settings.renderer)
                 Text(live.settings.rendererExplicit
                      ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
                      : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                if engine.manifest.family == .wine {
-                    versionPickers(engine)
+                if selection == nil, !live.settings.rendererPackages.isEmpty {
+                    let pinned = live.settings.rendererPackages.keys.sorted().compactMap(Renderer.init(rawValue:))
+                    Text(([L("Pinned")] + pinned.map(engine.graphicsName)).joined(separator: " · "))
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
         } else {
             Text(L("Engine missing")).foregroundStyle(.secondary)
-        }
-    }
-
-    /// Exact pins are independent of the selected mode. A game can still use
-    /// that mode when the environment itself is set to Automatic.
-    @ViewBuilder private func versionPickers(_ engine: InstalledEngine) -> some View {
-        let packages = (try? BundledData.shared.rendererPackages) ?? []
-        let compatible = engine.manifest.compatibleRenderers(in: packages)
-        let installed = compatible.filter { state.installedRendererIDs.contains($0.id) }
-        ForEach(Renderer.allCases, id: \.self) { mode in
-            let choices = installed.filter { $0.mode == mode }
-            let pin = live.settings.rendererPackages[mode.rawValue]
-            if choices.count > 1 || pin != nil {
-                Picker(Renderer.displayName(mode), selection: Binding(
-                    get: { pin ?? "" },
-                    set: { id in
-                        var copy = live
-                        copy.settings.rendererPackages[mode.rawValue] = id.isEmpty ? nil : id
-                        state.update(copy)
-                    }
-                )) {
-                    Text(L("Standard")).tag("")
-                    ForEach(choices) { package in
-                        Text(package.displayName).tag(package.id)
-                    }
-                    if let pin, !choices.contains(where: { $0.id == pin }) {
-                        Text("\(pin) · \(L("Missing"))").tag(pin).disabled(true)
-                    }
-                }
-                .disabled(state.busy)
-            }
         }
     }
 }

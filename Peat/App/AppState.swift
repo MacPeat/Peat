@@ -181,8 +181,8 @@ final class AppState {
     var rendererTrial: RendererTrial?
 
     /// Graphics modes chosen per game (library id), the store's copy for the views.
-    var libraryOverrides: [String: Renderer] = [:]
-    func rendererOverride(for item: LibraryItem) -> Renderer? { libraryOverrides[item.id] }
+    var libraryOverrides: [String: RendererPreference] = [:]
+    func rendererOverride(for item: LibraryItem) -> Renderer? { libraryOverrides[item.id]?.mode }
     /// Launch arguments the player set for a game (highball#236), by library id.
     var libraryLaunchArgs: [String: [String]] = [:]
     func launchArguments(for item: LibraryItem) -> [String] { libraryLaunchArgs[item.id] ?? [] }
@@ -204,9 +204,9 @@ final class AppState {
         let name = uuid.flatMap { u in Monitor.connected().first { $0.id == u }?.name }
         appendLog(uuid == nil ? "\(item.id): display back to the main one" : "\(item.id): display set to \(name ?? "a disconnected display")")
     }
-    func setRendererOverride(_ renderer: Renderer?, for id: String) {
-        libraryStore.setRendererOverride(renderer, for: id)
-        libraryOverrides = libraryStore.rendererOverrides()
+    func setRendererOverride(_ renderer: Renderer?, for id: String, version: RendererPreference.Version? = nil) {
+        libraryStore.setRendererOverride(renderer, for: id, version: version)
+        libraryOverrides = libraryStore.rendererPreferences()
         appendLog(renderer.map { "\(id): graphics mode set to \($0.rawValue) for this game" } ?? "\(id): per-game graphics mode choice cleared")
     }
 
@@ -232,7 +232,7 @@ final class AppState {
         // A game that came up in a corner of the screen, with the mouse landing away from what it
         // draws, is not asking for another graphics mode: it asked for a fullscreen size the Mac
         // did not switch to, and every mode behaves the same (highball#67, #103). The log says
-        // which of the two happened, so offer the fix that matches rather than a mode to try.
+        // which of the two happened, so offer the matching display setting.
         if displayModeEmulation(for: item) == false, let log = lastLaunchLog(for: item),
            DisplayModeEmulation.looksUnswitched(log: log) {
             modesetTrial = ModesetTrial(itemID: item.id, title: item.title)
@@ -267,7 +267,7 @@ final class AppState {
         // be retried in Engine settings without the next refresh restarting it.
         for bottle in bottles {
             guard let engine = engines.first(where: { $0.id == bottle.settings.engineID }),
-                  let package = engine.selecting(bottle.settings.rendererPackages)
+                  let package = engine.selecting(bottle.rendererPackages)
                     .standardRendererUpdate(in: packages, installed: installedRendererIDs),
                   rendererUpdatesTried.insert(package.id).inserted else { continue }
             downloadRenderer(package)
@@ -632,7 +632,7 @@ final class AppState {
                                      appInfo: item.steamAppID.flatMap { macAppInfoByAppID[$0] })
     }
 
-    /// Only bundled recipes participate in automatic fixes, route offers and
+    /// Only bundled recipes participate in automatic setup, route offers and
     /// variable reconciliation. A reviewed local version stays as applied.
     private func automaticRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
         guard let entry = gameDB.entry(for: item),
@@ -641,8 +641,8 @@ final class AppState {
         return recipe
     }
 
-    /// The verified fix recipe for a library item, if the db has one (db entry id == recipe id).
-    func fixRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
+    /// The verified recipe for a library item, if the db has one (db entry id == recipe id).
+    func applicableRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
         guard let base = automaticRecipe(for: item) else { return nil }
         let recipe = routed(base, for: item)
         // A recipe pinned to an engine this install does not see (a line still in preview) is not
@@ -655,7 +655,7 @@ final class AppState {
         return recipe
     }
 
-    /// The game's own recipe from the database, whatever the channel of the engine it names (fixRecipe hides a recipe
+    /// The game's own recipe from the database, whatever the channel of the engine it names (applicableRecipe hides a recipe
     /// pinned to a hidden engine), for what Play checks before anything else. An opt-in recipe stays the page's
     /// business, as everywhere.
     func gameRecipe(for item: LibraryItem) -> PeatKit.Recipe? {
@@ -704,7 +704,7 @@ final class AppState {
 
     /// The "never pick a bottle first" guarantee: every Play in the library resolves the
     /// item's own bottle and dispatches by source. Play also means "make it work the way
-    /// the db verified it": an unapplied fix recipe whose steps are all harmless (config
+    /// the db verified it": an unapplied recipe whose steps are all harmless (config
     /// files, renderer — no wine processes, no installs) is applied silently first; one
     /// with heavy steps asks, with the cost stated.
     /// `renderer` forces one graphics mode for this launch (the D3DMetal ask's "play with the
@@ -722,7 +722,7 @@ final class AppState {
         guard let bottleName = item.bottleName,
               let found = bottles.first(where: { $0.name == bottleName }) else { return }
         // A Dock shortcut can bypass the game page. Let the right Steam finish the update
-        // before applying a fix, restarting its client or recording a play.
+        // before applying a recipe, restarting its client or recording a play.
         if item.needsSteamUpdate { showSteam(in: found); return }
         var bottle = found
         // A recipe whose engine needs a newer macOS than this Mac runs, on every revision the app ships (the arm64 line
@@ -744,7 +744,7 @@ final class AppState {
         // as if the recipe did not exist, which for Microsoft Flight Simulator 2024 was a Rosetta engine it cannot
         // start on. An environment already on that engine counts as the player's choice, and so does one on an
         // earlier revision of its line (the move is offered just below); any other asks first.
-        if fixRecipe(for: item) == nil, let offer = previewOffer(for: item) {
+        if applicableRecipe(for: item) == nil, let offer = previewOffer(for: item) {
             if let current = engine(for: bottle), EngineManifest.satisfies(current: current.manifest, wanted: offer.manifest)
                 || EngineChannels.runsLine(current: current.manifest, of: offer.manifest) {
                 Self.optInPreview(offer.manifest.id)
@@ -758,7 +758,7 @@ final class AppState {
         // Simulator 2024 set up on r3 when its recipe moved to r5, 2026-10-19). The engine ask further down comes only
         // before a recipe is applied, so nothing else would offer the revision the database verifies now. Asked once
         // per environment and revision; the environment's Engine setting can move it any time after.
-        if let recipe = fixRecipe(for: item), !recipe.isOptIn, bottle.settings.recipes.contains(recipe.id),
+        if let recipe = applicableRecipe(for: item), !recipe.isOptIn, bottle.settings.recipes.contains(recipe.id),
            let engine = engine(for: bottle),
            let wanted = recipe.previewRevisionToOffer(current: engine.manifest, known: Self.knownManifests),
            Self.firstPreviewMoveAsk(bottle: bottle.name, engine: wanted.id) {
@@ -768,9 +768,9 @@ final class AppState {
         // A game whose recipe was applied before variables were scoped still has them bottle-wide,
         // where every other program inherits them (highball#198). Move them to the game once; the
         // launch below then carries them for this game only, and the log says what moved. Then the
-        // game's variables follow its recipe as the database has it now, so a fix that changed or
+        // game's variables follow its recipe as the database has it now, so a recipe that changed or
         // dropped one reaches environments set up before it (highball-db#115, #356).
-        if let recipe = fixRecipe(for: item), bottle.settings.recipes.contains(recipe.id) {
+        if let recipe = applicableRecipe(for: item), bottle.settings.recipes.contains(recipe.id) {
             var settings = bottle.settings
             let moved = PeatKit.Recipe.scopeLeakedEnvironment(of: recipe, in: &settings)
             let synced = PeatKit.Recipe.syncScopedEnvironment(of: recipe, in: &settings)
@@ -781,14 +781,14 @@ final class AppState {
                     appendLog("\(item.title): \(moved.joined(separator: ", ")) now applies to this game only, not to everything in \(bottle.name).")
                 }
                 if !synced.isEmpty {
-                    appendLog("\(item.title): the fix's variables now match the database (\(synced.joined(separator: ", "))).")
+                    appendLog("\(item.title): launch variables now match the recipe (\(synced.joined(separator: ", "))).")
                 }
                 refresh()
             }
         }
-        // An opt-in fix is the owner's call from the page, never Play's: it helps some Macs and
+        // An opt-in recipe is the owner's call from the page, never Play's: it helps some Macs and
         // breaks others (RaceRoom's newer Direct3D 9, highball-db#60). Play leaves it alone.
-        if let recipe = fixRecipe(for: item), !recipe.isOptIn,
+        if let recipe = applicableRecipe(for: item), !recipe.isOptIn,
            !bottle.settings.recipes.contains(recipe.id) || !recipe.artifactsPresent(driveC: bottle.driveC, steamGames: gamesByBottle[bottle.name] ?? []),
            let engine = engine(for: bottle) {
             // The engine comes first, whatever the steps: a recipe of plain notes that names r7
@@ -810,7 +810,7 @@ final class AppState {
                 Task { @MainActor in
                     var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
                     if let notes = try? await runner.apply(recipe, resolve: { Self.recipe($0) }) {
-                        logLines.append("applied the \(recipe.title) fix")
+                        logLines.append("applied the \(recipe.title) recipe")
                         for n in notes { logLines.append("note: \(n)") }
                     }
                     if driverSettings {
@@ -828,7 +828,7 @@ final class AppState {
                 }
                 return
             }
-            // A heavy fix is a step, not a question (UX plan §3.5): the page listed it with its
+            // A heavy recipe is a step, not a question (UX plan §3.5): the page listed it with its
             // cost, Play runs it on the strip with Stop available, and the done row offers Play
             // as the next thing rather than firing a launch long after anyone stopped watching.
             applyRecipe(recipe.id, to: bottle, then: DoneState(
@@ -843,7 +843,7 @@ final class AppState {
         // A recipe applied before it gained a dependency: the tweaks it requires now and this environment lacks are
         // applied before the launch, since Play applies a recipe once (Microsoft Flight Simulator 2024's flight
         // controls tweak for environments set up on 0.10.22 and earlier, highball#397).
-        if let recipe = fixRecipe(for: item), !recipe.isOptIn, bottle.settings.recipes.contains(recipe.id),
+        if let recipe = applicableRecipe(for: item), !recipe.isOptIn, bottle.settings.recipes.contains(recipe.id),
            let engine = engine(for: bottle) {
             let missing = recipe.missingRequiredTweaks(applied: bottle.settings.recipes, resolve: { Self.recipe($0) })
             if !missing.isEmpty, missing.allSatisfy(\.isAutoApplicable) {
@@ -890,14 +890,14 @@ final class AppState {
     }
 
     private func launch(_ item: LibraryItem, in bottle: Bottle, renderer: Renderer? = nil) {
-        // Resolve against the bottle after a fix has run. The first launch then sees the
-        // same game mode as later ones, and a skipped or failed fix contributes no new mode.
-        // An engine that cannot run it must not be found out by Wine (#61: a fix recipe had set
+        // Resolve after the recipe runs, including on the very first launch.
+        // An engine that cannot run it must not be found out by Wine (#61: a recipe had set
         // D3DMetal on a bottle whose engine had no licence accepted, and every launch in it
         // died with "missing renderer"). A licence is asked for here, once, in context; a mode
         // the engine simply lacks degrades to one it has, and the log says so.
         let entry = gameDB.entry(for: item)
         let gameOverride = rendererOverride(for: item)
+        let bottle = bottle.applying(entry?.nativeVulkan == true ? nil : libraryOverrides[item.id])
         var renderer = bottle.settings.launchRenderer(for: entry, requested: renderer, gameOverride: gameOverride)
         if let engine = engine(for: bottle) {
             let pinMode = item.pinID.flatMap { id in bottle.settings.pins.first { $0.id == id }?.renderer }
@@ -919,6 +919,8 @@ final class AppState {
                 wanted = instead
                 renderer = instead
             }
+            do { try bottle.validateRendererVersion(for: wanted, in: engine) }
+            catch { fail(error); return }
             switch wanted.availability(in: engine) {
             case .available:
                 break
@@ -928,7 +930,7 @@ final class AppState {
             case .notShipped:
                 // The mode the game's recipe names comes first: the per-game mode a player chose on another route
                 // follows the game to an engine that lacks it (D3DMetal, on the native arm64 line).
-                let named = [bottle.settings.launchRenderer(for: entry), fixRecipe(for: item)?.renderer]
+                let named = [bottle.settings.launchRenderer(for: entry), applicableRecipe(for: item)?.renderer]
                     .compactMap { $0 }.first { $0.availability(in: engine) == .available }
                 let instead = named ?? Renderer.fallback(for: wanted, in: engine)
                 appendLog("\(item.title): \(wanted.unavailableReason(in: engine) ?? "") Playing with \(GamePageCopy.plainName(instead)).")
@@ -944,7 +946,7 @@ final class AppState {
         case .epic:
             guard let game = epicOwned.first(where: { $0.app_name == item.epicAppName }) else { return }
             epicPlay(game, in: bottle, renderer: renderer,
-                     throughEpicLauncherStandIn: fixRecipe(for: item)?.requires?.contains("rockstar") == true)
+                     throughEpicLauncherStandIn: applicableRecipe(for: item)?.requires?.contains("rockstar") == true)
         case .gog:
             gogPlay(item, in: bottle, renderer: renderer)
         case .pin:
@@ -1430,7 +1432,7 @@ final class AppState {
         startDiscordWatch()
         startMacLaunchWatch()
         libraryPlays = libraryStore.load()
-        libraryOverrides = libraryStore.rendererOverrides()
+        libraryOverrides = libraryStore.rendererPreferences()
         libraryLaunchArgs = libraryStore.launchArguments()
         libraryDisplays = libraryStore.displayChoices()
         hiddenItems = libraryStore.hiddenIDs()
@@ -1447,7 +1449,7 @@ final class AppState {
     }
 
     func engine(for bottle: Bottle) -> InstalledEngine? {
-        ((try? engineStore.engine(bottle.settings.engineID)) ?? defaultEngine)?.selecting(bottle.settings.rendererPackages)
+        ((try? engineStore.engine(bottle.settings.engineID)) ?? defaultEngine)?.selecting(bottle.rendererPackages)
     }
 
     /// The engine new bottles get and the sidebar shows: the one the bundled manifest names when
@@ -1493,7 +1495,7 @@ final class AppState {
     var installedRendererIDs: Set<String> = []
 
     func downloadEngine(_ manifest: EngineManifest) {
-        guard !busy, manifest.family != .highball,
+        guard !busy, engineMenu()?.exactChoice(for: manifest.id)?.custom == false,
               Self.knownManifests.contains(where: { $0.id == manifest.id }) else { return }
         if let installed = engines.first(where: { $0.id == manifest.id }) {
             if !installed.isComplete { reinstallEngine(manifest.id) }
@@ -1570,7 +1572,7 @@ final class AppState {
             // Bottles whose engine offers something the new default does not (the GPTK 4 line's
             // D3DMetal 4): they go to their own line's newest revision instead, after this loop.
             var leftBehind: [(Bottle, InstalledEngine)] = []
-            for var bottle in try bottleStore.list() where bottle.settings.engineID != fresh.id {
+            for var bottle in try bottleStore.list() where bottle.settings.engineID != fresh.id && !bottle.settings.engineVersionPinned {
                 guard let bottleEngine = installedNow.first(where: { $0.id == bottle.settings.engineID }) else {
                     await MainActor.run { self.appendLog("bottle '\(bottle.name)' stays on \(bottle.settings.engineID): that engine is not installed here, so this build cannot tell whether its Wine matches") }
                     continue
@@ -1650,7 +1652,7 @@ final class AppState {
         guard bottle.settings.engineID == stale.settings.engineID else {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
-        try await RendererStore(paths: paths).prepare(for: target.manifest) { name, received, total in
+        try await RendererStore(paths: paths).prepare(for: target.manifest, pins: bottle.settings.rendererPackages) { name, received, total in
             Task { @MainActor in self.reportDownload(name, received: received, total: total) }
         }
         let sourceID = bottle.settings.engineID
@@ -1678,6 +1680,7 @@ final class AppState {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
         latest.settings.engineID = target.id
+        latest.settings.engineVersionPinned = engineMenu()?.isHistorical(target.id) == true
         latest.settings.adaptGraphics(to: target)
         if !latest.supportsDLSS(engine: target) { latest.settings.dlssEnabled = false }
         try latest.save()
@@ -2003,7 +2006,7 @@ final class AppState {
     /// about to be installed into an environment on a different Wine build. Nothing downloads
     /// or re-runs the Windows setup without asking: the ask offers a new environment on that
     /// engine (other programs untouched) or moving this one.
-    /// `item` is the game Play was starting, nil when a fix's own button asked. `fit` is an
+    /// `item` is the game Play was starting, nil when a recipe's own button asked. `fit` is an
     /// environment already on the right engine that the ask offers first, worked out when the
     /// ask is raised: reading engines from disk inside the alert kept it from ever showing.
     var pendingEngine: (recipe: PeatKit.Recipe, bottle: Bottle, manifest: EngineManifest, item: LibraryItem?, fit: Bottle?)?
@@ -2030,9 +2033,9 @@ final class AppState {
     }
 
     /// A recipe naming an engine this build does not ship: the database moved ahead of the
-    /// app (The Last Flame's fix needs r11, which 0.9.33 was the first to carry). The ask
+    /// app (The Last Flame's recipe needs r11, which 0.9.33 was the first to carry). The ask
     /// points at Check for Updates; `play` is the game Play was launching, so the owner can
-    /// still run it without the fix, or nil when the page's own button asked for the fix.
+    /// still run it without the recipe, or nil when the page's own button asked for the recipe.
     var pendingUpdate: (recipe: PeatKit.Recipe, engineID: String, play: (item: LibraryItem, bottle: Bottle, renderer: Renderer?)?)?
 
     /// A game whose recipe pins a preview engine this Mac does not see yet, asked from Play (previewOffer).
@@ -2063,7 +2066,7 @@ final class AppState {
             play(pending.item, renderer: pending.renderer)
             return
         }
-        appendLog("\(pending.item.title): its fix needs the \(pending.manifest.id) preview engine; playing without it.")
+        appendLog("\(pending.item.title): its recipe needs the \(pending.manifest.id) preview engine; playing without it.")
         launch(pending.item, in: pending.bottle, renderer: pending.renderer)
     }
 
@@ -2074,7 +2077,7 @@ final class AppState {
     func playWithoutMacOSFix() {
         guard let pending = pendingMacOS else { return }
         pendingMacOS = nil
-        appendLog("\(pending.item.title): its fix needs macOS \(pending.floor) or later; playing without it.")
+        appendLog("\(pending.item.title): its recipe needs macOS \(pending.floor) or later; playing without it.")
         launch(pending.item, in: pending.bottle, renderer: pending.renderer)
     }
 
@@ -2211,12 +2214,12 @@ final class AppState {
     @MainActor final class CarryFlag { var value = false }
 
     /// The update ask's way out that keeps playing: the game launches as it would have before
-    /// the recipe existed, on the current engine, and the log says which fix it went without.
-    func playWithoutTheFix() {
+    /// the recipe existed, on the current engine, and the log says which recipe it went without.
+    func playWithoutTheRecipe() {
         guard let pending = pendingUpdate else { return }
         pendingUpdate = nil
         guard let play = pending.play else { return }
-        appendLog("\(play.item.title): its fix needs the \(pending.engineID) engine, which this Peat does not ship; playing without it.")
+        appendLog("\(play.item.title): its recipe needs the \(pending.engineID) engine, which this Peat does not ship; playing without it.")
         launch(play.item, in: play.bottle, renderer: play.renderer)
     }
 
@@ -2237,7 +2240,7 @@ final class AppState {
         return EnvironmentFit.best(candidates).flatMap { c in bottles.first { $0.name == c.name } }
     }
 
-    /// The ask's way out through an environment that already fits: the fix goes in first when it
+    /// The ask's way out through an environment that already fits: the recipe goes in first when it
     /// is missing (for Mirror's Edge Catalyst that is the EA app), then the game plays there, or
     /// that environment's Steam is asked to install it.
     func useEnvironment(_ env: Bottle, for recipe: PeatKit.Recipe, item: LibraryItem) {
@@ -2310,7 +2313,7 @@ final class AppState {
         guard let (item, _, engine) = pendingD3DMetal else { return }
         pendingD3DMetal = nil
         acceptGPTK(engine: engine)
-        play(item, renderer: .d3dmetal)   // through play, so a fix recipe still applies
+        play(item, renderer: .d3dmetal)   // through play, so a recipe still applies
     }
 
     /// The other graphics mode the row recorded as working, when the person declines D3DMetal.
@@ -2340,7 +2343,8 @@ final class AppState {
 
     /// An explicit selection applies to this environment only; nil uses the creation default.
     /// An engine that is not installed downloads first, carrying accepted licences forward.
-    func createBottle(name: String, recipeID: String?, engineID: String? = nil, renderer: Renderer? = nil, completed: @escaping @MainActor () -> Void = {}) {
+    func createBottle(name: String, recipeID: String?, engineID: String? = nil, renderer: Renderer? = nil,
+                      rendererPackageID: String? = nil, completed: @escaping @MainActor () -> Void = {}) {
         guard !busy else {
             fail(PeatError.failed(L("Peat is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
         }
@@ -2357,6 +2361,7 @@ final class AppState {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
+        let pinEngine = engineMenu()?.isHistorical(target.id) == true
         runBusy(String(format: L("Creating the %@ environment — first boot takes about 90 seconds"), name),
                 done: DoneState(title: String(format: L("The %@ environment is ready"), name), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
@@ -2370,7 +2375,8 @@ final class AppState {
                 fresh = installed
             }
             guard let engine = fresh ?? existing else { throw PeatError.missing("engine \(target.id)") }
-            let bottle = try await bottleStore.create(name: name, engine: engine, renderer: renderer)
+            let bottle = try await bottleStore.create(name: name, engine: engine, renderer: renderer,
+                                                      rendererPackageID: rendererPackageID, pinEngineVersion: pinEngine)
             await MainActor.run { self.appendLog("bottle created") }
             if let recipeID, let recipe = Self.recipe(recipeID) {
                 var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
@@ -2387,7 +2393,7 @@ final class AppState {
     var applyingRecipe: (id: String, bottle: String)?
 
     /// Whether `component` is being installed in `bottle` now: applied itself, or pulled in by the
-    /// recipe being applied (a game's fix that requires .NET Framework 4.8) and not yet done. A new
+    /// recipe being applied (a game's recipe that requires .NET Framework 4.8) and not yet done. A new
     /// environment's setup runs its recipes without this, so it is not covered.
     func isApplying(_ component: PeatKit.Recipe, in bottle: Bottle) -> Bool {
         guard let applying = applyingRecipe, applying.bottle == bottle.name else { return false }
@@ -2415,7 +2421,7 @@ final class AppState {
         runRecipe(recipe, in: bottle, engine: engine, done: done)
     }
 
-    /// Use the same install UI and cancellation as a built-in fix, but never
+    /// Use the same install UI and cancellation as a built-in recipe, but never
     /// resolve a reviewed local ID through the built-in lookup after a prompt.
     func applyLocalRecipe(_ document: RecipeDocument, to bottle: Bottle) {
         guard let engine = engine(for: bottle), engine.id == bottle.settings.engineID else {
@@ -3245,15 +3251,23 @@ final class AppState {
             appendLog("\(pin.name): playing it as \(item.title) from GOG, for achievements and cloud saves")
             let mode = bottle.settings.launchRenderer(for: gameDB.entry(for: item), requested: pin.renderer,
                                                       gameOverride: rendererOverride(for: item))
+            let bottle = bottle.applying(libraryOverrides[item.id])
+            if let mode, let engine = engine(for: bottle) {
+                do { try bottle.validateRendererVersion(for: mode, in: engine) }
+                catch { fail(error); return }
+            }
             gogPlay(item, in: bottle, renderer: mode, as: covered)
             return
         }
-        guard let engine = engine(for: bottle) else { return }
         // The Programs list can start the pin directly, without going through Play.
         let item = libraryItems.first { $0.pinID == pin.id }
+        let bottle = bottle.applying(item.flatMap { libraryOverrides[$0.id] })
+        guard let engine = engine(for: bottle) else { return }
         let entry = item.flatMap { gameDB.entry(for: $0) }
         let pin = pin.launching(with: bottle.settings.launchRenderer(for: entry, requested: pin.renderer,
                                                                     gameOverride: item.flatMap { rendererOverride(for: $0) }))
+        do { try bottle.validateRendererVersion(for: pin.renderer ?? bottle.settings.renderer, in: engine) }
+        catch { fail(error); return }
         // A pinned program's own mode behind an unaccepted licence gets the same ask as a game's
         // (#61); the runner degrades any other mode the engine lacks, with a note.
         if let wanted = pin.renderer ?? Optional(bottle.settings.renderer),
@@ -3275,7 +3289,7 @@ final class AppState {
         let steamFirstBoot = isSteamUI(pin) && !FileManager.default.fileExists(
             atPath: bottle.driveC.appending(path: "Program Files (x86)/Steam/bin/cef").path)
         let cef = bottle.driveC.appending(path: "Program Files (x86)/Steam/bin/cef")
-        // The database game the library matches this program to keeps its fix's variables, as its
+        // The database game the library matches this program to keeps its recipe's variables, as its
         // page says, with the program's own winning (highball#486).
         let gameEnvironment = pin.environment(withGame: bottle.settings.environment(forGame: entry?.id))
         runBusy(steamFirstBoot ? L("Starting Steam for the first time — it downloads and unpacks its own client") : String(format: L("Starting %@"), pin.name),
@@ -3881,7 +3895,7 @@ final class AppState {
         let store = libraryStore
         store.rekey(from: item.id, to: "pin:\(target.name):\(pin.id.uuidString)", bottle: target.name)
         libraryPlays = store.load()
-        libraryOverrides = store.rendererOverrides()
+        libraryOverrides = store.rendererPreferences()
         libraryLaunchArgs = store.launchArguments()
         libraryDisplays = store.displayChoices()
         appendLog("moved the program \(pin.name) from '\(source.name)' to '\(target.name)'")
@@ -4929,7 +4943,7 @@ final class AppState {
         settings.save(gogStore)
         gogSettings = settings
         let store = libraryStore
-        libraryOverrides = store.rendererOverrides()
+        libraryOverrides = store.rendererPreferences()
         libraryLaunchArgs = store.launchArguments()
         libraryDisplays = store.displayChoices()
         customNames = nameStore.names()

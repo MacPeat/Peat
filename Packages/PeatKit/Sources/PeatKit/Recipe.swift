@@ -206,7 +206,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
     /// Steam game names the game's folder in the environment's own library
     /// ("Program Files (x86)/Steam/steamapps/common/Portal 2/portal2/cfg/autoexec.cfg"). Steam
     /// keeps other library folders too, often on an external disk (0.10.13 gave those a drive
-    /// letter), and a game installed there never got its fix: the file went into a folder on C
+    /// letter), and a game installed there missed its recipe file because it went into a folder on C
     /// the game never reads. When the game's Steam manifest puts it in another library, the file
     /// goes into the game's folder there. The manifest decides, not a folder on C: the old
     /// behaviour left one behind for every game it missed. Every other path, and every game in
@@ -360,7 +360,7 @@ public struct Recipe: Codable, Sendable, Identifiable {
     /// True for a fix Play must never apply on its own: it helps some Macs and breaks others,
     /// so the page offers it under Advanced and the notes say when to try it. The first one is
     /// RaceRoom's newer Direct3D 9 layer (highball-db#60): it rendered the game for one reporter
-    /// and drew it in grayscale for another. An opt-in recipe still counts as the game's fix
+    /// and drew it in grayscale for another. An opt-in recipe still counts as the game's recipe
     /// for the page's wording and for artifact checks once applied.
     public var optIn: Bool?
     public var isOptIn: Bool { optIn ?? false }
@@ -525,7 +525,7 @@ public struct RecipeRunner: Sendable {
     }
 
     /// The renderer a recipe may set, or nil when the user's explicit choice must stand (#29) or
-    /// the bottle's engine cannot run it (#61: a fix recipe set D3DMetal on a bottle whose engine
+    /// the bottle's engine cannot run it (#61: a recipe set D3DMetal on a bottle whose engine
     /// had no licence accepted for it, and every later launch in that bottle died before Wine).
     public static func rendererToApply(recipeRenderer: Renderer?, settings: BottleSettings, available: Bool = true) -> Renderer? {
         guard let r = recipeRenderer, !settings.rendererExplicit, available else { return nil }

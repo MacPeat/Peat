@@ -554,7 +554,7 @@ private extension View {
                 }
             }
             if pending.play != nil {
-                Button(L("Play without the fix")) { state.playWithoutTheFix() }
+                Button(L("Play without the recipe")) { state.playWithoutTheRecipe() }
             }
             Button(L("Not now"), role: .cancel) { state.pendingUpdate = nil }
         } message: { pending in
@@ -876,6 +876,7 @@ struct CreateBottleSheet: View {
     @State private var installSteam = true
     @State private var engineID: String?
     @State private var renderer: Renderer?
+    @State private var rendererPackageID: String?
     @State private var attempted = false
     let sourceEnvironment: String?
 
@@ -887,10 +888,12 @@ struct CreateBottleSheet: View {
 
     var body: some View {
         let menu = state.engineMenu()
-        let selected = menu?.choice(for: engineID ?? state.defaultEngine?.id) ?? menu?.choice(for: menu?.defaultID)
+        let selected = menu?.exactChoice(for: engineID) ?? menu?.choice(for: state.defaultEngine?.id)
+            ?? menu?.choice(for: menu?.defaultID)
         let installed = state.engines.first { $0.id == selected?.id }
         let manifest = installed?.manifest ?? AppState.knownManifests.first { $0.id == selected?.id }
-        let graphics = installed?.graphicsChoices ?? manifest?.graphicsChoices(in: state.rendererStore) ?? []
+        let pins = renderer.flatMap { mode in rendererPackageID.map { [mode.rawValue: $0] } } ?? [:]
+        let graphics = manifest?.graphicsChoices(in: state.rendererStore, installed: installed, pins: pins) ?? []
         let needsDownload = selected?.installed == false || graphics.contains {
             $0.download != nil && ($0.download?.isStandard == true || $0.mode == renderer)
         }
@@ -902,7 +905,7 @@ struct CreateBottleSheet: View {
             }
             if let menu, let selected, let manifest {
                 EngineChooser(menu: menu, selected: selected) { id in
-                    if engineID != id { renderer = nil }
+                    if engineID != id { renderer = nil; rendererPackageID = nil }
                     engineID = id
                 }
                 .disabled(state.busy)
@@ -911,7 +914,10 @@ struct CreateBottleSheet: View {
                 }.first
                 GraphicsBackendPicker(bottle: nil, manifest: manifest, options: graphics,
                                       automatic: initial.map { "\(L("Automatic")) · \($0)" } ?? L("Automatic"),
-                                      selection: $renderer)
+                                      selection: renderer, pins: pins) { mode, version in
+                    renderer = mode
+                    rendererPackageID = version?.packageID
+                }
             } else {
                 Text(L("No engine is installed yet. Reinstall Peat, or restart it to finish setup."))
                     .font(.callout).foregroundStyle(.secondary)
@@ -944,7 +950,8 @@ struct CreateBottleSheet: View {
                     guard let id = selected?.id else { return }
                     attempted = true
                     state.errorMessage = nil
-                    state.createBottle(name: name, recipeID: installSteam ? "steam" : nil, engineID: id, renderer: renderer) { dismiss() }
+                    state.createBottle(name: name, recipeID: installSteam ? "steam" : nil, engineID: id, renderer: renderer,
+                                       rendererPackageID: rendererPackageID) { dismiss() }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(nameProblem != nil || state.busy || selected?.selectable != true)

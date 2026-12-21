@@ -50,9 +50,9 @@ final class GamePageCopyTests: EnglishCopyTestCase {
         XCTAssertFalse(community.isBlocked)
     }
 
-    /// An opt-in fix is never Play's to apply (highball-db#60): the page says so instead of
+    /// An opt-in recipe is never Play's to apply (highball-db#60): the page says so instead of
     /// listing steps Play will not take, and decoding keeps the flag.
-    func testAnOptInFixIsLeftToTheOwner() throws {
+    func testAnOptInRecipeIsLeftToTheOwner() throws {
         let e = try entry(#"{"id":"x","title":"X","steam_appid":1,"status":"community","renderer":"dxvk"}"#)
         var recipe = Recipe(id: "x", kind: .game, title: "Modern Direct3D 9", steps: [
             .copy(from: "renderers/d9vk-modern/wine/x86_64-windows/d3d9.dll", to: "game/d3d9.dll", asNative: true),
@@ -62,10 +62,10 @@ final class GamePageCopyTests: EnglishCopyTestCase {
         let items = GamePageCopy.willDo(e, recipe: recipe, applied: false, bottleRenderer: .dxvk, osMajor: 26)
         XCTAssertEqual(items.map(\.text), [
             "Use DXVK (Vulkan on Metal), the way it was verified",
-            "Leave the optional Modern Direct3D 9 fix alone; it is under Game settings for when the notes say your Mac needs it",
+            "The Modern Direct3D 9 recipe is optional. You can apply it in Game settings.",
         ])
         let done = GamePageCopy.willDo(e, recipe: recipe, applied: true, bottleRenderer: .dxvk, osMajor: 26)
-        XCTAssertEqual(done[1].text, "Keep the Modern Direct3D 9 fix you applied under Game settings")
+        XCTAssertEqual(done[1].text, "Keep the Modern Direct3D 9 recipe you applied under Game settings")
         XCTAssertTrue(done[1].done)
         let json = #"{"id":"x","kind":"game","title":"t","optIn":true,"steps":[{"type":"note","text":"n"}]}"#
         let decoded = try JSONDecoder.peat.decode(Recipe.self, from: Data(json.utf8))
@@ -74,21 +74,21 @@ final class GamePageCopyTests: EnglishCopyTestCase {
         XCTAssertFalse(plain.isOptIn, "absent means Play applies it, as every recipe before")
     }
 
-    func testGameFixModeIsDistinctFromThePlayersChoice() throws {
+    func testGameRecipeModeIsDistinctFromThePlayersChoice() throws {
         let e = try entry(#"{"id":"x","title":"X","status":"community","renderer":"dxvk"}"#)
         let plan = GamePageCopy.willDo(e, recipe: nil, applied: true, bottleRenderer: .dxmt, explicit: true, recipeRenderer: .d3dmetal)
-        XCTAssertEqual(plan.first?.text, "This game's fix uses Apple's DirectX 12 support. The environment stays on DXMT (DirectX 11 on Metal)")
+        XCTAssertEqual(plan.first?.text, "This game's recipe uses Apple's DirectX 12 support. The environment stays on DXMT (DirectX 11 on Metal)")
         let manual = GamePageCopy.willDo(e, recipe: nil, applied: true, bottleRenderer: .dxmt,
                                          gameOverride: .dxvk, recipeRenderer: .d3dmetal)
         XCTAssertTrue(manual.first?.text.contains("set by you") == true)
         let ask = GamePageCopy.d3dMetalAsk(title: "X", entry: e, recipeRenderer: .d3dmetal)
-        XCTAssertTrue(ask.contains("The fix for X requests D3DMetal for this game only."))
+        XCTAssertTrue(ask.contains("The recipe for X requests D3DMetal for this game only."))
         XCTAssertFalse(ask.contains("environment"))
     }
 
     func testWillDoListsRendererArgsAndRecipeSteps() throws {
         let e = try entry(#"{"id":"x","title":"X","steam_appid":1,"status":"verified-local","renderer":"dxmt","launchArgs":["-windowed"]}"#)
-        let recipe = Recipe(id: "x", kind: .game, title: "X fix", steps: [
+        let recipe = Recipe(id: "x", kind: .game, title: "X recipe", steps: [
             .winetricks(verbs: ["vcrun2022"], slow: "about a minute"),
             .environment(name: "MVK_SHADOW_IMPORT", value: "1"),
             .note("Alt-tab twice if the window stays black"),

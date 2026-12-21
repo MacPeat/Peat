@@ -96,7 +96,7 @@ public enum GamePageCopy {
         public init(text: String, cost: String? = nil, done: Bool = false) { self.text = text; self.cost = cost; self.done = done }
     }
 
-    /// What Play applies, in order, from the row and the fix recipe. `applied` means the recipe
+    /// What Play applies, in order, from the row and the recipe. `applied` means the recipe
     /// already ran in this environment, so its steps read as done.
     /// `needsDirect3D12`: the program only has Direct3D 12 (`ProgramNeeds.wantsDirect3D12`), so a
     /// mode without it gives way at Play (`Renderer.direct3D12TakeOver`) and the plan says so.
@@ -113,7 +113,7 @@ public enum GamePageCopy {
         } else if let gameOverride {
             items.append(WillDo(text: L10n.format("Use %@ for this game (set by you); the environment stays on %@", String(describing: plainName(gameOverride)), String(describing: plainName(bottleRenderer)))))
         } else if let recipeRenderer {
-            items.append(WillDo(text: L10n.format("This game's fix uses %@. The environment stays on %@", plainName(recipeRenderer), plainName(bottleRenderer))))
+            items.append(WillDo(text: L10n.format("This game's recipe uses %@. The environment stays on %@", plainName(recipeRenderer), plainName(bottleRenderer))))
         } else if givesWay {
             // The launch switches (Renderer.direct3D12TakeOver); the plan must not promise the
             // environment's mode for a game that cannot run in it.
@@ -137,11 +137,11 @@ public enum GamePageCopy {
             items.append(WillDo(text: L10n.format("Start it with %@", String(describing: args.joined(separator: " ")))))
         }
         if let recipe, recipe.isOptIn {
-            // Play does not touch an opt-in fix; the page says so rather than listing steps
+            // Play does not touch an opt-in recipe; the page says so rather than listing steps
             // Play will not take.
             items.append(WillDo(text: applied
-                                ? L10n.format("Keep the %@ fix you applied under Game settings", String(describing: recipe.title))
-                                : L10n.format("Leave the optional %@ fix alone; it is under Game settings for when the notes say your Mac needs it", String(describing: recipe.title)),
+                                ? L10n.format("Keep the %@ recipe you applied under Game settings", String(describing: recipe.title))
+                                : L10n.format("The %@ recipe is optional. You can apply it in Game settings.", String(describing: recipe.title)),
                                 done: applied))
         } else if let recipe {
             // A route's list of switches says nothing to a reader as 28 lines (Forza Horizon 6's emulator switches).
@@ -254,7 +254,7 @@ extension GamePageCopy {
     public static func d3dMetalAsk(title: String, entry: GameDBEntry?, recipeRenderer: Renderer? = nil) -> String {
         let consequence: String
         if recipeRenderer == .d3dmetal {
-            consequence = L10n.format("The fix for %@ requests D3DMetal for this game only.", title)
+            consequence = L10n.format("The recipe for %@ requests D3DMetal for this game only.", title)
         } else if entry?.effectiveRenderer() == .d3dmetal {
             consequence = otherWorkingRenderer(entry).map {
                 L10n.format("Without it, %@ still runs on %@, which was recorded as working, but slower.", title, plainName($0))

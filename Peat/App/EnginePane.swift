@@ -129,10 +129,11 @@ private struct InstalledEngineRow: View {
                     .background(PeatTheme.accent.opacity(isDefault ? 0.12 : 0), in: RoundedRectangle(cornerRadius: 9))
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(engine.manifest.settingsTitle)
+                    Text(state.engineMenu(currentID: engine.id)?.assignmentLabel ?? engine.manifest.settingsTitle)
                         .font(isDefault ? .title2.weight(.semibold) : .body.weight(.medium))
                         .textSelection(.enabled)
                     Text(usage).font(.callout).foregroundStyle(.secondary)
+                    EngineDownloadVersions(id: engine.id)
                 }
                 .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
@@ -219,6 +220,7 @@ private struct EngineUpdateRow: View {
                     .fontWeight(.medium)
                 Text(repair ? L("Reinstall the engine to restore its files.") : L("Your existing environments keep their version of Wine."))
                     .font(.callout).foregroundStyle(.secondary)
+                if !repair { EngineDownloadVersions(id: update.id) }
             }
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)

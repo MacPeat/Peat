@@ -2,7 +2,13 @@
 
 A recipe is one JSON object. The [v1 schema](../schemas/recipe-v1.schema.json) describes shareable files, including the files in [peat-compatibility](https://github.com/MacPeat/peat-compatibility/tree/main/recipes). Peat resolves package and profile IDs against [the catalog in the app](../Packages/PeatCatalog). You can test [this example](examples/local-note.json) without installing any software.
 
-## Try a local version of a fix
+## Renderer and engine versions
+
+The recipe’s `gameRenderer` names a renderer, such as `d3dmetal`. Peat resolves its version against the selected engine. **Game settings → Renderer → Choose version…** overrides the version for that game. Choosing **Recipe** clears the override and restores the recipe’s renderer with the environment’s version. MetalSharp and legacy Highball engines supply their own renderer versions.
+
+A recipe can request an engine build. A later revision of the same line can satisfy that request if it provides the required components. For example, the Age of Empires IV recipe names CrossOver r36, and r38 supplies its graphics components through shared packages.
+
+## Try a local recipe
 
 1. Open **Settings → Recipes**. Find the built-in recipe, open its **…** menu and choose **Export Recipe…**.
 2. Edit the JSON. Keep the ID and kind to try a local version of that recipe. For Age of Empires IV, keep `age-of-empires-iv-anniversary-edition` and `game`.
@@ -10,7 +16,7 @@ A recipe is one JSON object. The [v1 schema](../schemas/recipe-v1.schema.json) d
 4. Choose **Review…** on the local copy. Pick an environment, check the selected route and choose **Apply Local Recipe**. This action can run installers, change files and update settings. An engine requirement must be satisfied by the environment you select.
 5. To return to the shipped version, choose **Restore Built-In…** on the built-in row. Pick the same environment and choose **Apply Built-In**.
 
-Importing or replacing a file runs no steps. Each environment keeps its applied revision until you apply a different one. Play never runs local files automatically. Restoring a game fix replaces the scoped variables and the recipe’s graphics choice. It cannot undo installations, registry edits or file changes. Removing the saved copy only deletes `$PEAT_HOME/recipes/<id>.json`. You can still restore the built-in recipe from its own row.
+Importing or replacing a file runs no steps. Each environment keeps its applied revision until you apply a different one. Play never runs local files automatically. Restoring a recipe replaces the scoped variables and the recipe’s graphics choice. It cannot undo installations, registry edits or file changes. Removing the saved copy only deletes `$PEAT_HOME/recipes/<id>.json`. You can still restore the built-in recipe from its own row.
 
 ## Terminal
 

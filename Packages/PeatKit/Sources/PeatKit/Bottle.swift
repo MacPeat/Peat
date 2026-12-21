@@ -301,7 +301,7 @@ public struct Pin: Codable, Sendable, Identifiable, Hashable {
 
     /// What a launch of this program carries: the variables the database game it is matched to got
     /// from its fix, then the program's own, which win. A program added by hand ran with its own
-    /// variables only, so its game's page listed the fix's variables as applied while the launch
+    /// variables only, so its game's page listed the recipe's variables as applied while the launch
     /// dropped them, and Forza Horizon 6 started that way crashed on D3DMetal's default graphics card
     /// (highball#486).
     public func environment(withGame gameVariables: [String: String]) -> [String: String] {
@@ -402,6 +402,8 @@ public struct BottleSettings: Codable, Sendable {
     public internal(set) var needsSave = false
     public var name: String
     public var engineID: String
+    /// Older environments remain eligible for compatible updates until explicitly pinned.
+    public var engineVersionPinned = false
     public var renderer: Renderer = .dxmt
     /// True once the user explicitly chose a renderer (settings picker, CLI set/create flag).
     /// Recipes then keep their hands off it: a launcher recipe silently replacing an explicit
@@ -509,7 +511,7 @@ public struct BottleSettings: Codable, Sendable {
     public func usesLocalRecipe(_ id: String) -> Bool { localRecipeRevisions?[id] != nil }
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -541,6 +543,7 @@ public struct BottleSettings: Codable, Sendable {
         formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
         name = try c.decode(String.self, forKey: .name)
         engineID = try c.decode(String.self, forKey: .engineID)
+        engineVersionPinned = try c.decodeIfPresent(Bool.self, forKey: .engineVersionPinned) ?? false
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
         rendererPackages = try c.decodeIfPresent([String: String].self, forKey: .rendererPackages) ?? [:]
@@ -615,6 +618,32 @@ public struct Bottle: Sendable {
     public let url: URL
     public var settings: BottleSettings
 
+    // Per-launch only. Saving settings during prefix setup must never persist a game's version.
+    private var gameRenderer: RendererPreference?
+
+    public func applying(_ preference: RendererPreference?) -> Self {
+        var copy = self
+        copy.gameRenderer = preference
+        return copy
+    }
+
+    public var rendererPackages: [String: String] {
+        var pins = settings.rendererPackages
+        if let gameRenderer, let version = gameRenderer.version {
+            pins[gameRenderer.mode.rawValue] = version.packageID
+        }
+        return pins
+    }
+
+    /// An exact game pin survives an engine change, but must never launch a
+    /// different package (including one bundled in the new engine) silently.
+    public func validateRendererVersion(for mode: Renderer, in engine: InstalledEngine) throws {
+        guard let gameRenderer, gameRenderer.mode == mode, let id = gameRenderer.version?.packageID else { return }
+        guard engine.selecting(rendererPackages).selectedPackage(for: mode)?.id == id else {
+            throw PeatError.failed(L10n.format("%@ is unavailable for this engine. Download it or choose another version in Game settings → Renderer.", id))
+        }
+    }
+
     public var name: String { settings.name }
     public var driveC: URL { url.appending(path: "drive_c", directoryHint: .isDirectory) }
     public var settingsURL: URL { url.appending(path: "bottle.json") }
@@ -665,7 +694,7 @@ public struct Bottle: Sendable {
     /// never leave an environment where nothing starts (#61: a recipe had set D3DMetal on a
     /// bottle whose engine had no licence accepted for it, and every launch died before Wine).
     public func effectiveRenderer(requested: Renderer?, engine: InstalledEngine) throws -> (renderer: Renderer, note: String?) {
-        let engine = engine.selecting(settings.rendererPackages)
+        let engine = engine.selecting(rendererPackages)
         if let requested {
             if let why = requested.unavailableReason(in: engine) { throw PeatError.missing(why) }
             return (requested, nil)
@@ -813,7 +842,7 @@ public struct Bottle: Sendable {
 
     public func environment(engine: InstalledEngine, renderer: Renderer? = nil,
                             extra: [String: String] = [:], refreshRate: Int? = nil) throws -> [String: String] {
-        let engine = engine.selecting(settings.rendererPackages)
+        let engine = engine.selecting(rendererPackages)
         let effective = try effectiveRenderer(requested: renderer, engine: engine).renderer
         var env = engine.baseEnvironment()
         env["WINEPREFIX"] = url.path
@@ -1016,7 +1045,7 @@ public struct Bottle: Sendable {
 
     /// The renderer-specific bridge files that make the DLSS switch actionable in this engine.
     public func supportsDLSS(engine: InstalledEngine, renderer: Renderer? = nil) -> Bool {
-        let engine = engine.selecting(settings.rendererPackages)
+        let engine = engine.selecting(rendererPackages)
         let selected = renderer ?? settings.renderer
         guard let dir = engine.rendererDir(selected.rawValue) else { return false }
         switch selected {
@@ -1176,7 +1205,7 @@ public struct Bottle: Sendable {
     /// signs is linked into ngxCoreDir as nvngx.dll and _nvngx.dll, and its unix half is aliased as
     /// _nvngx.so, the name Wine looks for when the core loads.
     public func prepareDLSSBridge(engine: InstalledEngine, renderer: Renderer) throws {
-        let engine = engine.selecting(settings.rendererPackages)
+        let engine = engine.selecting(rendererPackages)
         guard settings.dlssEnabled, renderer == .d3dmetal,
               supportsDLSS(engine: engine, renderer: renderer),
               let dir = engine.rendererDir("d3dmetal") else { return }
@@ -1290,6 +1319,7 @@ extension BottleSettings {
         rendererPackages = rendererPackages.filter { mode, id in
             supported.contains { $0.id == id && $0.mode.rawValue == mode }
         }
+        let engine = engine.selecting(rendererPackages)
         if !rendererExplicit || renderer.availability(in: engine) == .notShipped {
             renderer = Renderer.defaultMode(for: engine)
             rendererExplicit = false

@@ -10,6 +10,71 @@ extension BundledData {
 }
 
 final class RuntimeGraphicsTests: XCTestCase {
+    func testVersionListsRespectWineBuildAndBundledGraphics() throws {
+        let data = try BundledData.shared
+        let crossOver = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r38" })
+        let legacy = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r36" })
+        XCTAssertEqual(crossOver.rendererVersions(for: .d3dmetal).map(\.id), ["d3dmetal-4.0b4", "d3dmetal-4.0b3"])
+        XCTAssertEqual(data.defaultEngine.rendererVersions(for: .d3dmetal).map(\.id),
+                       ["d3dmetal-4.0b4", "d3dmetal-4.0b3", "d3dmetal-4.0b2"])
+        XCTAssertTrue(legacy.rendererVersions(for: .d3dmetal).isEmpty)
+        XCTAssertTrue(data.engines.filter { $0.family == .metalSharp }.allSatisfy { $0.rendererVersions(for: .d3dmetal).isEmpty })
+        let groups = RendererPackage.downloadGroups(data.rendererPackages)
+        XCTAssertEqual(groups.filter { $0.first?.mode == .dxmt }.count, 2)
+        XCTAssertEqual(groups.first { $0.first?.mode == .d3dmetal }?.map(\.id),
+                       data.defaultEngine.rendererVersions(for: .d3dmetal).map(\.id))
+    }
+
+    func testGameVersionOverridesOnlyItsOwnLaunchAndSurvivesReload() throws {
+        let data = try BundledData.shared
+        let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let store = RendererStore(paths: paths)
+        let library = LibraryStore(paths: paths)
+        let engine = InstalledEngine(manifest: data.defaultEngine, root: paths.engine(data.defaultEngine.id))
+        let previous = try XCTUnwrap(data.rendererPackages.first { $0.id == "d3dmetal-4.0b3" })
+        let standard = try XCTUnwrap(data.rendererPackages.first { $0.id == "d3dmetal-4.0b4" })
+        for package in [previous, standard] {
+            try FileManager.default.createDirectory(at: store.directory(package).appending(path: "d3dmetal/wine"),
+                                                    withIntermediateDirectories: true)
+        }
+        try store.accept(license: "apple-gptk-license-2023-08-17")
+        var bottle = Bottle(url: paths.home, settings: BottleSettings(name: "Steam", engineID: engine.id))
+        bottle.settings.engineVersionPinned = true
+        library.setRendererOverride(.d3dmetal, for: "steam:1", version: .pinned(previous.id))
+        library.setRendererOverride(.d3dmetal, for: "steam:2")
+        let games = LibraryStore(paths: paths).rendererPreferences()
+        let first = bottle.applying(games["steam:1"])
+        let second = bottle.applying(games["steam:2"])
+        try first.validateRendererVersion(for: .d3dmetal, in: engine)
+        let old = try first.environment(engine: engine, renderer: .d3dmetal)
+        let current = try second.environment(engine: engine, renderer: .d3dmetal)
+        XCTAssertTrue(try XCTUnwrap(old["WINEDLLPATH_PREPEND"]).contains(previous.id))
+        XCTAssertTrue(try XCTUnwrap(current["WINEDLLPATH_PREPEND"]).contains(standard.id))
+        XCTAssertNotNil(SteamRestart.reason(live: old, wanted: current, wantedRenderer: "D3DMetal"))
+        try first.save()
+        let saved = try Bottle.load(paths.home)
+        XCTAssertTrue(saved.settings.engineVersionPinned)
+        XCTAssertTrue(saved.rendererPackages.isEmpty)
+        bottle.settings.rendererPackages["d3dmetal"] = previous.id
+        library.setRendererOverride(.d3dmetal, for: "steam:1", version: .recommended)
+        let recommended = bottle.applying(library.rendererPreferences()["steam:1"])
+        XCTAssertNil(recommended.rendererPackages["d3dmetal"])
+        XCTAssertEqual(bottle.applying(games["steam:2"]).rendererPackages["d3dmetal"], previous.id)
+        library.setRendererOverride(.d3dmetal, for: "steam:1", version: .pinned("missing"))
+        let stale = bottle.applying(library.rendererPreferences()["steam:1"])
+        XCTAssertThrowsError(try stale.validateRendererVersion(for: .d3dmetal, in: engine))
+        library.rekey(from: "steam:1", to: "other", bottle: nil)
+        XCTAssertEqual(library.rendererPreferences()["other"]?.version, .pinned("missing"))
+        library.rekey(from: "other", to: "steam:2", bottle: nil)
+        XCTAssertNil(library.rendererPreferences()["steam:2"]?.version)
+        library.setRendererOverride(.d3dmetal, for: "steam:1", version: .pinned(previous.id))
+        library.setRendererOverride(.dxmt, for: "steam:1")
+        XCTAssertNil(library.rendererPreferences()["steam:1"]?.version)
+        library.setRendererOverride(nil, for: "steam:1")
+        XCTAssertNil(library.rendererPreferences()["steam:1"])
+    }
+
     func testWineAndRenderersAreIndependent() throws {
         let data = try BundledData.shared
         let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))

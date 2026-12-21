@@ -309,7 +309,7 @@ private struct RecipeReviewSheet: View {
                 if let unavailable {
                     Label(unavailable, systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
                 } else if request.builtIn, bottle?.settings.usesLocalRecipe(recipe.id) == true {
-                    Text(L("Applying the built-in version replaces this environment’s local fix. It cannot undo installers, registry edits or file changes."))
+                    Text(L("Applying the built-in version replaces this environment’s local recipe. It cannot undo installers, registry edits or file changes."))
                 }
             }
             Divider()

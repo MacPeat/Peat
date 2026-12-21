@@ -24,7 +24,7 @@ struct EngineCPUChooser: View {
 
     var body: some View {
         if group.variants.count > 1 {
-            Picker(L("CPU translation"), selection: Binding(get: { selected.id }, set: select)) {
+            Picker(L("CPU translation"), selection: Binding(get: { group.preferred(arch: selected.arch)?.id ?? selected.id }, set: select)) {
                 ForEach(group.variants) { variant in
                     Text(verbatim: variant.cpuName).tag(variant.id)
                 }
@@ -42,18 +42,29 @@ struct EngineChooser: View {
     let select: @MainActor @Sendable (String) -> Void
 
     var body: some View {
-        if let group = menu.group(for: selected.id) {
+        if let group = menu.familyGroup(for: selected.id) {
             VStack(alignment: .leading, spacing: 10) {
-                Picker(L("Engine"), selection: Binding(
-                    get: { group.id },
-                    set: { id in
-                        let next = menu.groups.first { $0.id == id }
-                        if let choice = next?.preferred(arch: menu.current?.arch) { select(choice.id) }
+                LabeledContent(L("Engine")) {
+                    Menu {
+                        ForEach(menu.groups) { option in
+                            Button {
+                                if option.id != group.id, let next = option.preferred(arch: menu.current?.arch) {
+                                    select(next.id)
+                                }
+                            } label: {
+                                if option.id == group.id { Label(option.name, systemImage: "checkmark") }
+                                else { Text(verbatim: option.name) }
+                            }
+                        }
+                        if menu.versions(for: selected.id).count > 1 {
+                            Divider()
+                            EngineVersionMenu(menu: menu, id: selected.id, select: select)
+                        }
+                    } label: {
+                        Text(verbatim: group.name)
                     }
-                )) {
-                    ForEach(menu.groups) { option in
-                        Text(verbatim: option.name).tag(option.id)
-                    }
+                    .accessibilityLabel(L("Engine"))
+                    .accessibilityValue(group.name)
                 }
                 EngineCPUChooser(group: group, selected: selected, select: select)
                 Text(verbatim: details(group))
@@ -65,7 +76,11 @@ struct EngineChooser: View {
 
     private func details(_ group: EngineMenu.Group) -> String {
         var labels = [String]()
-        if let version = group.version { labels.append(version) }
+        if let version = group.version, menu.group(for: selected.id) != nil { labels.append(version) }
+        if let revision = selected.revisionLabel { labels.append(revision) }
+        if menu.isHistorical(selected.id) {
+            labels.append(menu.current?.id == selected.id ? L("Previous build") : L("Pinned"))
+        }
         if group.variants.count == 1, group.name != selected.cpuName { labels.append(selected.cpuName) }
         if selected.custom { labels.append(L("Custom")) }
         if selected.channel == EngineChannels.preview { labels.append(L("Preview")) }
@@ -88,6 +103,9 @@ struct EnvironmentEnginePicker: View {
             HStack {
                 Text(verbatim: menu?.assignmentLabel ?? engineID)
                     .lineLimit(2)
+                if state.bottles.first(where: { $0.name == bottleName })?.settings.engineVersionPinned == true {
+                    Text(L("Pinned")).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
                 Button(L("Change…")) { choosing = true }
                     .disabled(state.busy || menu?.groups.isEmpty != false)
@@ -114,9 +132,8 @@ extension EngineMenu {
         if let group = group(for: current.id) {
             if let version = group.version { labels.append(version) }
             if group.variants.count > 1 { labels.append(current.cpuName) }
-        } else if !current.custom, current.arch != nil {
-            labels.append(L("Previous build"))
         }
+        if let revision = current.revisionLabel { labels.append(revision) }
         if current.missing { labels.append(L("Missing")) }
         return labels.joined(separator: " · ")
     }
@@ -133,14 +150,17 @@ private struct ChangeEngineSheet: View {
     var body: some View {
         if let pending {
             if pending.requiresNewEnvironment {
-                let name = menu.group(for: pending.id)?.name ?? pending.displayName
+                let name = menu.familyGroup(for: pending.id)?.name ?? pending.displayName
                 CreateBottleSheet(engineID: pending.id, suggestedName: state.availableEnvironmentName(bottleName + " - " + name),
                                   sourceEnvironment: bottleName)
             } else {
                 EngineTransitionSheet(transition: .init(bottleName: bottleName, targetID: pending.id))
             }
         } else {
-            let selected = menu.choice(for: draftID ?? menu.current?.id) ?? menu.choice(for: menu.defaultID)
+            let selected = menu.exactChoice(for: draftID ?? menu.current?.id)
+                ?? menu.choice(for: menu.current?.id) ?? menu.choice(for: menu.defaultID)
+            let canPinCurrent = selected?.id == menu.current?.id && menu.current.map { menu.isHistorical($0.id) } == true
+                && state.bottles.first { $0.name == bottleName }?.settings.engineVersionPinned == false
             VStack(alignment: .leading, spacing: 16) {
                 Text(L("Choose an engine")).font(.title2.bold())
                 if let current = menu.assignmentLabel {
@@ -156,11 +176,16 @@ private struct ChangeEngineSheet: View {
                 HStack {
                     Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                     Spacer()
-                    Button(selected?.requiresNewEnvironment == true ? L("New environment…") : L("Review switch…")) {
-                        pending = selected
+                    let review = selected?.requiresNewEnvironment == true ? L("New environment…") : L("Review switch…")
+                    Button(canPinCurrent ? L("Pin this version") : review) {
+                        guard canPinCurrent else { pending = selected; return }
+                        guard var live = state.bottles.first(where: { $0.name == bottleName && $0.settings.engineID == selected?.id }) else { return }
+                        live.settings.engineVersionPinned = true
+                        state.update(live)
+                        dismiss()
                     }
                     .keyboardShortcut(.defaultAction)
-                    .disabled(state.busy || selected == nil || selected?.id == menu.current?.id)
+                    .disabled(state.busy || selected == nil || (!canPinCurrent && selected?.id == menu.current?.id))
                 }
             }
             .padding(22)

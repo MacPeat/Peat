@@ -27,6 +27,30 @@ public struct RendererPackage: Identifiable, Sendable {
         return components.values.reduce(0) { $0 + (seen.insert($1.url).inserted ? ($1.size ?? 0) : 0) }
     }
 
+    /// Settings groups rollback packages with their standard release. Two
+    /// standard builds for different Wine binaries remain separate downloads.
+    public static func downloadGroups(_ packages: [Self]) -> [[Self]] {
+        var groups = packages.filter(\.isStandard).map { [$0] }
+        for package in packages.filter({ !$0.isStandard }).sorted(by: versionOrder) {
+            if let index = groups.firstIndex(where: { group in
+                let base = group[0]
+                return base.isStandard && base.mode == package.mode
+                    && base.release.architecture == package.release.architecture
+                    && package.release.wineChecksums.isSubset(of: base.release.wineChecksums)
+            }) {
+                groups[index].append(package)
+            } else {
+                groups.append([package])
+            }
+        }
+        return groups
+    }
+
+    static func versionOrder(_ lhs: Self, _ rhs: Self) -> Bool {
+        if lhs.isStandard != rhs.isStandard { return lhs.isStandard }
+        return lhs.id.compare(rhs.id, options: .numeric) == .orderedDescending
+    }
+
     init(id: String, record: Record, packages: [String: BundledData.Object]) throws {
         guard EngineManifest.isManifestName(id), !record.packages.isEmpty, !record.wine.isEmpty else {
             throw PeatError.invalid("Invalid renderer package \(id)")
@@ -67,5 +91,10 @@ extension EngineManifest {
     public func compatibleRenderers(in packages: [RendererPackage]) -> [RendererPackage] {
         let ids = Set(resolver(packages: packages).compatible.map(\.id))
         return packages.filter { ids.contains($0.id) }
+    }
+
+    public func rendererVersions(for mode: Renderer) -> [RendererPackage] {
+        let packages = (try? BundledData.shared.rendererPackages) ?? []
+        return compatibleRenderers(in: packages).filter { $0.mode == mode }.sorted(by: RendererPackage.versionOrder)
     }
 }

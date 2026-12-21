@@ -8,13 +8,10 @@ struct EngineDownloads: View {
     let updateID: String?
 
     var body: some View {
-        let releases = ((try? BundledData.shared.rendererPackages) ?? [])
-            .sorted { $0.isStandard && !$1.isStandard }
+        let releases = RendererPackage.downloadGroups((try? BundledData.shared.rendererPackages) ?? [])
         let profiles = Dictionary(uniqueKeysWithValues: AppState.knownManifests.map { ($0.id, $0) })
         let groups = state.engineMenu()?.groups.filter { group in
-            group.variants.contains { variant in
-                profiles[variant.id].map { $0.family != .highball } == true
-            }
+            group.variants.contains { !$0.custom && profiles[$0.id] != nil }
         } ?? []
         // The installed list above owns updates and repairs of the default.
         // Keep every family for renderer compatibility, even after downloading it.
@@ -33,14 +30,16 @@ struct EngineDownloads: View {
         }
         PreferenceSection(title: L("Shared renderers"),
                           subtitle: L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends.")) {
-            ForEach(releases) { package in
-                if package.id != releases.first?.id { Divider() }
-                let hosts = groups.filter { group in
-                    group.variants.contains { choice in
-                        profiles[choice.id]?.compatibleRenderers(in: [package]).isEmpty == false
+            ForEach(releases, id: \.first?.id) { versions in
+                let package = versions[0]
+                if package.id != releases.first?.first?.id { Divider() }
+                let hosts = Dictionary(uniqueKeysWithValues: versions.map { version in
+                    let families = groups.filter { group in
+                        group.variants.contains { profiles[$0.id]?.compatibleRenderers(in: [version]).isEmpty == false }
                     }
-                }
-                let names = hosts.map(\.name).formatted(.list(type: .and))
+                    return (version.id, families.map(\.name).formatted(.list(type: .and)))
+                })
+                let names = hosts[package.id] ?? ""
                 let detail = switch package.mode {
                 case .vkd3d: L("VKD3D-Proton and DXVK • Experimental")
                 case .mullion: L("Direct3D 10–12 on Metal • Experimental")
@@ -49,7 +48,7 @@ struct EngineDownloads: View {
                 }
                 DownloadRow(title: package.displayName, detail: names.isEmpty ? detail : "\(detail) · \(names)",
                             symbol: "square.3.layers.3d", bytes: package.downloadBytes,
-                            installed: state.installedRendererIDs.contains(package.id)) {
+                            installed: state.installedRendererIDs.contains(package.id), versions: versions, hosts: hosts) {
                     state.downloadRenderer(package)
                 }
             }
@@ -70,15 +69,16 @@ private struct EngineDownloadRow: View {
         if let choice = group.variants.first(where: { $0.id == selectedID })
             ?? group.variants.first(where: { !installed.contains($0.id) }),
            let manifest = profiles[choice.id] {
-            let integrated = manifest.family == .metalSharp
+            let integrated = manifest.family != .wine
             VStack(alignment: .leading, spacing: 0) {
-                DownloadRow(title: [group.name, group.version].compactMap { $0 }.joined(separator: " · "),
-                            detail: integrated
+                DownloadRow(title: [group.name, group.version, choice.revisionLabel].compactMap { $0 }.joined(separator: " · "),
+                            detail: manifest.family == .highball ? L("Renderer versions come with this engine.")
+                                : integrated
                                 ? L("Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
                                 : L("Uses shared renderers. Requires Rosetta."),
                             symbol: integrated ? "shippingbox.fill" : "shippingbox",
                             bytes: manifest.downloadBytes,
-                            installed: installed.contains(manifest.id)) {
+                            installed: installed.contains(manifest.id), engineID: choice.id) {
                     state.downloadEngine(manifest)
                 }
                 EngineCPUChooser(group: group, selected: choice) { selectedID = $0 }
@@ -95,6 +95,9 @@ private struct DownloadRow: View {
     let symbol: String
     let bytes: Int
     let installed: Bool
+    var engineID: String?
+    var versions: [RendererPackage] = []
+    var hosts: [String: String] = [:]
     let download: () -> Void
 
     var body: some View {
@@ -105,6 +108,12 @@ private struct DownloadRow: View {
                 Text(title).font(.headline)
                 Text(detail).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let engineID {
+                    EngineDownloadVersions(id: engineID)
+                } else if versions.count > 1 {
+                    RendererVersionMenu(versions: versions, hosts: hosts)
+                        .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
+                }
             }
             Spacer(minLength: 10)
             if installed {
