@@ -2,7 +2,7 @@ import XCTest
 @testable import PeatKit
 
 final class AgeOfEmpiresIVTests: XCTestCase {
-    func testOptionalFixSelectsPeatsRuntimeAndIsScopedToTheSteamGame() async throws {
+    func testOptionalRecipeSelectsPeatsRuntimeAndIsScopedToTheSteamGame() async throws {
         let catalog = try BundledData.shared
         let db = GameDB(directories: GameDB.defaultDirectories())
         let row = try XCTUnwrap(db[1466860])
@@ -16,7 +16,12 @@ final class AgeOfEmpiresIVTests: XCTestCase {
         XCTAssertEqual(profile.arch, "x86_64")
         XCTAssertTrue(profile.requiresRosetta)
         XCTAssertTrue(profile.runs(onMacOS: "27.0"))
-        let offered = try XCTUnwrap(recipe.engineToOffer(current: catalog.defaultEngine, known: catalog.engines))
+        // The default CrossOver build already satisfies the verified recipe.
+        // An environment on the other Wine line should be offered the same current build.
+        XCTAssertNil(recipe.engineToOffer(current: catalog.defaultEngine, known: catalog.engines))
+        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
+        let offered = try XCTUnwrap(recipe.engineToOffer(current: sikarugir, known: catalog.engines))
+        XCTAssertEqual(offered.id, catalog.defaultEngine.id)
         XCTAssertEqual(offered.id, "x64-crossover26.3-r38")
         XCTAssertEqual(offered.components["wine"]?.sha256, profile.components["wine"]?.sha256)
         XCTAssertEqual(offered.components["x87sidecar"]?.sha256, profile.components["x87sidecar"]?.sha256)
@@ -53,7 +58,7 @@ final class AgeOfEmpiresIVTests: XCTestCase {
         XCTAssertEqual(saved.gameRenderers, [row.id: .d3dmetal])
     }
 
-    func testExistingFixPicksUpAVXOnNextLaunch() throws {
+    func testExistingRecipePicksUpAVXOnNextLaunch() throws {
         let row = try XCTUnwrap(GameDB(directories: GameDB.defaultDirectories())[1466860])
         let recipe = try XCTUnwrap(BundledData.shared.recipes[row.id])
         var settings = BottleSettings(name: "Games", engineID: "x64-crossover26.3-r38")

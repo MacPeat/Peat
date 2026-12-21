@@ -56,10 +56,12 @@ struct PeatApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .newItem) {
-                LaunchersMenu(state: state) {
+                LaunchersMenu(state: state)
+                Button(L("Add Games"), systemImage: "plus") {
                     delegate.showLibrary()
                     state.showAddGames = true
                 }
+                .disabled(state.busy)
                 if !state.environments(with: .steam).isEmpty {
                     Button(L("Open Steam")) {
                         delegate.showLibrary()
@@ -234,6 +236,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct ContentView: View {
     @Environment(AppState.self) private var state
+    @State private var programEnvironment: String?
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -242,18 +245,17 @@ struct ContentView: View {
         screen
         // Everything that takes time lives on one strip at the bottom, never modal (UX plan 0.5).
         .safeAreaInset(edge: .bottom, spacing: 0) { ActivityStrip() }
-        // A Windows program dropped anywhere on the window, or picked from Add games and ⌘O,
-        // needs a destination when several environments are available.
+        // A drop on Add Games uses only the environment picked on that page.
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
+            let destination = state.showAddGames ? programEnvironment : nil
             _ = provider.loadObject(ofClass: URL.self) { [state] url, _ in
                 guard let url else { return }
                 Task { @MainActor in
                     if ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) {
-                        state.pendingRunBottle = nil
-                        state.pendingRun = url
+                        state.pendingRun = ProgramRequest(url: url, environment: destination)
                     } else if AppState.isDiscImage(url) {
-                        state.openDiscImage(url, in: nil)
+                        state.openDiscImage(url, in: destination)
                     } else {
                         state.fail(PeatError.failed(String(format: L("'%@' isn't a Windows program. You can drop .exe, .msi or .bat files here."), url.lastPathComponent)))
                     }
@@ -261,7 +263,9 @@ struct ContentView: View {
             }
             return true
         }
-        .runDroppedDialog(state)
+        .sheet(item: $state.pendingRun) { request in
+            RunProgramSheet(request: request)
+        }
         .sheet(item: $state.pendingDestination) { request in
             EnvironmentRequestSheet(request: request)
         }
@@ -377,11 +381,16 @@ struct ContentView: View {
             @Bindable var state = state
             NavigationStack {
                 LibraryView()
-                    .navigationDestination(isPresented: $state.showAddGames) { AddGamesView() }
+                    .navigationDestination(isPresented: $state.showAddGames) {
+                        AddGamesView(programEnvironment: $programEnvironment)
+                    }
+                    .onChange(of: state.showAddGames) { _, adding in
+                        if !adding { programEnvironment = nil }
+                    }
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
                             if !state.showAddGames {
-                                LaunchersMenu(state: state) { state.showAddGames = true }
+                                LaunchersMenu(state: state)
                                     .labelStyle(.titleAndIcon)
                                 Button { state.showAddGames = true } label: {
                                     Label(L("Add Games"), systemImage: "plus")
@@ -409,11 +418,6 @@ struct ContentView: View {
 // expression that Xcode 16's type checker gave up on ("unable to type-check this expression
 // in reasonable time", CI and the nightly E2E on 2026-09-08) while Xcode 26 took it fine.
 private extension View {
-    @MainActor func runDroppedDialog(_ state: AppState) -> some View {
-        self.sheet(isPresented: .init(get: { state.pendingRun != nil }, set: { if !$0 { state.pendingRun = nil; state.pendingRunBottle = nil } })) {
-            RunProgramSheet(initial: state.pendingRunBottle)
-        }
-    }
     @MainActor func d3dMetalAsk(_ state: AppState) -> some View {
         // Asked at the first game that needs it, never at install (UX plan §3.5). Nothing
         // downloads: D3DMetal is already inside the engine and accepting flips a flag.
@@ -946,58 +950,43 @@ struct CreateBottleSheet: View {
     }
 }
 
-/// Only a specific environment's Programs page supplies a destination. Finder,
-/// Add Games and drops elsewhere must ask when several destinations exist.
 struct RunProgramSheet: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
-    @State private var bottleName: String
-    @State private var creating = false
+    let request: ProgramRequest
+    @State private var bottleName: String?
 
-    init(initial: String?) { _bottleName = State(initialValue: initial ?? "") }
+    init(request: ProgramRequest) {
+        self.request = request
+        _bottleName = State(initialValue: request.environment)
+    }
 
     var body: some View {
-        let choices = state.destinations
-        let name = EnvironmentDestination.resolved(choices.map(\.name), explicit: bottleName.isEmpty ? nil : bottleName)
-        let target = choices.first { $0.name == name }
+        let target = state.destinations.first { $0.name == bottleName }
         VStack(alignment: .leading, spacing: 14) {
-            Text(String(format: L("Run %@?"), state.pendingRun?.lastPathComponent ?? "")).font(.title3.bold())
-            if choices.count > 1 || target == nil {
-                Picker(L("Environment"), selection: Binding(get: { target?.name ?? "" }, set: { bottleName = $0 })) {
-                    Text(L("Choose environment…")).tag("")
-                    ForEach(choices, id: \.name) { Text(verbatim: $0.name).tag($0.name) }
-                }
-                .frame(width: 360)
-            } else if let target {
-                Text(String(format: L("In the environment '%@'."), target.name)).foregroundStyle(.secondary)
-            }
+            Text(String(format: L("Run %@?"), request.url.lastPathComponent))
+                .font(.title3.bold()).lineLimit(2).truncationMode(.middle)
+            ProgramEnvironmentMenu(selection: $bottleName)
+                .padding(.horizontal, 14)
+                .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
             HStack {
-                Button(L("New Environment…"), systemImage: "plus") { creating = true }
-                    .disabled(state.busy)
+                Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
-                Button(L("Cancel")) { close() }.keyboardShortcut(.cancelAction)
                 Group {
-                    Button(L("Run and add to Programs")) { run(in: target, andPin: true) }
-                    Button(L("Run")) { run(in: target, andPin: false) }.keyboardShortcut(.defaultAction)
+                    if request.url.pathExtension.lowercased() == "exe" {
+                        Button(L("Run and add to Programs")) { run(andPin: true) }
+                    }
+                    Button(L("Run")) { run(andPin: false) }.keyboardShortcut(.defaultAction)
                 }
                 .disabled(target == nil || state.busy)
             }
         }
-        .padding(24)
-        .sheet(isPresented: $creating) {
-            CreateBottleSheet(suggestedName: state.availableEnvironmentName("play"), installSteam: false) {
-                bottleName = $0
-            }
-        }
+        .padding(24).frame(width: 500)
     }
 
-    private func run(in bottle: Bottle?, andPin: Bool) {
-        if let url = state.pendingRun, let bottle { state.runDropped(url, in: bottle, andPin: andPin) }
-        close()
-    }
-
-    private func close() {
-        state.pendingRun = nil; state.pendingRunBottle = nil
+    private func run(andPin: Bool) {
+        guard !state.busy, let bottle = state.destinations.first(where: { $0.name == bottleName }) else { return }
+        state.runDropped(request.url, in: bottle, andPin: andPin)
         dismiss()
     }
 }

@@ -122,17 +122,27 @@ extension AppState {
 /// A menu without a primary action: an ambiguous click can never open the default client.
 struct LaunchersMenu: View {
     let state: AppState
-    let addGames: () -> Void
+
+    private var hasClients: Bool {
+        state.steamForMacInstalled || GameLauncher.allCases.contains { !state.environments(with: $0).isEmpty }
+    }
 
     var body: some View {
         Menu {
             ForEach(GameLauncher.allCases) { client in
                 let locations = state.environments(with: client)
-                if locations.count > 1 {
+                let includeMac = client == .steam && state.steamForMacInstalled
+                if locations.count > 1 || includeMac {
                     Menu(client.name, systemImage: client.symbol) {
                         ForEach(locations, id: \.name) { bottle in
                             Button(bottle.name) {
                                 LauncherDestination.windows(client, bottle.name).open(in: state)
+                            }
+                        }
+                        if includeMac {
+                            if !locations.isEmpty { Divider() }
+                            Button(L("Open Steam for Mac"), systemImage: "apple.logo") {
+                                LauncherDestination.steamForMac.open(in: state)
                             }
                         }
                     }
@@ -142,16 +152,9 @@ struct LaunchersMenu: View {
                     }
                 }
             }
-            if state.steamForMacInstalled {
-                Button(L("Open Steam for Mac"), systemImage: "apple.logo") {
-                    LauncherDestination.steamForMac.open(in: state)
-                }
-            }
-            Divider()
-            Button(L("Add Games"), systemImage: "plus", action: addGames)
         } label: {
             Label(L("Launchers"), systemImage: "square.grid.2x2")
         }
-        .disabled(state.busy)
+        .disabled(state.busy || !hasClients)
     }
 }

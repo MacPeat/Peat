@@ -49,7 +49,7 @@ struct BottleView: View {
             _ = provider.loadObject(ofClass: URL.self) { url, _ in
                 guard let url else { return }
                 if ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) {
-                    Task { @MainActor in state.pendingRunBottle = bottle.name; state.pendingRun = url }
+                    Task { @MainActor in state.pendingRun = ProgramRequest(url: url, environment: bottle.name) }
                 } else if AppState.isDiscImage(url) {
                     Task { @MainActor in state.openDiscImage(url, in: bottle.name) }
                 } else {

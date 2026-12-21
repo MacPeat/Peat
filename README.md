@@ -32,7 +32,9 @@ Only import a library you trust. Both modes bring over installed games, programs
 
 ## Open a launcher or add games
 
-Use **Launchers** to open an installed client. If a client is installed in several environments, choose the environment from its submenu. Use **＋ Add Games** to install a launcher, connect an Epic or GOG account, or run a Windows installer. When more than one environment is available, Peat asks where to install the game or run the program.
+Use **Launchers** to open an installed client. If a client is installed in several environments, choose the environment from its submenu. **Launchers → Steam** also lists Steam for Mac when installed.
+
+Use **＋ Add Games** to install a launcher or connect an Epic or GOG account. Peat asks where to install a game when several environments are available. For a standalone **Windows program**, choose an environment (or create one) before selecting the file. You can also drop the file on the window and choose the environment in the Run dialog.
 
 Each installed copy has its own entry in the library. Look below the cover for the environment name or Mac version. Click the launcher button on a cover or beside **Play** to open that copy’s client. **Open in Steam** asks Steam to show the game’s library page. If Peat manages a store directly and no client is installed, the store button filters the library instead. Game settings stay open on the game page.
 

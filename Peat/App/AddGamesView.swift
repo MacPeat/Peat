@@ -5,6 +5,7 @@ import PeatKit
 struct AddGamesView: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
+    @Binding var programEnvironment: String?
 
     var body: some View {
         ScrollView {
@@ -41,12 +42,18 @@ struct AddGamesView: View {
                             action: L("Connect GOG account…")) { state.showGOGSignIn = true }
                 }
                 PreferenceSection(title: L("Windows program")) {
-                    HStack(spacing: 12) {
+                    ProgramEnvironmentMenu(selection: $programEnvironment)
+                    Divider()
+                    HStack(spacing: 10) {
                         Image(systemName: "app.dashed").foregroundStyle(PeatTheme.accent).frame(width: 20)
                         Text(L("Choose an .exe, .msi or .bat file, or drop it on this window."))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button(L("Choose a file…")) { state.chooseProgramToRun() }.disabled(state.busy)
+                        let destination = state.destinations.first { $0.name == programEnvironment }
+                        Button(L("Choose a file…")) {
+                            if let destination { state.chooseProgramToRun(in: destination.name) }
+                        }
+                        .disabled(destination == nil || state.busy)
                     }
                     .frame(minHeight: 50)
                 }
@@ -67,7 +74,7 @@ struct AddGamesView: View {
 
     private func account(_ title: String, symbol: String, connected: Bool, action: String,
                          perform: @escaping () -> Void) -> some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Image(systemName: symbol).foregroundStyle(PeatTheme.accent).frame(width: 20)
             Text(title).fontWeight(.medium)
             Spacer()
@@ -78,6 +85,50 @@ struct AddGamesView: View {
             Button(connected ? L("Manage…") : action, action: perform).disabled(state.busy)
         }
         .frame(minHeight: 50)
+    }
+}
+
+struct ProgramRequest: Identifiable {
+    let id = UUID()
+    let url: URL
+    let environment: String?
+}
+
+/// Standalone programs always require an explicit destination. Only a choice
+/// on Add Games or a specific environment's Programs page can supply one.
+struct ProgramEnvironmentMenu: View {
+    @Environment(AppState.self) private var state
+    @Binding var selection: String?
+    @State private var creating = false
+
+    var body: some View {
+        let choices = state.destinations
+        let value = choices.first { $0.name == selection }?.name ?? L("Choose environment…")
+        Menu {
+            ForEach(choices, id: \.name) { bottle in
+                Button { selection = bottle.name } label: {
+                    if selection == bottle.name {
+                        Label(bottle.name, systemImage: "checkmark")
+                    } else {
+                        Text(verbatim: bottle.name)
+                    }
+                }
+            }
+            if !choices.isEmpty { Divider() }
+            Button(L("New Environment…"), systemImage: "plus") { creating = true }
+        } label: {
+            SettingsRowLabel(title: L("Environment"), symbol: "cylinder.split.1x2",
+                             value: value, valueColor: PeatTheme.accent)
+        }
+        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+        .accessibilityLabel(L("Environment"))
+        .accessibilityValue(value)
+        .disabled(state.busy)
+        .sheet(isPresented: $creating) {
+            CreateBottleSheet(suggestedName: state.availableEnvironmentName("play"), installSteam: false) {
+                selection = $0
+            }
+        }
     }
 }
 

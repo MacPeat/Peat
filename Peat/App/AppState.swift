@@ -1178,10 +1178,8 @@ final class AppState {
     /// A cloud-save conflict waiting for the player's choice (GOGSaves.Outcome.conflict).
     var gogSaveConflict: GOGSaveConflict?
 
-    /// A Windows program awaiting the run/pin choice (from drag-drop, the File menu, or the button).
-    var pendingRun: URL?
-    /// The environment a dropped program runs in: the page it was dropped on, else the default.
-    var pendingRunBottle: String?
+    /// Keep a file and its explicitly chosen environment together for the entire dialog.
+    var pendingRun: ProgramRequest?
 
     /// A Windows program double-clicked in Finder, or opened with Peat from Open With
     /// (issue #90). Same dialog as a dropped or chosen file: choose the environment,
@@ -1192,10 +1190,9 @@ final class AppState {
             fail(PeatError.failed(String(format: L("'%@' isn't a Windows program. Peat opens .exe, .msi and .bat files."), url.lastPathComponent)))
             return
         }
-        if pendingRun == url { return }   // macOS can deliver the same open twice
+        if pendingRun?.url == url { return }   // macOS can deliver the same open twice
         refresh()
-        pendingRunBottle = nil
-        pendingRun = url
+        pendingRun = ProgramRequest(url: url, environment: nil)
         NSApp.activate()
     }
 
@@ -1206,7 +1203,7 @@ final class AppState {
         panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
         if Self.isDiscImage(url) { openDiscImage(url, in: bottle); return }
-        pendingRunBottle = bottle; pendingRun = url
+        pendingRun = ProgramRequest(url: url, environment: bottle)
     }
 
     /// A disc image (.iso), as old games and their installers often come: Peat mounts it the
@@ -1245,8 +1242,7 @@ final class AppState {
                     panel.allowsMultipleSelection = false
                     NSApp.activate()
                     guard panel.runModal() == .OK, let program = panel.url else { return }
-                    self.pendingRunBottle = bottle
-                    self.pendingRun = program
+                    self.pendingRun = ProgramRequest(url: program, environment: bottle)
                 }
             }
         }
