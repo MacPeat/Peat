@@ -11,9 +11,13 @@ work="$RUNNER_TEMP/PeatRelease"
 app="$work/export/Peat.app"
 private=$(mktemp -d "$RUNNER_TEMP/peat-signing.XXXXXXXX")
 keychain="$private/release.keychain-db"
+signing_config="$PWD/Config/Signing.xcconfig"
 installed_profile=""
 search_list=()
 cleanup() {
+  if [[ -L "$signing_config" && "$signing_config" -ef "$private/signing.xcconfig" ]]; then
+    rm -f "$signing_config"
+  fi
   if [[ -f "$keychain" ]]; then
     security delete-keychain "$keychain" || true
     if [[ -n "${search_list[*]:-}" ]]; then security list-keychains -d user -s "${search_list[@]}" || true; fi
@@ -27,6 +31,7 @@ archive() {
   : "${DEVELOPER_ID_P12:?Missing release certificate}" "${P12_PASSWORD:?Missing certificate password}"
   : "${WINELOADER_PROFILE:?Missing WineLoader provisioning profile}"
   local tag team uuid profile profiles profile_id password
+  [[ ! -e "$signing_config" && ! -L "$signing_config" ]] || fail "Config/Signing.xcconfig already exists. Use a clean checkout."
   tag=$(git ls-remote --refs --tags origin "refs/tags/v$VERSION")
   [[ -z "$tag" ]] || fail "Tag v$VERSION already exists. Choose a new version."
   mkdir "$work"
@@ -63,12 +68,15 @@ archive() {
   security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application: .*($team)" ||
     fail "No valid Developer ID Application identity for the profile's team."
 
+  # Release.xcconfig includes this file only for Peat's project. A global
+  # -xcconfig would force Developer ID onto SwiftPM's automatic resource bundles.
   sed -e "s/YOUR_TEAM_ID/$team/g" -e "s/YOUR_WINELOADER_PROFILE_NAME/$uuid/g" \
     Config/Signing.xcconfig.example > "$private/signing.xcconfig"
+  ln -s "$private/signing.xcconfig" "$signing_config"
   xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Release \
     -destination 'platform=macOS,arch=arm64' -disableAutomaticPackageResolution \
     -derivedDataPath "$RUNNER_TEMP/DerivedData" -archivePath "$work/Peat.xcarchive" \
-    -xcconfig "$private/signing.xcconfig" MARKETING_VERSION="$VERSION" \
+    MARKETING_VERSION="$VERSION" \
     CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
 
   local options="$private/export.plist"
