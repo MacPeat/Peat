@@ -11,6 +11,7 @@ struct GraphicsBackendPicker: View {
     let automatic: String
     let selection: Renderer?
     var automaticMode: Renderer?
+    var automaticNote: String?
     let pins: [String: String]
     var isGame = false
     let choose: (Renderer?, RendererPreference.Version?) -> Void
@@ -32,64 +33,71 @@ struct GraphicsBackendPicker: View {
         }
     }
 
-    private var currentLabel: String {
-        guard let selection else { return automatic }
+    private var current: (title: String, note: String?) {
+        guard let selection else { return (automatic, automaticNote) }
         if let packageID, !versions.contains(where: { $0.id == packageID }) {
-            return "\(packageID) · \(L("Unavailable"))"
+            return (packageID, L("Unavailable"))
         }
         guard let choice = options.first(where: { $0.mode == selection }) else {
-            return "\(Renderer.displayName(selection)) · \(L("Unavailable"))"
+            return (Renderer.displayName(selection), L("Unavailable"))
         }
-        return packageID == nil ? choice.name : "\(choice.name) · \(L("Pinned"))"
+        return (choice.name, packageID == nil ? nil : L("Pinned"))
     }
 
     var body: some View {
-        if bottle == nil {
-            LabeledContent(L("Renderer")) { menu }
-        } else {
-            menu
-        }
-    }
-
-    private var menu: some View {
-        let downloads = options.filter { $0.download != nil }
-        return Menu {
-            Button { choose(nil, nil) } label: {
-                if selection == nil { Label(automatic, systemImage: "checkmark") }
-                else { Text(automatic) }
-            }
-            Divider()
-            ForEach(options.filter { $0.download == nil }) { option in
-                Button { select(option) } label: {
-                    if selection == option.mode { Label(label(option), systemImage: "checkmark") }
-                    else { Text(label(option)) }
+        let value = current
+        let description = [value.title, value.note].compactMap { $0 }.joined(separator: " · ")
+        Group {
+            if bottle == nil {
+                LabeledContent(L("Renderer")) {
+                    Menu { choices } label: { Text(verbatim: description) }
                 }
-            }
-            if !downloads.isEmpty {
-                Section(bottle == nil ? L("Download during setup") : L("Download & use")) {
-                    ForEach(downloads) { option in
-                        Button { select(option) } label: {
-                            Label(label(option), systemImage: "arrow.down.circle")
-                        }
-                    }
+            } else {
+                Menu { choices } label: {
+                    SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
+                                     value: value.title, note: value.note,
+                                     compact: isGame, valueColor: PeatTheme.accent)
                 }
+                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
             }
-            if versions.count > 1 {
-                Divider()
-                RendererVersionMenu(versions: versions, pins: pins,
-                                    scope: isGame ? L("This game") : L("This environment")) { package in
-                    installIfNeeded(package) {
-                        let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
-                        choose(package.mode, preferred?.id == package.id ? .recommended : .pinned(package.id))
-                    }
-                }
-            }
-        } label: {
-            Text(verbatim: currentLabel)
         }
         .accessibilityLabel(L("Renderer"))
-        .accessibilityValue(currentLabel)
+        .accessibilityValue(description)
         .disabled(state.busy)
+    }
+
+    @ViewBuilder private var choices: some View {
+        let downloads = options.filter { $0.download != nil }
+        Button { choose(nil, nil) } label: {
+            if selection == nil { Label(automatic, systemImage: "checkmark") }
+            else { Text(automatic) }
+        }
+        Divider()
+        ForEach(options.filter { $0.download == nil }) { option in
+            Button { select(option) } label: {
+                if selection == option.mode { Label(label(option), systemImage: "checkmark") }
+                else { Text(label(option)) }
+            }
+        }
+        if !downloads.isEmpty {
+            Section(bottle == nil ? L("Download during setup") : L("Download & use")) {
+                ForEach(downloads) { option in
+                    Button { select(option) } label: {
+                        Label(label(option), systemImage: "arrow.down.circle")
+                    }
+                }
+            }
+        }
+        if versions.count > 1 {
+            Divider()
+            RendererVersionMenu(versions: versions, pins: pins,
+                                scope: isGame ? L("This game") : L("This environment")) { package in
+                installIfNeeded(package) {
+                    let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
+                    choose(package.mode, preferred?.id == package.id ? .recommended : .pinned(package.id))
+                }
+            }
+        }
     }
 
     private func select(_ option: GraphicsChoice) {
@@ -172,24 +180,18 @@ struct GraphicsModePicker: View {
 
     var body: some View {
         if let engine = state.engine(for: live), engine.id == live.settings.engineID {
-            VStack(alignment: .trailing, spacing: 4) {
-                let name = engine.graphicsName(live.settings.renderer)
-                GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
-                                      automatic: L("Automatic"), selection: selection,
-                                      pins: live.settings.rendererPackages,
-                                      choose: choose)
-                    .frame(maxWidth: 320)
-                    .help(live.settings.rendererExplicit
-                          ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
-                          : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))
-                if selection == nil, !live.settings.rendererPackages.isEmpty {
-                    let pinned = live.settings.rendererPackages.keys.sorted().compactMap(Renderer.init(rawValue:))
-                    Text(([L("Pinned")] + pinned.map(engine.graphicsName)).joined(separator: " · "))
-                        .font(.caption).foregroundStyle(.secondary)
-                }
-            }
+            let name = engine.graphicsName(live.settings.renderer)
+            let pinned = live.settings.rendererPackages.keys.sorted().compactMap(Renderer.init(rawValue:))
+            let note = pinned.isEmpty ? nil : ([L("Pinned")] + pinned.map(engine.graphicsName)).joined(separator: " · ")
+            GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
+                                  automatic: L("Automatic"), selection: selection, automaticNote: note,
+                                  pins: live.settings.rendererPackages, choose: choose)
+                .help(live.settings.rendererExplicit
+                      ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
+                      : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))
         } else {
-            Text(L("Engine missing")).foregroundStyle(.secondary)
+            SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
+                             value: L("Engine missing"), showsChevron: false)
         }
     }
 }

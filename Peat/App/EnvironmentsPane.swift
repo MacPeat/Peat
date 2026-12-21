@@ -87,13 +87,9 @@ private struct EnvironmentOverview: View {
                 }
             }
             EnvironmentGroup {
-                EnvironmentEngineRow(bottle: bottle)
+                EnvironmentEnginePicker(bottle: bottle)
                 Divider()
-                HStack {
-                    EnvironmentLabel(title: L("Renderer"), symbol: "square.3.layers.3d")
-                    Spacer(minLength: 16)
-                    GraphicsModePicker(bottle: bottle)
-                }.frame(minHeight: 52)
+                GraphicsModePicker(bottle: bottle)
                 Divider()
                 EnvironmentLink(page: .components, value: String(format: L("%d installed"), installedComponents))
             }
@@ -135,11 +131,13 @@ private struct EnvironmentIdentity: View {
                         }
                         .pickerStyle(.inline)
                     } label: {
-                        Text(verbatim: bottle.name).font(.title3.bold()).lineLimit(1)
+                        HStack(spacing: 4) {
+                            Text(verbatim: bottle.name).font(.title3.bold()).lineLimit(1)
+                            Image(systemName: "chevron.down").font(.caption.bold()).accessibilityHidden(true)
+                        }
+                        .foregroundStyle(PeatTheme.accent)
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: 340, alignment: .leading)
+                    .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
                     .help(bottle.name)
                     .accessibilityLabel(L("Environment")).accessibilityValue(bottle.name)
                 } else {
@@ -238,57 +236,6 @@ private struct EnvironmentGroup<Content: View>: View {
     }
 }
 
-private struct EnvironmentLabel: View {
-    let title: String
-    let symbol: String
-    var detail: String?
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol).frame(width: 20).foregroundStyle(PeatTheme.accent).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).fontWeight(.medium)
-                if let detail { Text(detail).font(.callout).foregroundStyle(.secondary) }
-            }
-        }
-    }
-}
-
-private struct EnvironmentEngineRow: View {
-    @Environment(AppState.self) private var state
-    let bottle: Bottle
-    @State private var choosing = false
-
-    var body: some View {
-        let id = bottle.settings.engineID
-        let menu = state.engineMenu(currentID: id)
-        HStack {
-            Button { choosing = true } label: {
-                HStack(spacing: 10) {
-                    EnvironmentLabel(title: L("Engine"), symbol: "gearshape.2")
-                    Spacer()
-                    Text(verbatim: menu?.assignmentLabel ?? id).foregroundStyle(PeatTheme.accent).lineLimit(2)
-                    if bottle.settings.engineVersionPinned {
-                        Text(L("Pinned")).font(.caption).foregroundStyle(.secondary)
-                    }
-                    Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
-                }
-                .frame(minHeight: 52).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(state.busy || menu?.groups.isEmpty != false)
-            .help(L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes."))
-            if let current = menu?.current, current.missing {
-                Button(L("Install again")) { state.reinstallEngine(id) }
-                    .disabled(state.busy || !current.supported)
-            }
-        }
-        .sheet(isPresented: $choosing) {
-            if let menu { ChangeEngineSheet(menu: menu, bottleName: bottle.name) }
-        }
-    }
-}
-
 private extension EnvironmentPage {
     var title: String {
         switch self {
@@ -315,15 +262,7 @@ private struct EnvironmentLink: View {
 
     var body: some View {
         Button { state.environmentPage = page } label: {
-            HStack(spacing: 10) {
-                EnvironmentLabel(title: page.title, symbol: page.symbol, detail: detail)
-                Spacer()
-                if let value { Text(value).foregroundStyle(.secondary) }
-                Image(systemName: "chevron.right").foregroundStyle(.secondary).accessibilityHidden(true)
-            }
-            .padding(.vertical, 9)
-            .frame(minHeight: detail == nil ? 52 : 60)
-            .contentShape(Rectangle())
+            SettingsRowLabel(title: page.title, symbol: page.symbol, detail: detail, value: value)
         }
         .buttonStyle(.plain)
     }

@@ -93,34 +93,37 @@ struct EngineChooser: View {
 
 struct EnvironmentEnginePicker: View {
     @Environment(AppState.self) private var state
-    let engineID: String
-    let bottleName: String
+    let bottle: Bottle
+    var isGame = false
     @State private var choosing = false
 
     var body: some View {
-        let menu = state.engineMenu(currentID: engineID)
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(verbatim: menu?.assignmentLabel ?? engineID)
-                    .lineLimit(2)
-                if state.bottles.first(where: { $0.name == bottleName })?.settings.engineVersionPinned == true {
-                    Text(L("Pinned")).font(.caption).foregroundStyle(.secondary)
-                }
-                Spacer()
-                Button(L("Change…")) { choosing = true }
-                    .disabled(state.busy || menu?.groups.isEmpty != false)
-                if let current = menu?.current, current.missing {
-                    Button(L("Install again")) { state.reinstallEngine(engineID) }
-                        .disabled(state.busy || !current.supported)
-                }
+        let id = bottle.settings.engineID
+        let menu = state.engineMenu(currentID: id)
+        let warning = L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes.")
+        VStack(alignment: .leading, spacing: 0) {
+            Button { choosing = true } label: {
+                SettingsRowLabel(title: L("Engine"), symbol: "gearshape.2",
+                                 value: menu?.assignmentLabel ?? id,
+                                 note: bottle.settings.engineVersionPinned ? L("Pinned") : nil,
+                                 compact: isGame, valueColor: PeatTheme.accent)
             }
-            Text(L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes."))
-                .font(.caption).foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .disabled(state.busy || menu?.groups.isEmpty != false)
+            .help(warning)
+            if let current = menu?.current, current.missing {
+                Button(L("Install again")) { state.reinstallEngine(id) }
+                    .disabled(state.busy || !current.supported)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.bottom, 8)
+            }
+            if isGame {
+                Text(warning).font(.caption).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .sheet(isPresented: $choosing) {
-            if let menu {
-                ChangeEngineSheet(menu: menu, bottleName: bottleName)
-            }
+            if let menu { ChangeEngineSheet(menu: menu, bottleName: bottle.name) }
         }
     }
 }

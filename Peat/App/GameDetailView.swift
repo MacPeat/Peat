@@ -1026,35 +1026,39 @@ struct GameDetailView: View {
         .padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    private func runtimeSettings(for bottle: Bottle) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if entry?.nativeVulkan != true, let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
+                let preference = state.libraryOverrides[item.id]
+                let game = bottle.applying(preference)
+                GraphicsBackendPicker(
+                    bottle: bottle, manifest: engine.manifest,
+                    options: engine.selecting(game.rendererPackages).graphicsChoices,
+                    automatic: recipeRenderer.map { String(format: L("Recipe (%@)"), engine.graphicsName($0)) }
+                        ?? L("Automatic"),
+                    selection: preference?.mode, automaticMode: recipeRenderer,
+                    pins: game.rendererPackages, isGame: true
+                ) { mode, version in
+                    if preference == nil, version == .recommended, let mode,
+                       bottle.settings.rendererPackages[mode.rawValue] == nil { return }
+                    state.setRendererOverride(mode, for: item.id, version: version)
+                }
+            } else {
+                let reason = entry?.nativeVulkan == true ? L("This game uses Vulkan directly.") : L("Engine missing")
+                SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
+                                 value: reason, compact: true, showsChevron: false)
+            }
+            Divider()
+            EnvironmentEnginePicker(bottle: bottle, isGame: true)
+        }
+    }
+
     private var advanced: some View {
         VStack(alignment: .leading, spacing: 14) {
             DisclosureGroup(isExpanded: $showAdvanced) {
                 VStack(alignment: .leading, spacing: 10) {
                     if let bottle {
-                        if entry?.nativeVulkan == true {
-                            row(L("Renderer"), L("This game uses Vulkan directly."))
-                        } else if let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
-                            HStack(alignment: .top, spacing: 12) {
-                                Text(L("Renderer")).font(.caption).foregroundStyle(.secondary)
-                                    .frame(width: Self.rowLabelWidth, alignment: .leading).padding(.top, 4)
-                                let preference = state.libraryOverrides[item.id]
-                                let game = bottle.applying(preference)
-                                GraphicsBackendPicker(
-                                    bottle: bottle, manifest: engine.manifest,
-                                    options: engine.selecting(game.rendererPackages).graphicsChoices,
-                                    automatic: recipeRenderer.map { String(format: L("Recipe (%@)"), engine.graphicsName($0)) }
-                                        ?? L("Automatic"),
-                                    selection: preference?.mode, automaticMode: recipeRenderer,
-                                    pins: game.rendererPackages, isGame: true
-                                ) { mode, version in
-                                    if preference == nil, version == .recommended, let mode,
-                                       bottle.settings.rendererPackages[mode.rawValue] == nil { return }
-                                    state.setRendererOverride(mode, for: item.id, version: version)
-                                }
-                            }
-                        } else {
-                            row(L("Renderer"), L("Engine missing"))
-                        }
+                        runtimeSettings(for: bottle)
                         if let emulated = state.displayModeEmulation(for: item) {
                             HStack(alignment: .top, spacing: 12) {
                                 Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
@@ -1113,11 +1117,6 @@ struct GameDetailView: View {
                                     state.pendingPreview = (offer.recipe, bottle, offer.manifest, item, nil)
                                 }.disabled(state.busy)
                             }
-                        }
-                        HStack(alignment: .top, spacing: 12) {
-                            Text(L("Engine")).font(.caption).foregroundStyle(.secondary)
-                                .frame(width: 110, alignment: .leading).padding(.top, 4)
-                            EnvironmentEnginePicker(engineID: bottle.settings.engineID, bottleName: bottle.name)
                         }
                         // Variables a recipe scoped to this game (highball#198): the environment's own
                         // editor shows only the environment-wide ones, so the page says what this
