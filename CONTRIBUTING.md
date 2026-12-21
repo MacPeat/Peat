@@ -90,6 +90,8 @@ gh secret set NOTARY_KEY --repo MacPeat/Peat --env release < AuthKey.p8
 
 ### What gets published
 
-Xcode archives and exports the signed app. The workflow verifies the helper signatures and WineLoader entitlement, then [submits the app to Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). After acceptance it staples the ticket to `Peat.app`, rebuilds the ZIP and checks the extracted app with Gatekeeper. Only then does it publish `Peat-0.1.0.zip` and `Peat-0.1.0.zip.sha256` with generated notes on [GitHub Releases](https://github.com/MacPeat/Peat/releases).
+Xcode archives and exports the signed app. The workflow verifies the helper signatures and WineLoader entitlement, then [submits the app to Apple](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow). After acceptance it staples the ticket to `Peat.app`, rebuilds the ZIP and checks the extracted app with Gatekeeper. Only then does it publish `Peat-0.1.0.zip` and `Peat-0.1.0.zip.sha256` on [GitHub Releases](https://github.com/MacPeat/Peat/releases).
+
+Write player-facing release notes in `docs/release-notes/<version>.md` before running the workflow. For example, [0.1.0](docs/release-notes/0.1.0.md) covers the changes since Highball. If the file is absent or empty, GitHub generates the notes.
 
 To start the same workflow from the command line, run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f version=0.1.0`.

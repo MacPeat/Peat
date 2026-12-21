@@ -14,8 +14,10 @@ extension GameLauncher {
         }
     }
 
-    /// Epic and GOG are connected as accounts. Existing clients remain available to open.
-    static var installable: [GameLauncher] { allCases.filter { $0 != .epic && $0 != .galaxy } }
+    /// Epic also has a separate account connection through Legendary.
+    var installerName: String { self == .epic ? "Epic Games Launcher" : name }
+
+    static var installable: [GameLauncher] { allCases.filter { $0 != .galaxy } }
 }
 
 struct StoreRequest: Equatable {
@@ -96,26 +98,35 @@ extension AppState {
     /// can go in any environment, even if another environment has this client.
     func addLauncher(_ client: GameLauncher) {
         guard GameLauncher.installable.contains(client) else { return }
-        chooseEnvironment(client.name, launcher: client, canCreate: true) { state, bottle in
-            if state.hasLauncher(client, in: bottle.name) {
-                LauncherDestination.windows(client, bottle.name).open(in: state)
-            } else if client == .steam {
-                state.applyRecipe(client.id, to: bottle, then: DoneState(
-                    title: String(format: L("Steam is installed in %@"), bottle.name), ctaTitle: L("Open Steam"),
-                    cta: { [weak state] in
-                        guard let state else { return }
-                        LauncherDestination.windows(.steam, bottle.name).open(in: state)
-                    }))
-            } else {
-                state.applyRecipe(client.id, to: bottle)
-            }
+        chooseEnvironment(client.installerName, launcher: client, canCreate: true) { state, bottle in
+            state.openOrInstall(client, in: bottle)
+        }
+    }
+
+    func openOrInstall(_ client: GameLauncher, in bottle: Bottle) {
+        let destination = LauncherDestination.windows(client, bottle.name)
+        if hasLauncher(client, in: bottle.name) {
+            destination.open(in: self)
+        } else if client == .steam || client == .epic {
+            applyRecipe(client.id, to: bottle, then: DoneState(
+                title: String(format: L("%@ is installed in %@"), client.installerName, bottle.name),
+                ctaTitle: destination.title,
+                cta: { [weak self] in
+                    guard let self else { return }
+                    destination.open(in: self)
+                }))
+        } else {
+            applyRecipe(client.id, to: bottle)
         }
     }
 
     func launcherActionTitle(_ client: GameLauncher) -> String {
-        if destinations.count > 1 { return L("Choose environment…") }
-        return environments(with: client).isEmpty
-            ? String(format: L("Install %@"), client.name) : String(format: L("Open %@"), client.name)
+        let installed = !environments(with: client).isEmpty
+        if destinations.count > 1 {
+            guard client == .epic else { return L("Choose environment…") }
+            return installed ? "\(client.installerName)…" : String(format: L("Install %@…"), client.installerName)
+        }
+        return String(format: installed ? L("Open %@") : L("Install %@"), client.installerName)
     }
 }
 

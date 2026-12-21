@@ -1181,29 +1181,39 @@ final class AppState {
     /// Keep a file and its explicitly chosen environment together for the entire dialog.
     var pendingRun: ProgramRequest?
 
-    /// A Windows program double-clicked in Finder, or opened with Peat from Open With
-    /// (issue #90). Same dialog as a dropped or chosen file: choose the environment,
-    /// or run and keep it in Programs. Anything that is not a program says so instead of doing nothing.
+    /// Finder can open a file before the library has appeared. Refresh the
+    /// destinations before asking where to run a program or browse a disc.
     func openFile(_ url: URL) {
-        if Self.isDiscImage(url) { openDiscImage(url, in: nil); return }
-        guard ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) else {
+        let isDisc = Self.isDiscImage(url)
+        guard isDisc || ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) else {
             fail(PeatError.failed(String(format: L("'%@' isn't a Windows program. Peat opens .exe, .msi and .bat files."), url.lastPathComponent)))
             return
         }
         if pendingRun?.url == url { return }   // macOS can deliver the same open twice
         refresh()
-        pendingRun = ProgramRequest(url: url, environment: nil)
         NSApp.activate()
+        if isDisc { chooseProgramToRun(on: url) }
+        else { pendingRun = ProgramRequest(url: url, environment: nil) }
     }
 
-    func chooseProgramToRun(in bottle: String? = nil) {
+    /// Ask once per program. An environment's own Programs page already knows the destination.
+    func chooseProgramToRun(on disc: URL? = nil) {
+        chooseEnvironment(L("Windows program"), canCreate: true, alwaysAsk: true) { state, bottle in
+            if let disc { state.openDiscImage(disc, in: bottle.name) }
+            else { state.chooseProgramToRun(in: bottle.name) }
+        }
+    }
+
+    func chooseProgramToRun(in bottle: String) {
         let panel = NSOpenPanel()
         panel.title = L("Choose a Windows program")
         panel.allowedContentTypes = [.exe, .msi, .bat, UTType(filenameExtension: "iso")].compactMap { $0 }
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        if Self.isDiscImage(url) { openDiscImage(url, in: bottle); return }
-        pendingRun = ProgramRequest(url: url, environment: bottle)
+        panel.begin { [weak self] result in
+            guard let self, result == .OK, let url = panel.url else { return }
+            if Self.isDiscImage(url) { self.openDiscImage(url, in: bottle); return }
+            self.pendingRun = ProgramRequest(url: url, environment: bottle)
+        }
     }
 
     /// A disc image (.iso), as old games and their installers often come: Peat mounts it the
@@ -1212,7 +1222,7 @@ final class AppState {
     /// sees the mounted disc under /Volumes like any other drive.
     nonisolated static func isDiscImage(_ url: URL) -> Bool { url.pathExtension.lowercased() == "iso" }
 
-    func openDiscImage(_ image: URL, in bottle: String?) {
+    func openDiscImage(_ image: URL, in bottle: String) {
         Task { [weak self] in
             let mounted = await Task.detached { () -> Result<URL, Error> in
                 do {

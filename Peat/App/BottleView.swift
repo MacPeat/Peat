@@ -80,10 +80,9 @@ struct BottleView: View {
                         let pin = state.launcherPins[meta]?[bottle.name].flatMap { client in
                             bottle.settings.pins.first { $0.id == client.id }
                         }
-                        LauncherTile(title: meta.name, symbol: meta.symbol, installed: installed, busy: state.busy,
+                        LauncherTile(title: meta.installerName, symbol: meta.symbol, installed: installed, busy: state.busy,
                                      blockedReason: recipe.blocked?.reason, flakyReason: recipe.flaky?.reason) {
-                            if installed { LauncherDestination.windows(meta, bottle.name).open(in: state) }
-                            else { state.applyRecipe(meta.id, to: bottle) }
+                            state.openOrInstall(meta, in: bottle)
                         }
                         .contextMenu {
                             if MacAppStub.existing(for: meta.name) != nil {
@@ -162,7 +161,7 @@ struct LauncherTile: View {
     private var flaky: Bool { flakyReason != nil && !installed && !blocked }
     private var actionLabel: String {
         if blocked { return L("Blocked") }
-        if flaky { return L("Known issues") }
+        if choosesEnvironment && !installed { return L("Install…") }
         if choosesEnvironment { return L("Choose environment…") }
         return installed ? L("Open") : L("Install")
     }
@@ -186,14 +185,16 @@ struct LauncherTile: View {
                     if !installed {
                         ZStack {
                             Circle().fill(PeatTheme.ground).frame(width: 17, height: 17)
-                            Image(systemName: "plus.circle.fill")
+                            Image(systemName: flaky ? "exclamationmark.circle.fill" : "plus.circle.fill")
                                 .font(.system(size: 15))
-                                .foregroundStyle(PeatTheme.accent)
+                                .foregroundStyle(flaky ? PeatTheme.warning : PeatTheme.accent)
+                                .accessibilityHidden(true)
                         }
                         .offset(x: 3, y: 3)
                     }
                 }
-                Text(title).font(.system(size: 11.5, weight: .medium)).lineLimit(1)
+                Text(title).font(.system(size: 11.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.82)
+                    .padding(.horizontal, 4)
                 Text(actionLabel)
                     .font(.caption).lineLimit(1).minimumScaleFactor(0.9)
                     .foregroundStyle(installed ? AnyShapeStyle(PeatTheme.success)
@@ -208,7 +209,7 @@ struct LauncherTile: View {
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .help(blockedReason.map { L("Blocked on the current engine: ") + $0 }
+        .help(installed ? "" : blockedReason.map { L("Blocked on the current engine: ") + $0 }
               ?? flakyReason.map { L("Known issues: ") + $0 } ?? "")
         .popover(isPresented: $showingReason, arrowEdge: .bottom) {
             Text(L("Blocked on the current engine: ") + (blockedReason ?? ""))

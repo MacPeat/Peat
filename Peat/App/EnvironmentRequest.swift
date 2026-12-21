@@ -19,11 +19,11 @@ extension AppState {
     }
 
     func chooseEnvironment(_ title: String, among choices: [Bottle]? = nil,
-                           launcher: GameLauncher? = nil, canCreate: Bool = false,
+                           launcher: GameLauncher? = nil, canCreate: Bool = false, alwaysAsk: Bool = false,
                            macAction: (@MainActor (AppState) -> Void)? = nil,
                            perform: @escaping @MainActor (AppState, Bottle) -> Void) {
         let options = choices ?? destinations
-        if macAction == nil, let name = EnvironmentDestination.resolved(options.map(\.name)),
+        if !alwaysAsk, macAction == nil, let name = EnvironmentDestination.resolved(options.map(\.name)),
            let only = options.first(where: { $0.name == name }) {
             perform(self, only)
         } else if options.isEmpty && !canCreate {

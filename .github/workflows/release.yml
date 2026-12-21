@@ -60,6 +60,11 @@ jobs:
           cd "$RUNNER_TEMP/PeatRelease"
           zip="Peat-$VERSION.zip"
           shasum -a 256 -c "$zip.sha256"
+          notes="$GITHUB_WORKSPACE/docs/release-notes/$VERSION.md"
+          notes_args=(--generate-notes)
+          if [[ -s "$notes" ]]; then
+            notes_args=(--notes-file "$notes")
+          fi
           gh release create "v$VERSION" "$zip" "$zip.sha256" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Peat $VERSION" --generate-notes
+            --title "Peat $VERSION" "${notes_args[@]}"

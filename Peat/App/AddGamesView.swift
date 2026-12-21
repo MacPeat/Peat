@@ -5,7 +5,6 @@ import PeatKit
 struct AddGamesView: View {
     @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
-    @Binding var programEnvironment: String?
 
     var body: some View {
         ScrollView {
@@ -21,7 +20,7 @@ struct AddGamesView: View {
                     HStack(spacing: 10) {
                         ForEach(GameLauncher.installable) { launcher in
                             if let recipe = AppState.recipe(launcher.id) {
-                                LauncherTile(title: launcher.name, symbol: launcher.symbol,
+                                LauncherTile(title: launcher.installerName, symbol: launcher.symbol,
                                              installed: !state.environments(with: launcher).isEmpty,
                                              busy: state.busy, choosesEnvironment: state.destinations.count > 1,
                                              blockedReason: recipe.blocked?.reason, flakyReason: recipe.flaky?.reason) {
@@ -36,24 +35,22 @@ struct AddGamesView: View {
                 PreferenceSection(title: L("Store accounts"),
                                   subtitle: L("Connect once. Choose an environment when installing a Windows game.")) {
                     account("Epic Games", symbol: "bag", connected: state.epicSignedIn,
-                            action: L("Connect Epic account…")) { state.showEpicSignIn = true }
+                            action: L("Connect Epic account…"),
+                            detail: L("Install games directly with Legendary if the launcher reports error DP-07.")) {
+                        state.showEpicSignIn = true
+                    }
                     Divider()
                     account("GOG", symbol: "g.circle", connected: state.gogSignedIn,
                             action: L("Connect GOG account…")) { state.showGOGSignIn = true }
                 }
                 PreferenceSection(title: L("Windows program")) {
-                    ProgramEnvironmentMenu(selection: $programEnvironment)
-                    Divider()
                     HStack(spacing: 10) {
                         Image(systemName: "app.dashed").foregroundStyle(PeatTheme.accent).frame(width: 20)
                         Text(L("Choose an .exe, .msi or .bat file, or drop it on this window."))
                             .foregroundStyle(.secondary)
                         Spacer()
-                        let destination = state.destinations.first { $0.name == programEnvironment }
-                        Button(L("Choose a file…")) {
-                            if let destination { state.chooseProgramToRun(in: destination.name) }
-                        }
-                        .disabled(destination == nil || state.busy)
+                        Button(L("Choose a file…")) { state.chooseProgramToRun() }
+                            .disabled(state.busy)
                     }
                     .frame(minHeight: 50)
                 }
@@ -72,11 +69,14 @@ struct AddGamesView: View {
         }
     }
 
-    private func account(_ title: String, symbol: String, connected: Bool, action: String,
+    private func account(_ title: String, symbol: String, connected: Bool, action: String, detail: String? = nil,
                          perform: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
             Image(systemName: symbol).foregroundStyle(PeatTheme.accent).frame(width: 20)
-            Text(title).fontWeight(.medium)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).fontWeight(.medium)
+                if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
+            }
             Spacer()
             if connected {
                 Label(L("Connected"), systemImage: "checkmark.circle.fill")
@@ -94,8 +94,7 @@ struct ProgramRequest: Identifiable {
     let environment: String?
 }
 
-/// Standalone programs always require an explicit destination. Only a choice
-/// on Add Games or a specific environment's Programs page can supply one.
+/// A file from Finder or a drop can arrive before an environment is chosen.
 struct ProgramEnvironmentMenu: View {
     @Environment(AppState.self) private var state
     @Binding var selection: String?

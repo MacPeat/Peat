@@ -67,6 +67,24 @@
         }
       }
     },
+    "%@ is installed in %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est installé dans %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已安装在 %@ 中"
+          }
+        }
+      }
+    },
     "%@ is no longer installed in %@." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -985,6 +1003,42 @@
         }
       }
     },
+    "Install %@…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer %@…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装 %@…"
+          }
+        }
+      }
+    },
+    "Install directly with Legendary or use the Windows launcher." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installez vos jeux avec Legendary ou utilisez le lanceur Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Legendary 直接安装游戏，或使用 Windows 启动器。"
+          }
+        }
+      }
+    },
     "Connected" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1705,6 +1759,24 @@
         }
       }
     },
+    "Install games directly with Legendary if the launcher reports error DP-07." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si le lanceur affiche l’erreur DP-07, installez les jeux directement avec Legendary."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果启动器报错 DP-07，请使用 Legendary 直接安装游戏。"
+          }
+        }
+      }
+    },
     "Install Selected" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1773,6 +1845,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已安装的引擎"
+          }
+        }
+      }
+    },
+    "Install…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安装…"
           }
         }
       }
@@ -3015,6 +3105,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "持续更新的安装程序，没有固定校验值"
+          }
+        }
+      }
+    },
+    "Run %@ in %@?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exécuter %@ dans %@ ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在“%2$@”中运行“%1$@”吗？"
           }
         }
       }

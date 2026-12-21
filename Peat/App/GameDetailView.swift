@@ -1077,8 +1077,8 @@ struct GameDetailView: View {
             if let bottle {
                 runtimeSettings(for: bottle)
                 if let emulated = state.displayModeEmulation(for: item) {
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
                         VStack(alignment: .leading, spacing: 4) {
                             Toggle(L("Emulate display mode changes"), isOn: Binding(
                                 get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
@@ -1090,10 +1090,10 @@ struct GameDetailView: View {
                 }
                 let stored = state.displayChoice(for: item) ?? ""
                 let monitors = Monitor.connected()
-                HStack(alignment: .top, spacing: 12) {
-                    Text(L("Display")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
+                HStack(alignment: .firstTextBaseline, spacing: 12) {
+                    Text(L("Display")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
                     VStack(alignment: .leading, spacing: 4) {
-                        Picker("", selection: Binding(
+                        Picker(L("Display"), selection: Binding(
                             get: { stored },
                             set: { state.setDisplay($0.isEmpty ? nil : $0, for: item) })) {
                             Text(L("Main display")).tag("")
@@ -1101,14 +1101,16 @@ struct GameDetailView: View {
                             if !stored.isEmpty, !monitors.contains(where: { $0.id == stored }) {
                                 Text(L("Disconnected display")).tag(stored)
                             }
-                        }.labelsHidden().frame(maxWidth: 360)
+                        }
+                        .labelsHidden()
+                        .frame(maxWidth: 360, alignment: .leading)
                         Text(L("Peat moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Peat."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if item.source == .steam || item.source == .epic || item.source == .gog {
-                    HStack(alignment: .top, spacing: 12) {
-                        Text(L("Launch arguments")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 4)
+                    HStack(alignment: .firstTextBaseline, spacing: 12) {
+                        Text(L("Launch arguments")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
                         VStack(alignment: .leading, spacing: 4) {
                             TextField("", text: $argsText, prompt: Text(L("None")))
                                 .font(.body.monospaced()).frame(maxWidth: 360)

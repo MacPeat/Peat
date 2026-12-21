@@ -70,9 +70,12 @@ struct PeatApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .shift])
                     .disabled(state.busy)
                 }
-                Button(L("A Windows program I have…")) { state.chooseProgramToRun() }
-                    .keyboardShortcut("o")
-                    .disabled(state.busy || state.bottles.isEmpty)
+                Button(L("A Windows program I have…")) {
+                    delegate.showLibrary()
+                    state.chooseProgramToRun()
+                }
+                .keyboardShortcut("o")
+                .disabled(state.busy || state.homeUnavailable != nil)
             }
             CommandGroup(after: .importExport) {
                 Button(L("Import Highball Library…")) {
@@ -236,7 +239,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 struct ContentView: View {
     @Environment(AppState.self) private var state
-    @State private var programEnvironment: String?
     #if DEBUG
     @Environment(\.openSettings) private var openSettings
     #endif
@@ -245,17 +247,16 @@ struct ContentView: View {
         screen
         // Everything that takes time lives on one strip at the bottom, never modal (UX plan 0.5).
         .safeAreaInset(edge: .bottom, spacing: 0) { ActivityStrip() }
-        // A drop on Add Games uses only the environment picked on that page.
+        // A drop in the library has no destination until the user chooses one.
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
-            let destination = state.showAddGames ? programEnvironment : nil
             _ = provider.loadObject(ofClass: URL.self) { [state] url, _ in
                 guard let url else { return }
                 Task { @MainActor in
                     if ["exe", "msi", "bat"].contains(url.pathExtension.lowercased()) {
-                        state.pendingRun = ProgramRequest(url: url, environment: destination)
+                        state.pendingRun = ProgramRequest(url: url, environment: nil)
                     } else if AppState.isDiscImage(url) {
-                        state.openDiscImage(url, in: destination)
+                        state.chooseProgramToRun(on: url)
                     } else {
                         state.fail(PeatError.failed(String(format: L("'%@' isn't a Windows program. You can drop .exe, .msi or .bat files here."), url.lastPathComponent)))
                     }
@@ -381,12 +382,7 @@ struct ContentView: View {
             @Bindable var state = state
             NavigationStack {
                 LibraryView()
-                    .navigationDestination(isPresented: $state.showAddGames) {
-                        AddGamesView(programEnvironment: $programEnvironment)
-                    }
-                    .onChange(of: state.showAddGames) { _, adding in
-                        if !adding { programEnvironment = nil }
-                    }
+                    .navigationDestination(isPresented: $state.showAddGames) { AddGamesView() }
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
                             if !state.showAddGames {
@@ -963,12 +959,15 @@ struct RunProgramSheet: View {
 
     var body: some View {
         let target = state.destinations.first { $0.name == bottleName }
+        let needsChoice = request.environment == nil || target == nil
         VStack(alignment: .leading, spacing: 14) {
-            Text(String(format: L("Run %@?"), request.url.lastPathComponent))
+            Text(title(in: needsChoice ? nil : target?.name))
                 .font(.title3.bold()).lineLimit(2).truncationMode(.middle)
-            ProgramEnvironmentMenu(selection: $bottleName)
-                .padding(.horizontal, 14)
-                .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
+            if needsChoice {
+                ProgramEnvironmentMenu(selection: $bottleName)
+                    .padding(.horizontal, 14)
+                    .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
+            }
             HStack {
                 Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Spacer()
@@ -982,6 +981,14 @@ struct RunProgramSheet: View {
             }
         }
         .padding(24).frame(width: 500)
+    }
+
+    private func title(in environment: String?) -> String {
+        let filename = request.url.lastPathComponent
+        if let environment {
+            return String(format: L("Run %@ in %@?"), filename, environment)
+        }
+        return String(format: L("Run %@?"), filename)
     }
 
     private func run(andPin: Bool) {

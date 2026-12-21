@@ -366,8 +366,8 @@ struct LibraryView: View {
 
     private var epicCard: some View {
         sourceCard(symbol: "bag.fill", accent: false, title: L("Epic Games"),
-                   text: L("Connect your Epic account. Your games install straight into Peat."),
-                   button: L("Connect Epic")) { state.showEpicSignIn = true }
+                   text: L("Install directly with Legendary or use the Windows launcher."),
+                   button: L("Connect Epic"), launcher: .epic) { state.showEpicSignIn = true }
     }
 
     private var gogCard: some View {
@@ -385,8 +385,9 @@ struct LibraryView: View {
                    button: L("Choose a file…")) { state.chooseProgramToRun() }
     }
 
-    private func sourceCard(symbol: String, accent: Bool, title: String, text: String, button: String, action: @escaping () -> Void) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+    private func sourceCard(symbol: String, accent: Bool, title: String, text: String, button: String,
+                            launcher: GameLauncher? = nil, action: @escaping () -> Void) -> some View {
+        VStack(alignment: .leading, spacing: launcher == nil ? 12 : 8) {
             Image(systemName: symbol).font(.title3)
                 .frame(width: 42, height: 42)
                 .background(Circle().fill(accent ? PeatTheme.action : Color.white.opacity(0.08)))
@@ -398,6 +399,11 @@ struct LibraryView: View {
                 Button(button, action: action).buttonStyle(.borderedProminent).tint(PeatTheme.action).disabled(state.busy)
             } else {
                 Button(button, action: action).buttonStyle(.bordered).disabled(state.busy)
+            }
+            if let launcher, let recipe = AppState.recipe(launcher.id), recipe.blocked == nil {
+                Button(state.launcherActionTitle(launcher)) { state.addLauncher(launcher) }
+                    .buttonStyle(.bordered).disabled(state.busy)
+                    .help(recipe.flaky?.reason ?? "")
             }
         }
         .padding(18)

@@ -77,6 +77,26 @@ final class EnvironmentCopiesTests: XCTestCase {
         XCTAssertEqual(GameLauncher.steam.installedPin(in: target)?.arguments, ["-silent"])
     }
 
+    func testEpicLauncherIsOptionalAndDetectedPerEnvironment() throws {
+        let recipe = try XCTUnwrap(BundledData.shared.recipes[GameLauncher.epic.id])
+        XCTAssertNil(recipe.blocked)
+        XCTAssertNil(recipe.renderer, "Installing a client must preserve the environment's renderer")
+        XCTAssertTrue(recipe.steps.contains {
+            if case let .installer(url, _, _, _, _, _) = $0 { return url.pathExtension == "msi" }
+            return false
+        })
+        let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let target = Bottle(url: root, settings: BottleSettings(name: "Epic", engineID: "wine"))
+        let client = target.driveC.appending(path: "Program Files/Epic Games/Launcher/Portal/Binaries/Win64/EpicGamesLauncher.exe")
+        XCTAssertNil(GameLauncher.epic.installedPin(in: target))
+        try FileManager.default.createDirectory(at: client.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try SyntheticPE.make(exportName: "EpicGamesLauncher.exe").write(to: client)
+        let launcher = try XCTUnwrap(GameLauncher.epic.installedPin(in: target))
+        XCTAssertEqual(launcher.renderer, .dxvk)
+        XCTAssertNil(GameLauncher.epic.installedPin(in: bottle("Games")))
+    }
+
     func testTheDefaultEnvironmentHoldsASharedGameBeforeOneSortedEarlierByName() {
         let clean = bottle("Clean"), games = bottle("Games")
         let both = ["Clean": [steam(1, "Streets of Rage 4")], "Games": [steam(1, "Streets of Rage 4")]]
