@@ -1,7 +1,26 @@
-name: nightly-e2e
+name: Installation checks
+
 on:
+  pull_request:
+    # CI runs on every PR. Only changes to the packaged CLI and its inputs need a fresh install.
+    paths:
+      - '.github/workflows/nightly-e2e.yml'
+      - 'Config/**'
+      - 'Packages/*/Package.swift'
+      - 'Packages/*/Sources/**/*.swift'
+      - 'Packages/PeatCatalog/**/*.json'
+      - 'Peat.xcodeproj/**'
+      - 'Peat/*'
+      - 'Peat/App/PeatApp.swift'
+      - 'Peat/Resources/*'
+      - 'Scripts/test-app.sh'
+      - 'Scripts/e2e-install.sh'
+      - 'Vendor/**'
+      - 'WineLoader/**'
+      - '!**/*.md'
   schedule:
-    - cron: '17 8 * * *'
+    - cron: '17 8 * * 0-5'
+    # Saturday's run also installs .NET Framework 4.8.
     - cron: '23 9 * * 6'
   workflow_dispatch:
     inputs:
@@ -14,19 +33,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-e2e
-  cancel-in-progress: false
+  group: nightly-e2e-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  e2e:
+  install:
     runs-on: xcode-27
-    timeout-minutes: 180
-    env:
-      PEAT_TEST_CACHE: ${{ github.workspace }}/.build/e2e-cache
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 90 || 240 }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: sw_vers && xcodebuild -version
       - name: Build the development app
+        id: build
         run: >-
           xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64'
           -derivedDataPath DerivedData -disableAutomaticPackageResolution -quiet
@@ -38,7 +58,9 @@ jobs:
           path: .build/e2e-cache
           key: peat-e2e-${{ hashFiles('Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved', 'Packages/PeatCatalog/**/*.json') }}
       - name: Install an engine and run the Windows installer checks
+        timeout-minutes: 180
         env:
+          PEAT_TEST_CACHE: ${{ github.workspace }}/.build/e2e-cache
           DOTNET: ${{ inputs.dotnet48 || github.event.schedule == '23 9 * * 6' }}
         run: |
           if [ "$DOTNET" = true ]; then
@@ -46,3 +68,8 @@ jobs:
           else
             Scripts/e2e-install.sh
           fi
+      # Use the same build but fetch every component live, even if the install failed.
+      - name: Verify published component downloads and checksums
+        if: ${{ !cancelled() && steps.build.outcome == 'success' && github.event_name != 'pull_request' }}
+        timeout-minutes: 45
+        run: Scripts/e2e-canary.sh
