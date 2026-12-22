@@ -10,7 +10,7 @@ source ./virtualbuddy.sh
 
 repo=MacPeat/Peat
 workflow=.github/workflows/release.yml
-job='' version='' run='' runner_id='' booted=no
+job='' run='' runner_id='' booted=no
 api() {
   local path=$1
   shift
@@ -19,14 +19,11 @@ api() {
 main_sha() { api commits/main --jq '.sha'; }
 
 case "$*" in
-  verify) job=verify; version=verify ;;
-  "publish "*)
-    [[ $# == 2 && "$2" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Supply a version in major.minor.patch format."
-    job=publish; version=$2 ;;
+  verify|publish) job=$1 ;;
   "serve "*)
     [[ $# == 2 && "$2" =~ ^[0-9]+$ ]] || fail "Supply a workflow run ID."
     run=$2 ;;
-  *) fail "Usage: $0 verify | publish X.Y.Z | serve RUN_ID" ;;
+  *) fail "Usage: $0 verify | publish | serve RUN_ID" ;;
 esac
 
 [[ -s "$state/builder.uuid" && -s "$state/builder_ed25519" && -s "$state/known_hosts" ]] ||
@@ -37,11 +34,6 @@ check_builder "$vm"
 sha=$(main_sha)
 [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || fail "Cannot identify main."
 actor=$(gh api --hostname github.com user --jq '.login')
-if [[ "$job" == publish ]]; then
-  tags=$(api "git/matching-refs/tags/v$version" --jq '.[].ref')
-  ! grep -Fxq "refs/tags/v$version" <<<"$tags" ||
-    fail "Tag v$version already exists."
-fi
 
 # Limit registration to the requesting maintainer's release dispatch.
 check_run() {
@@ -61,20 +53,28 @@ check_run() {
     (.status == "queued" or .status == "in_progress" or .status == "requested")
   ' <<<"$data" >/dev/null || fail "Expected your pending Peat release workflow on current main."
   if [[ -z "$job" ]]; then
-    if [[ "$title" == "Peat verify · virtualbuddy" ]]; then
-      job=verify; version=verify
-    elif [[ "$title" =~ ^Peat\ ([0-9]+\.[0-9]+\.[0-9]+)\ ·\ virtualbuddy$ ]]; then
-      job=publish; version=${BASH_REMATCH[1]}
-    else
-      fail "Expected a VirtualBuddy verification or release run."
-    fi
+    case "$title" in
+      "Peat verify · virtualbuddy") job=verify ;;
+      "Peat publish · virtualbuddy") job=publish ;;
+      *) fail "Expected a VirtualBuddy verification or release run." ;;
+    esac
   fi
-  [[ "$title" == "Peat $version · virtualbuddy" ]] || fail "Unexpected workflow parameters."
+  [[ "$title" == "Peat $job · virtualbuddy" ]] || fail "Unexpected workflow parameters."
   attempt=$(jq -er '.run_attempt' <<<"$data")
   label="peat-release-$run-$attempt"
 }
 
 if [[ -n "$run" ]]; then check_run; fi
+# Read the same commit the guest will check out, even when the host has local edits.
+version=$(api "contents/Config/Base.xcconfig?ref=$sha" -H 'Accept: application/vnd.github.raw+json' |
+  ../release-version.sh -)
+echo "Peat $version · $job · main at $sha"
+if [[ "$job" == publish ]]; then
+  tags=$(api "git/matching-refs/tags/v$version" --jq '.[].ref')
+  ! grep -Fxq "refs/tags/v$version" <<<"$tags" ||
+    fail "Tag v$version already exists. Bump MARKETING_VERSION in Config/Base.xcconfig on main."
+fi
+
 # Use GitHub's current release and verify the download inside the guest.
 download=$(api actions/runners/downloads --jq '.[] | select(.os=="osx" and .architecture=="arm64")')
 runner_version=$(jq -er '.filename | capture("^actions-runner-osx-arm64-(?<v>[0-9]+\\.[0-9]+\\.[0-9]+)\\.tar\\.gz$").v' <<<"$download")
@@ -123,7 +123,7 @@ guest "umask 077 && mkdir peat-job && cat > peat-job/guest.sh && /bin/bash peat-
 [[ "$(main_sha)" == "$sha" ]] || fail "main changed during startup. Review the new commit first."
 if [[ -z "$run" ]]; then
   run=$(api actions/workflows/release.yml/dispatches -f ref=main \
-    -f "inputs[version]=$version" -f 'inputs[runner]=virtualbuddy' --jq '.workflow_run_id')
+    -f "inputs[mode]=$job" -f 'inputs[runner]=virtualbuddy' --jq '.workflow_run_id')
   [[ "$run" =~ ^[0-9]+$ ]] || fail "GitHub did not return a workflow run ID."
 fi
 echo "https://github.com/$repo/actions/runs/$run"
@@ -165,7 +165,7 @@ for _ in {1..12}; do
   outcome=$(api "actions/runs/$run/attempts/$attempt/jobs" | jq -r --arg job "$job" --arg id "$runner_id" '
     .jobs[] | select(.name == $job and (.runner_id | tostring) == $id) | .conclusion // empty')
   if [[ -n "$outcome" ]]; then
-    echo "Peat $version finished with $outcome."
+    echo "Peat $version · $job finished with $outcome."
     break
   fi
   sleep 5

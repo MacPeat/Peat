@@ -39,7 +39,7 @@
           "path": "Resources",
           "children": [
             { "path": "Assets.xcassets", "target-membership": [ "Peat/resources" ] },
-            { "path": "AppIcon.icon", "target-membership": [ "Peat/resources" ] },
+            { "path": "PeatIcon.icon", "target-membership": [ "Peat/resources" ] },
             { "path": "AppIcon.png", "target-membership": [ "Peat/resources" ] },
             { "path": "d3dmetal-license.txt", "target-membership": [ "Peat/resources" ] },
             { "path": "lipo", "target-membership": [ "Peat/copy/Copy Winetricks Tools" ] },
@@ -157,7 +157,7 @@
         },
       ],
       "build-settings": {
-        "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
+        "ASSETCATALOG_COMPILER_APPICON_NAME": "PeatIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_ENTITLEMENTS": "Peat/Peat.entitlements",
         "DEAD_CODE_STRIPPING": "YES",

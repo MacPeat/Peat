@@ -41,7 +41,7 @@ enum LibraryColumn: String, CaseIterable {
         }
     }
 
-    /// Fixed widths, so each heading sits over its cells. The default columns fit the window's minimum
+    /// Minimum widths shared by the headings and their cells. The default columns fit the window's minimum
     /// width: 820 points less the library's 56 points of padding is 764, and the default table takes
     /// 220 + 74 + 96 + 96 + 84 = 570 for its cells, 5 gaps of 12 (one after each cell), the 28-point Play slot
     /// and 24 of padding: 682.
@@ -314,50 +314,54 @@ struct LibraryListView: View {
     @Binding var sortAscending: Bool
     @Binding var columnOrder: String
     @Binding var hiddenColumns: String
+    @State private var headerPinned = false
 
     private var visibleColumns: [LibraryColumn] { LibraryColumn.visible(order: columnOrder, hidden: hiddenColumns) }
     private var effective: (column: LibraryColumn, ascending: Bool) {
         LibraryColumn.effectiveSort(sortColumn, ascending: sortAscending, hidden: LibraryColumn.hidden(in: hiddenColumns))
     }
 
-    /// The width of the header and each row: the cells, a 12-point gap after each cell (the last one
-    /// before the Play slot or the header's spacer), the 28-point slot and 12 points of padding each side.
-    private var tableWidth: CGFloat {
-        visibleColumns.reduce(0) { $0 + $1.width + 12 } + 28 + 24
-    }
-
     var body: some View {
-        ScrollView([.horizontal, .vertical]) {
-            // Leading, not the default centre: a row narrower than the table would otherwise sit indented in the middle.
-            LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
-                Section {
-                    ForEach(items, id: \.installationID) { item in
-                        LibraryListRow(item: item, columns: visibleColumns, sizes: sizes)
+        GeometryReader { proxy in
+            // Share the spare width proportionally. Only scroll sideways once all columns
+            // are at their minimum. Gaps, Play and the two outside margins stay fixed.
+            let columns = visibleColumns
+            let fixedWidth = CGFloat(columns.count) * 12 + 28 + 24
+            let minimum = columns.reduce(0) { $0 + $1.width }
+            let scale = max(1, (proxy.size.width - fixedWidth) / minimum)
+            ScrollView([.horizontal, .vertical]) {
+                LazyVStack(alignment: .leading, spacing: 0, pinnedViews: [.sectionHeaders]) {
+                    Section {
+                        ForEach(items, id: \.installationID) { item in
+                            LibraryListRow(item: item, columns: columns, sizes: sizes, widthScale: scale)
+                        }
+                    } header: {
+                        header(widthScale: scale)
                     }
-                } header: {
-                    header
                 }
+                .frame(width: max(proxy.size.width, minimum + fixedWidth), alignment: .leading)
             }
-            .frame(width: tableWidth, alignment: .leading)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y > -geometry.contentInsets.top
+            } action: { _, pinned in
+                headerPinned = pinned
+            }
         }
-        .background(RoundedRectangle(cornerRadius: 9).fill(PeatTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 9).stroke(PeatTheme.cardStroke))
-        .clipShape(RoundedRectangle(cornerRadius: 9))
     }
 
-    /// Opaque, so the rows scrolling under it when the heading is pinned do not show through.
-    private var header: some View {
+    /// Let the landscape show through until rows start scrolling underneath the header.
+    private func header(widthScale: CGFloat) -> some View {
         HStack(spacing: 12) {
             ForEach(visibleColumns, id: \.self) { column in
                 headerCell(column)
+                    .frame(width: column.width * widthScale, alignment: .leading)
             }
             Color.clear.frame(width: 28)   // the Play slot's place in the rows
         }
         .font(.system(size: 11, weight: .semibold))
-        .foregroundStyle(.secondary)
         .padding(.horizontal, 12).padding(.vertical, 7)
-        .background(PeatTheme.ground.overlay(PeatTheme.card))
-        .overlay(alignment: .bottom) { Rectangle().fill(PeatTheme.cardStroke).frame(height: 1) }
+        .background(headerPinned ? PeatTheme.ground : .clear)
+        .overlay(alignment: .bottom) { Rectangle().fill(PeatTheme.hairline).frame(height: 1) }
     }
 
     /// Title is fixed, so only the other headings drag; a heading dropped on drops its column before it.
@@ -391,8 +395,9 @@ struct LibraryListView: View {
             }
         }
         .buttonStyle(.plain)
+        .foregroundStyle(effective.column == column ? PeatTheme.accent : PeatTheme.brass)
         .help(column == .title ? L("Sort by this column") : L("Sort by this column. Drag to move it."))
-        .frame(width: column.width, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 }
@@ -404,6 +409,7 @@ struct LibraryListRow: View {
     let item: LibraryItem
     let columns: [LibraryColumn]
     let sizes: LibrarySizes
+    let widthScale: CGFloat
 
     private var entry: GameDBEntry? { state.gameDB.entry(for: item) }
     /// The grid's rule for Play (LibraryTile.playable): anti-cheat blocks the Windows build only.
@@ -414,7 +420,7 @@ struct LibraryListRow: View {
         NavigationLink(value: item) {
             HStack(spacing: 12) {
                 ForEach(columns, id: \.self) { column in
-                    cell(column).frame(width: column.width, alignment: .leading)
+                    cell(column).frame(width: column.width * widthScale, alignment: .leading)
                 }
                 LibraryRowPlay(item: item, enabled: playable)
             }
@@ -426,7 +432,7 @@ struct LibraryListRow: View {
             .background { LibraryRowHighlight() }
         }
         .buttonStyle(.plain)
-        .overlay(alignment: .bottom) { Rectangle().fill(PeatTheme.cardStroke).frame(height: 1) }
+        .overlay(alignment: .bottom) { Rectangle().fill(PeatTheme.card).frame(height: 1) }
         .contextMenu { LibraryItemMenu(item: item, playable: playable) }
     }
 
@@ -439,6 +445,7 @@ struct LibraryListRow: View {
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(state.displayTitle(item)).font(.system(size: 12.5, weight: .semibold)).lineLimit(1)
+                        .foregroundStyle(PeatTheme.ivory)
                     if !columns.contains(.environment), let location = item.installationName {
                         Label(location, systemImage: item.installationSymbol)
                             .font(.caption).foregroundStyle(.secondary).lineLimit(1).help(location)
@@ -457,7 +464,7 @@ struct LibraryListRow: View {
             if let lastPlayed = item.lastPlayed {
                 Text(lastPlayed, style: .relative).lineLimit(1).foregroundStyle(.secondary)
             } else {
-                Text(L("Never")).foregroundStyle(.tertiary)
+                Text(L("Never")).foregroundStyle(.secondary)
             }
         case .size:
             Text(sizes.size(for: item).map { ByteCountFormatter.string(fromByteCount: $0, countStyle: .file) } ?? "—")
@@ -476,9 +483,8 @@ struct LibraryListRow: View {
     }
 }
 
-/// The row's Play button, in a fixed 28x24 slot that holds its place whether or not the button shows, so no row
-/// moves. It is always there where Play is offered, drawn quietly; it turns ruby only while the pointer is on
-/// the button itself. Its hover state is its own, so the row does not redraw for it. A running game shows Stop.
+/// The row reserves a fixed 28x24 slot. Play and Stop glow red at rest and fill on hover.
+/// Keeping hover here avoids redrawing the entire row.
 private struct LibraryRowPlay: View {
     @Environment(AppState.self) private var state
     let item: LibraryItem
@@ -500,10 +506,10 @@ private struct LibraryRowPlay: View {
     private func circle(icon: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             ZStack {
-                Circle().fill(hovering ? PeatTheme.action : Color.white.opacity(0.08)).frame(width: 24, height: 24)
+                Circle().fill(PeatTheme.action.opacity(hovering ? 1 : 0.18)).frame(width: 24, height: 24)
                 Image(systemName: icon)
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(hovering ? PeatTheme.onAction : Color.secondary)
+                    .foregroundStyle(hovering ? PeatTheme.onAction : PeatTheme.accent)
                     .offset(x: icon == "play.fill" ? 1 : 0)
             }
         }

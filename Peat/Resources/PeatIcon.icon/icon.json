@@ -1,0 +1,285 @@
+{
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "srgb:0.03922,0.01176,0.01176,1.00000",
+          "srgb:0.03137,0.00392,0.01176,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.05098,0.03137,0.03922,1.00000",
+          "srgb:0.00392,0.00000,0.00392,1.00000"
+        ]
+      }
+    },
+    {
+      "appearance": "tinted",
+      "value": {
+        "linear-gradient": [
+          "srgb:0.18039,0.18039,0.18039,1.00000",
+          "srgb:0.01569,0.01569,0.01569,1.00000"
+        ]
+      }
+    }
+  ],
+  "groups": [
+    {
+      "name": "Reflected glow",
+      "layers": [
+        {
+          "name": "Low light",
+          "image-name": "Low light.svg",
+          "glass": false,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "dark",
+              "value": false
+            }
+          ]
+        },
+        {
+          "name": "Radiance",
+          "glass": false,
+          "image-name": "Radiance.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    },
+    {
+      "name": "Ember seam",
+      "layers": [
+        {
+          "name": "Light between cuts",
+          "image-name": "Seam.svg",
+          "glass": true,
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "srgb:0.97000,0.97000,0.97000,1.00000",
+                  "srgb:0.67000,0.67000,0.67000,1.00000"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.155
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.17
+      }
+    },
+    {
+      "name": "Peat faces",
+      "layers": [
+        {
+          "name": "Centre",
+          "glass": true,
+          "image-name": "Centre.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "Top",
+          "glass": true,
+          "image-name": "Top.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "Left",
+          "glass": true,
+          "image-name": "Left.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "Right",
+          "glass": true,
+          "image-name": "Right.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        },
+        {
+          "name": "Base",
+          "glass": true,
+          "image-name": "Base.svg",
+          "hidden-specializations": [
+            {
+              "appearance": "tinted",
+              "value": true
+            }
+          ]
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.016
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.072
+      }
+    },
+    {
+      "name": "Natural peat",
+      "layers": [
+        {
+          "name": "Deep creases",
+          "glass": false,
+          "image-name": "Shade.svg",
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "blend-mode": "plus-darker",
+          "fill-specializations": [
+            {
+              "appearance": "tinted",
+              "value": {
+                "linear-gradient": [
+                  "srgb:0.95500,0.95500,0.95500,1.00000",
+                  "srgb:0.95500,0.95500,0.95500,1.00000"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fibre highlights",
+          "glass": false,
+          "image-name": "Peat.png",
+          "position": {
+            "scale": 0.8165869218500797,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          },
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "blend-mode": "plus-lighter"
+        },
+        {
+          "name": "Ridge highlights",
+          "glass": false,
+          "image-name": "Peat.png",
+          "position": {
+            "scale": 0.8165869218500797,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          },
+          "hidden-specializations": [
+            {
+              "value": true
+            },
+            {
+              "appearance": "tinted",
+              "value": false
+            }
+          ],
+          "blend-mode": "plus-lighter"
+        },
+        {
+          "name": "Peat texture",
+          "glass": false,
+          "image-name": "Peat.png",
+          "position": {
+            "scale": 0.8165869218500797,
+            "translation-in-points": [
+              0,
+              0
+            ]
+          }
+        }
+      ],
+      "lighting": "individual",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0
+      },
+      "specular": false,
+      "translucency": {
+        "enabled": false,
+        "value": 0
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

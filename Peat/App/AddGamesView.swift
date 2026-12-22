@@ -10,14 +10,14 @@ struct AddGamesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(L("Launchers")).font(.title3.bold())
+                    Text(L("Launchers")).peatHeading(PeatTheme.heading)
                     if state.destinations.count > 1 {
                         Text(L("Choose a launcher, then the environment where you want to open or install it."))
                             .foregroundStyle(.secondary)
                     } else if let only = state.destinations.first {
                         Text(String(format: L("In the environment '%@'."), only.name)).foregroundStyle(.secondary)
                     }
-                    HStack(spacing: 10) {
+                    HStack(alignment: .top, spacing: 10) {
                         ForEach(GameLauncher.installable) { launcher in
                             if let recipe = AppState.recipe(launcher.id) {
                                 LauncherTile(title: launcher.installerName, symbol: launcher.symbol,
@@ -30,7 +30,7 @@ struct AddGamesView: View {
                         }
                     }
                     Text(L("Kernel anti-cheat titles (Valorant, Fortnite, Destiny 2…) can’t work through Wine — check the compatibility database before big downloads."))
-                        .font(.caption).foregroundStyle(.secondary)
+                        .font(.caption).foregroundStyle(PeatTheme.muted)
                 }
                 PreferenceSection(title: L("Store accounts"),
                                   subtitle: L("Connect once. Choose an environment when installing a Windows game.")) {
@@ -43,9 +43,10 @@ struct AddGamesView: View {
                     account("GOG", symbol: "g.circle", connected: state.gogSignedIn,
                             action: L("Connect GOG account…")) { state.showGOGSignIn = true }
                 }
-                PreferenceSection(title: L("Windows program")) {
+                VStack(alignment: .leading, spacing: 9) {
+                    Text(L("Windows program")).peatHeading()
                     HStack(spacing: 10) {
-                        Image(systemName: "app.dashed").foregroundStyle(PeatTheme.accent).frame(width: 20)
+                        Image(systemName: "app.dashed").foregroundStyle(PeatTheme.brass).frame(width: 20)
                         Text(L("Choose an .exe, .msi or .bat file, or drop it on this window."))
                             .foregroundStyle(.secondary)
                         Spacer()
@@ -53,13 +54,14 @@ struct AddGamesView: View {
                             .disabled(state.busy)
                     }
                     .frame(minHeight: 50)
+                    .padding(.horizontal, 16)
                 }
             }
             .padding(28)
             .frame(maxWidth: 900, alignment: .leading)
             .frame(maxWidth: .infinity)
         }
-        .background(PeatBackdrop())
+        .background(PeatBackdrop(scene: .library))
         .background { PageCancelShortcut { dismiss() } }
         .navigationTitle(L("Add Games"))
         .toolbar {
@@ -72,7 +74,7 @@ struct AddGamesView: View {
     private func account(_ title: String, symbol: String, connected: Bool, action: String, detail: String? = nil,
                          perform: @escaping () -> Void) -> some View {
         HStack(spacing: 10) {
-            Image(systemName: symbol).foregroundStyle(PeatTheme.accent).frame(width: 20)
+            Image(systemName: symbol).foregroundStyle(PeatTheme.brass).frame(width: 20)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).fontWeight(.medium)
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }

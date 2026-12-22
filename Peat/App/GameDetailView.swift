@@ -33,6 +33,7 @@ struct GameDetailView: View {
     @State private var expandedDescription = false
     @State private var selectedGalleryURL: URL?
     @State private var choseGalleryImage = false
+    @State private var coverAspectRatio: CGFloat?
     /// The launch arguments being typed; saved on Return, on Play and when the page closes, so a
     /// space typed between two arguments is not normalised away mid-word.
     @State private var argsText = ""
@@ -138,18 +139,34 @@ struct GameDetailView: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 32) {
                         let width = max(0, min(geometry.size.width - 64, 1320))
-                        if width >= 860 {
+                        let showsPreparation = item.readyOnWindows && !blocked
+                        let maxHeight = min(520, max(360, geometry.size.height * 0.65))
+                        // A lone poster needs less space than a screenshot gallery. Keep the
+                        // columns stable when someone browses screenshots of different sizes.
+                        let aspect = storeDetails?.screenshots.isEmpty == false ? nil : coverAspectRatio
+                        let hasPoster = aspect.map { $0 <= 1 } ?? false
+                        if width >= 860 || (width >= 700 && hasPoster) {
+                            let available = width - 32
+                            let mediaLimit = min(available * 0.58, available - 350)
+                            let galleryWidth = aspect.map { min(mediaLimit, max(260, $0 * maxHeight)) } ?? mediaLimit
                             HStack(alignment: .top, spacing: 32) {
-                                GameMediaGallery(item: item, details: storeDetails, width: (width - 32) * 0.58,
-                                                 selectedURL: $selectedGalleryURL, choseImage: $choseGalleryImage)
-                                    .frame(width: (width - 32) * 0.58)
-                                overview(scroll: scroll)
-                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                VStack(alignment: .leading, spacing: 20) {
+                                    gallery(width: galleryWidth, maxHeight: maxHeight)
+                                    if showsPreparation { libraryInfo }
+                                }
+                                .frame(width: galleryWidth)
+                                // Keep the launch notes next to Play, even for long recipes.
+                                VStack(alignment: .leading, spacing: 20) {
+                                    overview(scroll: scroll)
+                                    if showsPreparation { launchNotes } else { libraryInfo }
+                                }
+                                .frame(maxWidth: .infinity, alignment: .leading)
                             }
                         } else {
                             overview(scroll: scroll)
-                            GameMediaGallery(item: item, details: storeDetails, width: width,
-                                             selectedURL: $selectedGalleryURL, choseImage: $choseGalleryImage)
+                            gallery(width: width, maxHeight: maxHeight)
+                            if showsPreparation { launchNotes }
+                            libraryInfo
                         }
                         aboutGame
                         if showsWindowsSettings {
@@ -162,7 +179,7 @@ struct GameDetailView: View {
                 }
             }
         }
-        .background(PeatBackdrop())
+        .background(PeatBackdrop(scene: .detail))
         .navigationTitle(state.displayTitle(item))
         .onChange(of: state.liveInstallation(for: passedItem) == nil) { _, disappeared in
             if disappeared { dismiss() }
@@ -258,14 +275,22 @@ struct GameDetailView: View {
         }
     }
 
+    private func gallery(width: CGFloat, maxHeight: CGFloat) -> some View {
+        GameMediaGallery(item: item, details: storeDetails, width: width, maxHeight: maxHeight,
+                         coverAspectRatio: $coverAspectRatio,
+                         selectedURL: $selectedGalleryURL, choseImage: $choseGalleryImage)
+    }
+
     private func overview(scroll: ScrollViewProxy) -> some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(state.displayTitle(item))
-                .font(.system(size: 30, weight: .bold, design: .rounded))
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-            if let location = item.installationName {
-                Label(location, systemImage: item.installationSymbol).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Text(state.displayTitle(item))
+                    .peatHeading(PeatTheme.title)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                if let location = item.installationName {
+                    Label(location, systemImage: item.installationSymbol).foregroundStyle(PeatTheme.muted)
+                }
             }
             if let macBuild {
                 macBlock(macBuild)
@@ -278,7 +303,7 @@ struct GameDetailView: View {
                 verdictBlock
             }
             HStack(alignment: .top, spacing: 10) {
-                playRow.frame(maxWidth: .infinity, alignment: .leading)
+                playRow
                 if item.installedAnywhere, !item.needsSteamUpdate, let launcher = state.launcherDestination(for: item) {
                     Button { launcher.open(in: state, steamDetails: item.steamAppID) } label: {
                         ViewThatFits(in: .horizontal) {
@@ -287,7 +312,7 @@ struct GameDetailView: View {
                         }
                         .frame(minWidth: 24, minHeight: 24).padding(.vertical, 8)
                     }
-                    .buttonStyle(.bordered).controlSize(.large)
+                    .buttonStyle(PeatButtonStyle(prominent: false))
                     .disabled(state.busy)
                     .help(launcher.help)
                     .accessibilityLabel(launcher.help)
@@ -301,10 +326,11 @@ struct GameDetailView: View {
                         Image(systemName: "gearshape.fill").font(.title3.weight(.semibold))
                             .frame(width: 24, height: 24).padding(.vertical, 8)
                     }
-                    .buttonStyle(.bordered).controlSize(.large)
+                    .buttonStyle(PeatButtonStyle(prominent: false))
                     .accessibilityLabel(L("Game settings"))
                     .help(L("Game settings"))
                 }
+                Spacer(minLength: 0)
             }
             if item.installedOnMac, item.installed {
                 VStack(alignment: .leading, spacing: 8) {
@@ -312,8 +338,6 @@ struct GameDetailView: View {
                     verdictBlock
                 }
             }
-            if item.readyOnWindows, !blocked { willDoCard }
-            libraryInfo
         }
     }
 
@@ -369,7 +393,7 @@ struct GameDetailView: View {
     @ViewBuilder private func gogAchievements(_ id: String) -> some View {
         let cometOff = state.gogSettings.cometOff[id]
         HStack(alignment: .top, spacing: 12) {
-            Text(L("Achievements")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading).padding(.top, 2)
+            Text(L("Achievements")).font(.caption).foregroundStyle(.secondary).frame(width: Self.infoLabelWidth, alignment: .leading).padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
                 Toggle(L("Achievements and stats (comet)"), isOn: Binding(
                     get: { cometOff == nil }, set: { state.gogSetComet($0, for: id) }))
@@ -441,7 +465,7 @@ struct GameDetailView: View {
                               systemImage: "exclamationmark.triangle.fill")
                             .font(.caption).foregroundStyle(PeatTheme.warning)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.leading, Self.rowLabelWidth + 12)   // under the row's value
+                            .padding(.leading, Self.infoLabelWidth + 12)   // under the row's value
                     }
                 }
             }
@@ -461,32 +485,51 @@ struct GameDetailView: View {
             if let played = item.lastPlayed {
                 row(L("Last played"), played.formatted(date: .abbreviated, time: .shortened))
             }
-            // Hiding keeps the game and its settings, it only leaves the library's grid and the
-            // installed row (highball#445).
-            HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(L("Library")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                if state.isHidden(item) {
-                    Text(L("Hidden")).font(.callout)
-                    Button(L("Show in library")) { state.setHidden(false, for: item) }.controlSize(.small)
-                } else {
-                    Button(L("Hide from library")) { state.setHidden(true, for: item) }.controlSize(.small)
-                        .help(L("Takes the game out of the library without touching it. The Hidden filter lists it again."))
-                }
+            libraryVisibility
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(14)
+        .peatPanel()
+    }
+
+    // Keep the entire action readable under a narrow poster, including longer translations.
+    private var libraryVisibility: some View {
+        let hidden = state.isHidden(item)
+        let status = HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(L("Library")).font(.caption).foregroundStyle(.secondary).frame(width: Self.infoLabelWidth, alignment: .leading)
+            if hidden { Text(L("Hidden")).font(.callout) }
+        }
+        let action = Group {
+            if hidden {
+                Button(L("Show in library")) { state.setHidden(false, for: item) }
+            } else {
+                Button(L("Hide from library")) { state.setHidden(true, for: item) }
+                    .help(L("Takes the game out of the library without touching it. The Hidden filter lists it again."))
             }
         }
-        .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-        .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(PeatTheme.cardStroke))
+        .controlSize(.small)
+        return ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                status
+                action
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                status
+                action
+            }
+        }
     }
 
     @ViewBuilder private var aboutGame: some View {
         if let details = storeDetails {
             VStack(alignment: .leading, spacing: 18) {
                 HStack {
-                    Text(L("About this game")).font(.title2.bold())
+                    Text(L("About this game")).peatHeading(PeatTheme.heading)
                     Spacer()
-                    Link(destination: details.storeURL) { Label(L("View on Steam"), systemImage: "arrow.up.right") }
-                        .font(.callout)
+                    Link(destination: details.storeURL) {
+                        Label(L("View on Steam"), systemImage: "arrow.up.right")
+                            .font(.callout).foregroundStyle(PeatTheme.accent)
+                    }
                 }
                 if !details.summary.isEmpty {
                     Text(verbatim: details.summary).font(.body).foregroundStyle(.secondary)
@@ -521,9 +564,8 @@ struct GameDetailView: View {
                 }
                 Text(L("Game information and screenshots from Steam.")).font(.caption).foregroundStyle(.tertiary)
             }
-            .padding(24).frame(maxWidth: .infinity, alignment: .leading)
-            .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(PeatTheme.cardStroke))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .peatSectionBreak()
         } else if storeAppID != nil {
             HStack(spacing: 10) {
                 if loadingDetails {
@@ -531,7 +573,9 @@ struct GameDetailView: View {
                     Text(L("Loading game information…")).font(.callout).foregroundStyle(.secondary)
                 } else {
                     if let appID = storeAppID, let url = URL(string: "https://store.steampowered.com/app/\(appID)/") {
-                        Link(L("View on Steam"), destination: url).font(.callout)
+                        Link(destination: url) {
+                            Text(L("View on Steam")).font(.callout).foregroundStyle(PeatTheme.accent)
+                        }
                     }
                 }
             }
@@ -562,11 +606,13 @@ struct GameDetailView: View {
 
     private var verdictBlock: some View {
         HStack(alignment: .top, spacing: 10) {
-            Circle().fill(verdictColor).frame(width: 8, height: 8).padding(.top, 7)
+            Rectangle().fill(verdictColor).frame(width: 7, height: 7)
+                .rotationEffect(.degrees(45)).padding(.top, 7).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
-                Text(verdict.headline).font(.title3.weight(.semibold))
+                Text(verdict.headline).font(.title3.weight(.semibold)).foregroundStyle(PeatTheme.ivory)
                 if let detail = verdict.detail {
-                    Text(detail).font(.callout).foregroundStyle(.secondary)
+                    Text(detail).font(.callout).foregroundStyle(PeatTheme.muted)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             }
         }
@@ -582,9 +628,9 @@ struct GameDetailView: View {
     /// which is about the Windows build.
     private func macBlock(_ copy: GamePageCopy.MacBuild) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "apple.logo").foregroundStyle(.secondary).padding(.top, 2)
+            Image(systemName: "apple.logo").foregroundStyle(PeatTheme.brass).padding(.top, 2)
             VStack(alignment: .leading, spacing: 6) {
-                Text(copy.headline).font(.callout.weight(.semibold))
+                Text(copy.headline).font(.callout.weight(.semibold)).foregroundStyle(PeatTheme.ivory)
                 Text(copy.detail).font(.callout).foregroundStyle(.secondary)
                 // This Mac only next to what the build asks for: the verdict below already names the chip.
                 if let requirements = copy.requirements {
@@ -593,15 +639,13 @@ struct GameDetailView: View {
                 }
                 HStack(spacing: 10) {
                     macButton
-                    Text(copy.source).font(.caption).foregroundStyle(.tertiary)
+                    Text(copy.source).font(.caption).foregroundStyle(.secondary)
                 }
                 .padding(.top, 2)
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.35)))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     /// A Mac version GOG's or Epic's catalog lists (LibraryItem.macListed): the purchase includes
@@ -610,10 +654,10 @@ struct GameDetailView: View {
     private var storeMacBlock: some View {
         let gog = item.source == .gog
         return HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "apple.logo").foregroundStyle(.secondary).padding(.top, 2)
+            Image(systemName: "apple.logo").foregroundStyle(PeatTheme.brass).padding(.top, 2)
             VStack(alignment: .leading, spacing: 6) {
                 Text(gog ? L("Your GOG purchase includes a Mac version") : L("Your Epic purchase includes a Mac version"))
-                    .font(.callout.weight(.semibold))
+                    .font(.callout.weight(.semibold)).foregroundStyle(PeatTheme.ivory)
                 Text(gog ? L("GOG lists a Mac build of this game. It runs without Windows or Wine, though some older Mac versions no longer start on current macOS.")
                          : L("Epic lists a Mac build of this game. It runs without Windows or Wine, though some older Mac versions no longer start on current macOS."))
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -661,9 +705,7 @@ struct GameDetailView: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
-        .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 10))
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(.white.opacity(0.35)))
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     static func bytes(_ count: Int64) -> String { ByteCountFormatter.string(fromByteCount: count, countStyle: .file) }
@@ -672,7 +714,7 @@ struct GameDetailView: View {
     /// and Epic's cloud from their own data, GOG's per installed version from its settings.
     private var cloudSavesRow: some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(L("Cloud saves")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
+            Text(L("Cloud saves")).font(.caption).foregroundStyle(.secondary).frame(width: Self.infoLabelWidth, alignment: .leading)
             VStack(alignment: .leading, spacing: 4) {
                 ForEach(cloudSaveLines, id: \.self) { Text($0).font(.callout).fixedSize(horizontal: false, vertical: true) }
                 if item.source == .epic, epicCloudSaves, let app = item.epicAppName { epicCloudControls(app) }
@@ -841,7 +883,7 @@ struct GameDetailView: View {
 
     private func primaryActionLabel(_ title: String, symbol: String) -> some View {
         Label(title, systemImage: symbol).font(.title3.weight(.semibold))
-            .frame(maxWidth: .infinity).frame(height: 24).padding(.vertical, 8)
+            .frame(minWidth: 140, minHeight: 24).padding(.vertical, 8)
     }
 
     private var playRow: some View {
@@ -858,7 +900,7 @@ struct GameDetailView: View {
                 Button { commitTypedArguments(); state.playOnMac(item) } label: {
                     primaryActionLabel(L("Play on Mac"), symbol: "play.fill")
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
+                .buttonStyle(PeatButtonStyle())
                 .disabled(state.macPlayUnavailable(item))
                 if item.needsSteamUpdate, let bottle {
                     Button(state.steamLauncherTitle(in: bottle)) { state.showSteam(in: bottle) }
@@ -876,7 +918,7 @@ struct GameDetailView: View {
                 Button { state.showSteam(in: bottle) } label: {
                     primaryActionLabel(state.steamLauncherTitle(in: bottle), symbol: "arrow.triangle.2.circlepath")
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action).disabled(state.busy)
+                .buttonStyle(PeatButtonStyle()).disabled(state.busy)
                 steamUpdateNote
                 if item.installedOnMac {
                     Button(L("Play on Mac")) { commitTypedArguments(); state.playOnMac(item) }.controlSize(.large)
@@ -886,7 +928,7 @@ struct GameDetailView: View {
                 Button { commitTypedArguments(); state.play(item) } label: {
                     primaryActionLabel(L("Play"), symbol: "play.fill")
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
+                .buttonStyle(PeatButtonStyle())
                 .disabled(state.busy || blocked || state.isRunningNow(item))
                 if item.installedOnMac {
                     // The row put the Windows build first (a Mac build missing content); the Mac one stays a click away.
@@ -903,7 +945,7 @@ struct GameDetailView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     VStack(alignment: .leading, spacing: 10) {
                         Button { state.installOnMac(item) } label: { primaryActionLabel(L("Install the Mac version"), symbol: "apple.logo") }
-                            .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action).disabled(state.busy)
+                            .buttonStyle(PeatButtonStyle()).disabled(state.busy)
                         Text(String(format: L("Goes into %@, outside every environment."), "~/Applications/\(PeatIdentity.name) Games"))
                             .font(.callout).foregroundStyle(.secondary)
                         estimateText(macEstimate)
@@ -925,7 +967,7 @@ struct GameDetailView: View {
                 Button(L("Switch to the Windows version…")) { state.pendingEpicWindowsSwitch = item }
                     .controlSize(.large).disabled(state.busy || state.isRunningNow(item))
             } else if item.source == .epic || item.source == .gog {
-                Button { state.install(item) } label: { primaryActionLabel(L("Install"), symbol: "arrow.down") }.buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
+                Button { state.install(item) } label: { primaryActionLabel(L("Install"), symbol: "arrow.down") }.buttonStyle(PeatButtonStyle())
                     .disabled(state.busy)
                 if state.destinations.count == 1, let target = state.destinations.first {
                     Text(String(format: L("Installs into %@."), target.name)).font(.callout).foregroundStyle(.secondary)
@@ -941,7 +983,7 @@ struct GameDetailView: View {
                         Button { state.installOnMac(item) } label: {
                             primaryActionLabel(state.steamForMacInstalled ? L("Install on Mac") : L("Get Steam for Mac"), symbol: "apple.logo")
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
+                        .buttonStyle(PeatButtonStyle())
                         Text(state.steamForMacInstalled ? L("Steam for Mac asks where to put it.")
                                                         : L("The Mac build installs through Steam for Mac."))
                             .font(.callout).foregroundStyle(.secondary)
@@ -956,7 +998,7 @@ struct GameDetailView: View {
                 }
             } else if item.source == .steam, !steamHasManifest {
                 // Owned, never installed here (highball#199): Steam's own dialog takes it from here.
-                Button { state.install(item) } label: { primaryActionLabel(L("Install"), symbol: "arrow.down") }.buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
+                Button { state.install(item) } label: { primaryActionLabel(L("Install"), symbol: "arrow.down") }.buttonStyle(PeatButtonStyle())
                     .disabled(state.busy)
                 Text(L("Steam asks where to put it.")).font(.callout).foregroundStyle(.secondary)
                 estimateText(windowsEstimate)
@@ -976,7 +1018,7 @@ struct GameDetailView: View {
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
-    private var willDoCard: some View {
+    private var launchNotes: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Next to Play on Mac, "Play" alone would read as the Mac build's.
             PeatTheme.eyebrow(state.prefersMacBuild(item) ? L("When you play the Windows version, Peat will") : L("When you press Play, Peat will"))
@@ -986,7 +1028,7 @@ struct GameDetailView: View {
                         .font(.caption.weight(.bold))
                         .foregroundStyle(line.cost == nil || line.done ? PeatTheme.success : PeatTheme.accent)
                         .frame(width: 14)
-                    Text(line.text).font(.callout)
+                    Text(line.text).font(.callout).lineSpacing(2).foregroundStyle(PeatTheme.ivory)
                     if let cost = line.cost {
                         Text(cost).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                     }
@@ -1012,10 +1054,9 @@ struct GameDetailView: View {
             }
             if showWhy { whyExplanation }
         }
-        .padding(18)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(PeatTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(PeatTheme.cardStroke))
+        .padding(16)
+        .peatPanel()
     }
 
     /// Explain the recommendation and where to override it for this game.
@@ -1045,7 +1086,7 @@ struct GameDetailView: View {
     }
 
     private func runtimeSettings(for bottle: Bottle) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        PreferenceGroup {
             if entry?.nativeVulkan != true, let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
                 let preference = state.libraryOverrides[item.id]
                 let game = bottle.applying(preference)
@@ -1068,12 +1109,13 @@ struct GameDetailView: View {
             }
             Divider()
             EnvironmentEnginePicker(bottle: bottle, isGame: true)
+                .padding(.bottom, 12)
         }
     }
 
     private var gameSettings: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Game settings")).font(.headline).accessibilityAddTraits(.isHeader)
+            Text(L("Game settings")).peatHeading(PeatTheme.heading)
             if let bottle {
                 runtimeSettings(for: bottle)
                 if let emulated = state.displayModeEmulation(for: item) {
@@ -1249,7 +1291,7 @@ struct GameDetailView: View {
         case .unknown: L("no sign of whose it is")
         }
         return HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(L("Account")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
+            Text(L("Account")).font(.caption).foregroundStyle(.secondary).frame(width: Self.infoLabelWidth, alignment: .leading)
             Menu {
                 // A checkmark on the player's own pick.
                 let picked = owners.reason == .chosen ? owners.accounts : nil
@@ -1273,10 +1315,11 @@ struct GameDetailView: View {
     }
 
     static let rowLabelWidth: CGFloat = 110
+    private static let infoLabelWidth: CGFloat = 88
 
     private func row(_ label: String, _ value: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(label).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
+            Text(label).font(.caption).foregroundStyle(.secondary).frame(width: Self.infoLabelWidth, alignment: .leading)
             Text(value).font(.callout).textSelection(.enabled)
         }
     }

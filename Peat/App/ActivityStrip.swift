@@ -31,7 +31,7 @@ struct ActivityStrip: View {
                     }
                 }
             }
-            .background(PeatTheme.ground.overlay(PeatTheme.card))
+            .background(PeatTheme.surface)
             .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
@@ -107,7 +107,7 @@ struct ActivityStrip: View {
             Spacer(minLength: 12)
             if let cta = done.ctaTitle {
                 Button(cta) { state.doneState = nil; done.cta?() }
-                    .controlSize(.small).buttonStyle(.borderedProminent).tint(PeatTheme.action)
+                    .controlSize(.small).peatProminentButton()
             }
             Button(L("Details")) { state.showLog = true }.controlSize(.small).buttonStyle(.link).foregroundStyle(PeatTheme.accent)
             Button(L("Dismiss")) { state.doneState = nil }.controlSize(.small)

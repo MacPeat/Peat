@@ -102,6 +102,8 @@ struct RecipesPane: View {
             }
         }
         .listStyle(.inset)
+        .scrollContentBackground(.hidden)
+        .peatPanel()
         .overlay {
             if local.isEmpty && bundled.isEmpty && !query.isEmpty {
                 ContentUnavailableView.search(text: query)
@@ -284,7 +286,7 @@ private struct RecipeReviewSheet: View {
             HStack(spacing: 12) {
                 Image(systemName: recipe.kind.icon).font(.title).foregroundStyle(PeatTheme.accent)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: recipe.title).font(.title2.bold()).lineLimit(2)
+                    Text(verbatim: recipe.title).peatHeading(PeatTheme.heading).lineLimit(2)
                     Text(verbatim: "\(recipe.kind.displayName) · \(recipe.id)").foregroundStyle(.secondary).textSelection(.enabled)
                 }
                 Spacer()
@@ -355,12 +357,13 @@ private struct RecipeReviewSheet: View {
                 Spacer()
                 Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                 Button(request.button) { commit(bottle) }
-                    .buttonStyle(.borderedProminent)
+                    .peatProminentButton()
                     .disabled((!request.builtIn && !trusted) || (!request.saving && (bottle == nil || state.busy || unavailable != nil)))
             }
         }
         .padding(22)
         .frame(width: 650, height: 610)
+        .presentationBackground(PeatTheme.ground)
     }
 
     private func source(_ document: RecipeDocument, label: String) -> some View {

@@ -136,7 +136,7 @@ struct GraphicsBackendPicker: View {
         }) {
             parts.append(L("Custom"))
         }
-        if manifest.family == .wine, [.mullion, .vkd3d, .winemetalgl].contains(choice.mode) {
+        if manifest.family == .wine, choice.mode.experimentalDownloadDetail != nil {
             parts.append(L("Experimental"))
         }
         if choice.needsLicense { parts.append(L("License required")) }

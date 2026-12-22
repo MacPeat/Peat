@@ -5,7 +5,8 @@ set -euo pipefail
 fail() { echo "::error::$*" >&2; exit 1; }
 [[ "$GITHUB_REF" == refs/heads/main && "$(git rev-parse HEAD)" == "$GITHUB_SHA" ]] ||
   fail "Release the checked-out main commit only."
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "Enter a version such as 0.1.0, without a v prefix."
+project_version=$(Scripts/release-version.sh)
+[[ "$VERSION" == "$project_version" ]] || fail "Release version differs from Xcode's MARKETING_VERSION ($project_version)."
 
 work="$RUNNER_TEMP/PeatRelease"
 app="$work/export/Peat.app"
@@ -33,7 +34,7 @@ archive() {
   local tag team uuid profile profiles profile_id password
   [[ ! -e "$signing_config" && ! -L "$signing_config" ]] || fail "Config/Signing.xcconfig already exists. Use a clean checkout."
   tag=$(git ls-remote --refs --tags origin "refs/tags/v$VERSION")
-  [[ -z "$tag" ]] || fail "Tag v$VERSION already exists. Choose a new version."
+  [[ -z "$tag" ]] || fail "Tag v$VERSION already exists. Bump MARKETING_VERSION in Config/Base.xcconfig."
   mkdir "$work"
 
   # Read the team and profile UUID from the Developer ID provisioning profile.
@@ -65,7 +66,7 @@ archive() {
   unset DEVELOPER_ID_P12 P12_PASSWORD WINELOADER_PROFILE
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
   security list-keychains -d user -s "$keychain"
-  security find-identity -v -p codesigning "$keychain" | grep -q "Developer ID Application: .*($team)" ||
+  security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application: .*($team)" >/dev/null ||
     fail "No valid Developer ID Application identity for the profile's team."
 
   # Release.xcconfig includes this file only for Peat's project. A global
@@ -76,7 +77,6 @@ archive() {
   xcodebuild -project Peat.xcodeproj -scheme Peat -configuration Release \
     -destination 'platform=macOS,arch=arm64' -disableAutomaticPackageResolution \
     -derivedDataPath "$RUNNER_TEMP/DerivedData" -archivePath "$work/Peat.xcarchive" \
-    MARKETING_VERSION="$VERSION" \
     CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" -quiet archive
 
   local options="$private/export.plist"
@@ -89,14 +89,17 @@ archive() {
     -exportPath "$work/export" -exportOptionsPlist "$options"
 
   local loader="$app/Contents/Helpers/WineLoader.app" target
-  [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" ]] ||
-    fail "Exported version differs from the requested release."
+  [[ "$(plutil -extract CFBundleShortVersionString raw -o - "$app/Contents/Info.plist")" == "$VERSION" &&
+     "$(plutil -extract CFBundleVersion raw -o - "$app/Contents/Info.plist")" == "$GITHUB_RUN_NUMBER" ]] ||
+    fail "Expected the exported app to be Peat $VERSION (build $GITHUB_RUN_NUMBER)."
   for target in "$app" "$loader" "$app/Contents/Helpers/cabextract"; do
     codesign -dv --verbose=4 "$target" 2> "$private/signature"
-    grep -Fqx "TeamIdentifier=$team" "$private/signature" &&
-      grep -q '^Authority=Developer ID Application:' "$private/signature" &&
-      grep -q '^Timestamp=' "$private/signature" &&
-      grep -q '^CodeDirectory .*runtime' "$private/signature" || fail "Invalid Developer ID signature on $target"
+    if ! grep -Fqx "TeamIdentifier=$team" "$private/signature" ||
+       ! grep -q '^Authority=Developer ID Application:' "$private/signature" ||
+       ! grep -q '^Timestamp=' "$private/signature" ||
+       ! grep -q '^CodeDirectory .*runtime' "$private/signature"; then
+      fail "Invalid Developer ID signature on $target"
+    fi
   done
   codesign -d --xml --entitlements - "$loader" > "$private/entitlements.plist"
   [[ -s "$loader/Contents/embedded.provisionprofile" &&

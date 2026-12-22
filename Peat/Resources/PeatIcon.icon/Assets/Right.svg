@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1254 1254">
+  <defs>
+    <linearGradient id="depth" gradientUnits="userSpaceOnUse" x1="1253" y1="555" x2="881" y2="559">
+      <stop offset="0%" stop-color="#a6a2a3" stop-opacity="0.0420"/>
+      <stop offset="24%" stop-color="#645f61" stop-opacity="0.0252"/>
+      <stop offset="54%" stop-color="#050407" stop-opacity="0.0294"/>
+      <stop offset="90%" stop-color="#5a0009" stop-opacity="0.0630"/>
+      <stop offset="100%" stop-color="#e5000a" stop-opacity="0.1302"/>
+    </linearGradient>
+  </defs>
+  <path d="M1296 505 C1246 310 1203 316 1087 337 C999 346 962 334 916 401 C879 452 885 508 893 550 C899 602 854 692 886 713 C896 722 946 707 1018 700 C1109 704 1204 681 1296 839 Z" fill="url(#depth)"/>
+</svg>

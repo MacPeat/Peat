@@ -36,7 +36,7 @@ struct PeatApp: App {
                 // window per link, one per Mac-app stub started (issue #53).
                 .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .environment(state)
-                .tint(PeatTheme.action)
+                .tint(PeatTheme.accent)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 820, minHeight: 560)
                 .onAppear { state.refresh(); state.sweepTrash(); delegate.appState = state }
@@ -101,7 +101,7 @@ struct PeatApp: App {
         Settings {
             SettingsView(updater: delegate.updaterController?.updater)
                 .environment(state)
-                .tint(PeatTheme.action)
+                .tint(PeatTheme.accent)
                 .preferredColorScheme(.dark)
                 .onAppear {
                     delegate.openWindow = openWindow
@@ -365,15 +365,17 @@ struct ContentView: View {
     @ViewBuilder private var screen: some View {
         if let missing = state.homeUnavailable {
             VStack(spacing: 14) {
-                Image(systemName: "externaldrive.badge.questionmark").font(.system(size: 44)).foregroundStyle(.secondary)
-                Text(L("Your Peat folder is not connected")).font(.title2.bold())
+                Image(systemName: "externaldrive.badge.questionmark").font(.system(size: 44)).foregroundStyle(PeatTheme.brass)
+                Text(L("Your Peat folder is not connected")).peatHeading(PeatTheme.title)
                 Text(String(format: L("Peat keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac."), missing.path))
                     .multilineTextAlignment(.center).foregroundStyle(.secondary).frame(maxWidth: 520)
                 HStack {
-                    Button(L("Relaunch")) { AppState.relaunch() }.buttonStyle(.borderedProminent)
+                    Button(L("Relaunch")) { AppState.relaunch() }.peatProminentButton()
                     Button(L("Use the default location")) { state.useDefaultHome() }
                 }
-            }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(40)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).padding(40)
+            .background(PeatBackdrop(scene: .detail))
         } else if state.needsOnboarding {
             OnboardingView()
         } else {
@@ -864,7 +866,7 @@ struct CreateBottleSheet: View {
             $0.download != nil && ($0.download?.isStandard == true || $0.mode == renderer)
         }
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("New environment")).font(.title2.bold())
+            Text(L("New environment")).peatHeading(PeatTheme.heading)
             TextField(L("Name"), text: $name).textFieldStyle(.roundedBorder).disabled(state.busy)
             if let problem = nameProblem, !name.trimmingCharacters(in: .whitespaces).isEmpty {
                 Text(L(problem)).font(.caption).foregroundStyle(PeatTheme.warning).frame(maxWidth: 380, alignment: .leading)
@@ -929,6 +931,7 @@ struct CreateBottleSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(24)
         .frame(width: 520)
+        .presentationBackground(PeatTheme.ground)
         .onAppear { if engineID == nil { engineID = selected?.id } }
         .onChange(of: name) { _, _ in attempted = false }
         .onChange(of: engineID) { _, _ in attempted = false }
@@ -962,11 +965,11 @@ struct RunProgramSheet: View {
         let needsChoice = request.environment == nil || target == nil
         VStack(alignment: .leading, spacing: 14) {
             Text(title(in: needsChoice ? nil : target?.name))
-                .font(.title3.bold()).lineLimit(2).truncationMode(.middle)
+                .peatHeading().lineLimit(2).truncationMode(.middle)
             if needsChoice {
                 ProgramEnvironmentMenu(selection: $bottleName)
                     .padding(.horizontal, 14)
-                    .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .peatPanel()
             }
             HStack {
                 Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
@@ -981,6 +984,7 @@ struct RunProgramSheet: View {
             }
         }
         .padding(24).frame(width: 500)
+        .presentationBackground(PeatTheme.ground)
     }
 
     private func title(in environment: String?) -> String {
@@ -1008,7 +1012,7 @@ struct LogSheet: View {
                 if state.busy {
                     ProgressView().controlSize(.small)
                 } else if state.doneState != nil {
-                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(PeatTheme.success)
                 }
                 Text(state.busy ? state.busyTitle : (state.doneState?.title ?? L("Done"))).font(.headline)
                 Spacer()
@@ -1047,7 +1051,7 @@ struct LogSheet: View {
             }
             if !state.busy, let done = state.doneState, let ctaTitle = done.ctaTitle {
                 Button(ctaTitle) { dismiss(); done.cta?() }
-                    .buttonStyle(.borderedProminent)
+                    .peatProminentButton()
             }
             // The output shows at once, at a fixed height. This sheet is what the strip's Details
             // opens, and a second Details inside it, which grew the sheet when opened, left the
@@ -1070,6 +1074,7 @@ struct LogSheet: View {
             .frame(width: 620)
         }
         .padding(16)
+        .presentationBackground(PeatTheme.ground)
     }
 }
 
@@ -1079,7 +1084,7 @@ struct ErrorDetailsSheet: View {
     let text: String
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(L("Details")).font(.title3.bold())
+            Text(L("Details")).peatHeading()
             ScrollView {
                 Text(verbatim: text).font(.body.monospaced()).textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -1092,6 +1097,7 @@ struct ErrorDetailsSheet: View {
         }
         .padding(16)
         .frame(minWidth: 520, minHeight: 320)
+        .presentationBackground(PeatTheme.ground)
     }
 }
 

@@ -8,6 +8,8 @@ struct GameMediaGallery: View {
     let item: LibraryItem
     let details: SteamGameDetails?
     let width: CGFloat
+    let maxHeight: CGFloat
+    @Binding var coverAspectRatio: CGFloat?
     @Binding var selectedURL: URL?
     @Binding var choseImage: Bool
     @State private var coverDropTargeted = false
@@ -22,36 +24,25 @@ struct GameMediaGallery: View {
     private var selection: Int { selectedURL.flatMap { url in screenshots.firstIndex { $0.full == url }.map { $0 + 1 } } ?? 0 }
 
     var body: some View {
+        let cover = customCover
         VStack(spacing: 12) {
-            Color.black.opacity(0.24)
-                .frame(height: width * 9 / 16)
+            GalleryImage(url: selectedURL ?? artworkURL, local: selectedURL == nil ? cover : nil) { aspect in
+                if selectedURL == nil { coverAspectRatio = aspect }
+            }
+                .id("\(selectedURL?.absoluteString ?? "cover")-\(state.coverVersion)")
+                .transition(.opacity)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(selectedURL == nil ? L("Game artwork") : String(format: L("Screenshot %d"), selection))
+                // Clip and highlight the fitted image itself, before reserving any layout space.
+                .clipShape(.rect(cornerRadius: 8))
                 .overlay {
-                    GalleryImage(url: selectedURL ?? artworkURL, local: selectedURL == nil ? customCover : nil)
-                        .id("\(selectedURL?.absoluteString ?? "cover")-\(state.coverVersion)")
-                        .transition(.opacity)
-                        .accessibilityElement(children: .ignore)
-                        .accessibilityLabel(selectedURL == nil ? L("Game artwork") : String(format: L("Screenshot %d"), selection))
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if !screenshots.isEmpty {
-                        HStack(spacing: 10) {
-                            Button { select((selection + screenshots.count) % (screenshots.count + 1)) } label: {
-                                Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
-                            }.accessibilityLabel(L("Previous image"))
-                            Text("\(selection + 1) / \(screenshots.count + 1)").font(.caption.monospacedDigit())
-                            Button { select((selection + 1) % (screenshots.count + 1)) } label: {
-                                Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
-                            }.accessibilityLabel(L("Next image"))
-                        }
-                        .buttonStyle(.plain).foregroundStyle(.white)
-                        .padding(4).padding(.horizontal, 4)
-                        .background(.ultraThinMaterial, in: Capsule())
-                        .padding(14)
+                    if coverDropTargeted {
+                        RoundedRectangle(cornerRadius: 8).strokeBorder(PeatTheme.accent, lineWidth: 2)
+                            .allowsHitTesting(false)
                     }
                 }
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12)
-                    .stroke(coverDropTargeted ? PeatTheme.accent : PeatTheme.cardStroke, lineWidth: coverDropTargeted ? 2 : 1))
+                .frame(maxWidth: .infinity, maxHeight: maxHeight)
+                .contentShape(.rect)
                 .onDrop(of: [.image], isTargeted: $coverDropTargeted) { providers in
                     let accepted = state.acceptCoverDrop(providers, for: item)
                     if accepted { selectedURL = nil; choseImage = true }
@@ -59,23 +50,14 @@ struct GameMediaGallery: View {
                 }
 
             if !screenshots.isEmpty {
-                ScrollViewReader { scroll in
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        LazyHStack(spacing: 10) {
-                            thumbnail(index: 0, url: artworkURL, local: customCover)
-                            ForEach(Array(screenshots.enumerated()), id: \.element.full) { index, screenshot in
-                                thumbnail(index: index + 1, url: screenshot.thumbnail)
-                            }
-                        }.padding(2)
-                    }
-                    .frame(height: 76)
-                    .onChange(of: selection) { _, index in
-                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { scroll.scrollTo(index, anchor: .center) }
-                    }
+                HStack(spacing: 10) {
+                    thumbnails(cover: cover)
+                    navigation
                 }
             }
         }
-        .focusable()
+        .frame(width: width)
+        .focusable(!screenshots.isEmpty)
         .focused($galleryFocused)
         .onKeyPress(.leftArrow) {
             guard !screenshots.isEmpty else { return .ignored }
@@ -98,13 +80,50 @@ struct GameMediaGallery: View {
         if !choseImage, customCover == nil { selectedURL = screenshots.first?.full }
     }
 
+    private var navigation: some View {
+        HStack(spacing: 0) {
+            Button { select((selection + screenshots.count) % (screenshots.count + 1)) } label: {
+                Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(.rect)
+            }.accessibilityLabel(L("Previous image"))
+            Text("\(selection + 1) / \(screenshots.count + 1)").font(.caption.monospacedDigit())
+            Button { select((selection + 1) % (screenshots.count + 1)) } label: {
+                Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(.rect)
+            }.accessibilityLabel(L("Next image"))
+        }
+        .buttonStyle(.plain).foregroundStyle(PeatTheme.parchment).fixedSize()
+    }
+
+    private func thumbnails(cover: NSImage?) -> some View {
+        ScrollViewReader { scroll in
+            ScrollView(.horizontal) {
+                LazyHStack(spacing: 10) {
+                    thumbnail(index: 0, url: artworkURL, local: cover)
+                    ForEach(Array(screenshots.enumerated()), id: \.element.full) { index, screenshot in
+                        thumbnail(index: index + 1, url: screenshot.thumbnail)
+                    }
+                }
+                .padding(.vertical, 6)
+            }
+            .scrollIndicators(.hidden)
+            .frame(height: 84)
+            .onChange(of: selection) { _, index in
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.18)) { scroll.scrollTo(index, anchor: .center) }
+            }
+        }
+    }
+
     private func thumbnail(index: Int, url: URL?, local: NSImage? = nil) -> some View {
         Button { select(index) } label: {
-            Color.black.opacity(0.24)
-                .frame(width: 128, height: 72)
-                .overlay { GalleryImage(url: url, local: local, thumbnail: true) }
-                .clipShape(RoundedRectangle(cornerRadius: 10))
-                .overlay(RoundedRectangle(cornerRadius: 10).stroke(index == selection ? PeatTheme.accent : PeatTheme.cardStroke, lineWidth: index == selection ? 2 : 1))
+            GalleryImage(url: url, local: local, thumbnail: true)
+                .clipShape(.rect(cornerRadius: 4))
+                .overlay(alignment: .bottom) {
+                    if index == selection {
+                        Capsule().fill(PeatTheme.accent).frame(height: 2).offset(y: 5)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .frame(maxWidth: 128, maxHeight: 72)
+                .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .id(index)
@@ -125,15 +144,16 @@ private struct GalleryImage: View {
     let url: URL?
     var local: NSImage? = nil
     var thumbnail = false
+    var onAspectRatio: ((CGFloat) -> Void)? = nil
     @State private var remoteImage: NSImage?
     @State private var loading = true
 
     var body: some View {
         if let local = local ?? url.flatMap({ $0.isFileURL ? NSImage(contentsOf: $0) : nil }) {
-            Image(nsImage: local).resizable().scaledToFit()
+            artwork(local)
         } else if let url {
             Group {
-                if let remoteImage { Image(nsImage: remoteImage).resizable().scaledToFit() }
+                if let remoteImage { artwork(remoteImage) }
                 else if loading, !thumbnail { ProgressView().controlSize(.small) }
                 else { placeholder }
             }
@@ -146,6 +166,14 @@ private struct GalleryImage: View {
                 loading = false
             }
         } else { placeholder }
+    }
+
+    private func artwork(_ image: NSImage) -> some View {
+        Image(nsImage: image).resizable().scaledToFit()
+            .onChange(of: image.size, initial: true) { _, size in
+                guard size.width > 0, size.height > 0 else { return }
+                onAspectRatio?(size.width / size.height)
+            }
     }
 
     private var placeholder: some View {

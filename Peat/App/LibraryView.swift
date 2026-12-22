@@ -93,16 +93,17 @@ struct LibraryView: View {
         let listSortInForce = LibraryColumn.effectiveSort(listSort, ascending: listAscending, hidden: LibraryColumn.hidden(in: listHidden))
         // Read here, so the list redraws when Steam for Mac's games change (LibrarySizes).
         let listSizes = LibrarySizes(state: state)
-        let listInput = layout == .list ? LibrarySortInput.make(filtered, column: listSortInForce.column, ascending: listSortInForce.ascending, sizes: listSizes, state: state) : nil
+        let showingList = layout == .list && !filtered.isEmpty
+        let listInput = showingList ? LibrarySortInput.make(filtered, column: listSortInForce.column, ascending: listSortInForce.ascending, sizes: listSizes, state: state) : nil
         let listItems = listInput.map(cachedListItems) ?? []
         return Group {
-            if layout == .list && !filtered.isEmpty {
+            if showingList {
                 listPage(listItems, sizes: listSizes)
             } else {
                 gridPage
             }
         }
-        .background(PeatBackdrop())
+        .background(PeatBackdrop(scene: showingList ? .list : .library))
         .searchable(text: $search, prompt: L("Search your games"))
         .navigationDestination(for: LibraryItem.self) { GameDetailView(passedItem: $0) }
         .onChange(of: state.storeRequest) { _, request in
@@ -149,24 +150,21 @@ struct LibraryView: View {
     /// The cover grid, with the Home row above it.
     private var gridPage: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 26) {
+            VStack(alignment: .leading, spacing: 20) {
                 filterBar
                 // Installed games first, large, with Play on the cover. The verdict stays under
                 // every cover, the grid below keeps every game, and the row steps aside as soon as
                 // a search or a filter is on.
                 if !homeItems.isEmpty && search.isEmpty && sourceFilter == nil && !installedOnly && !verifiedOnly && !macOnly && !showingHidden {
                     VStack(alignment: .leading, spacing: 12) {
-                        HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            PeatTheme.eyebrow(L("Installed games"))
-                            Text("\(homeItems.count)").font(.caption.monospaced()).foregroundStyle(.tertiary)
-                        }
+                        LibraryHeading(title: L("Installed games"), count: homeItems.count)
                         ScrollView(.horizontal, showsIndicators: false) {
                             LazyHStack(spacing: 16) {
                                 ForEach(homeItems, id: \.installationID) { item in
                                     LibraryTile(item: item, entry: entry(for: item), width: 176, playOnCover: true)
                                 }
                             }
-                            // Room inside the clip for a hovered tile's scale, stroke and shadow,
+                            // Room inside the clip for a hovered tile's scale and shadow,
                             // which the scroll view cut off at the top (2026-09-26). The negative
                             // padding outside keeps the row where it was.
                             .padding(.vertical, 14).padding(.horizontal, 10)
@@ -175,10 +173,8 @@ struct LibraryView: View {
                     }
                 }
                 VStack(alignment: .leading, spacing: 12) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        PeatTheme.eyebrow(L("Library"))
-                        Text("\(filtered.count)").font(.caption.monospaced()).foregroundStyle(.tertiary)
-                        Spacer()
+                    HStack(spacing: 12) {
+                        LibraryHeading(title: L("Library"), count: filtered.count)
                         layoutPicker
                     }
                     if filtered.isEmpty {
@@ -201,13 +197,11 @@ struct LibraryView: View {
     /// The list is its own bounded scroll view, under the filter bar and the count. The Home row is the
     /// grid's section, so the list does not show it.
     private func listPage(_ items: [LibraryItem], sizes: LibrarySizes) -> some View {
-        VStack(alignment: .leading, spacing: 26) {
+        VStack(alignment: .leading, spacing: 20) {
             filterBar
             VStack(alignment: .leading, spacing: 12) {
-                HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    PeatTheme.eyebrow(L("Library"))
-                    Text("\(items.count)").font(.caption.monospaced()).foregroundStyle(.tertiary)
-                    Spacer()
+                HStack(spacing: 12) {
+                    LibraryHeading(title: L("Library"), count: items.count)
                     LibraryListControls(sortColumn: $listSort, sortAscending: $listAscending,
                                         columnOrder: $listOrder, hiddenColumns: $listHidden)
                     layoutPicker
@@ -243,6 +237,27 @@ struct LibraryView: View {
     }
 
     @ViewBuilder private var filterBar: some View {
+        // Account names and translated filters can need a second line at the minimum width.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                storeFilters
+                Divider().frame(height: 16)
+                gameFilters
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                ScrollView(.horizontal) { storeFilters }
+                    .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+                gameFilters
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        if let storeEnvironment {
+            Button(storeEnvironment, systemImage: "xmark.circle.fill") { self.storeEnvironment = nil }
+                .controlSize(.small)
+        }
+    }
+
+    private var storeFilters: some View {
         HStack(spacing: 8) {
             FilterChip(label: L("All"), on: sourceFilter == nil) { selectStore(nil) }
             FilterChip(label: "Steam", on: sourceFilter == .steam) { selectStore(.steam) }
@@ -255,7 +270,11 @@ struct LibraryView: View {
                 FilterChip(label: "Battle.net", on: sourceFilter == .battlenet) { selectStore(.battlenet) }
             }
             FilterChip(label: L("Programs"), on: sourceFilter == .pin) { selectStore(.pin) }
-            Divider().frame(height: 16)
+        }
+    }
+
+    private var gameFilters: some View {
+        HStack(spacing: 8) {
             FilterChip(label: L("Installed"), on: installedOnly) { installedOnly.toggle() }
             FilterChip(label: L("Verified"), on: verifiedOnly) { verifiedOnly.toggle() }
             FilterChip(label: "Mac", symbol: "apple.logo", on: macOnly) { macOnly.toggle() }
@@ -265,11 +284,6 @@ struct LibraryView: View {
                 FilterChip(label: L("Hidden"), on: showingHidden) { showingHidden.toggle() }
                     .help(L("Shows the games you hid. Show in library on a game's menu brings it back."))
             }
-            Spacer()
-        }
-        if let storeEnvironment {
-            Button(storeEnvironment, systemImage: "xmark.circle.fill") { self.storeEnvironment = nil }
-                .controlSize(.small)
         }
     }
 
@@ -296,13 +310,13 @@ struct LibraryView: View {
                          : L("Some environments need attention — Peat can't read their settings, so their games aren't showing."))
                         .foregroundStyle(.secondary)
                     Button(L("Open Troubleshooting")) { state.settingsTab = .troubleshooting; openSettings() }
-                        .buttonStyle(.borderedProminent).tint(PeatTheme.action)
+                        .peatProminentButton()
                 } else {
                     // An engine without an environment: an older install, or a stopped first run.
                     Text(L("One more step: Peat prepares a Windows environment for your games."))
                         .foregroundStyle(.secondary)
                     Button(L("Prepare it now")) { state.makeDefaultEnvironment() }
-                        .buttonStyle(.borderedProminent).tint(PeatTheme.action)
+                        .peatProminentButton()
                 }
             } else if state.libraryItems.isEmpty {
                 whereAreYourGames
@@ -331,8 +345,8 @@ struct LibraryView: View {
     private var whereAreYourGames: some View {
         VStack(alignment: .center, spacing: 22) {
             VStack(spacing: 6) {
-                Text(L("Where are your games?")).font(.title.weight(.semibold))
-                Text(L("Pick one to start. You can add the others any time.")).foregroundStyle(.secondary)
+                Text(L("Where are your games?")).peatHeading(PeatTheme.title)
+                Text(L("Pick one to start. You can add the others any time.")).foregroundStyle(PeatTheme.muted)
             }
             // Four cards in a row where the window is wide enough, two by two where it isn't.
             ViewThatFits(in: .horizontal) {
@@ -340,7 +354,7 @@ struct LibraryView: View {
                 LazyVGrid(columns: [GridItem(.fixed(250), spacing: 14), GridItem(.fixed(250), spacing: 14)], spacing: 14) { sourceCards }
             }
             Text(L("Battle.net, the EA app, Ubisoft Connect and Rockstar are under Add games."))
-                .font(.caption).foregroundStyle(.tertiary)
+                .font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .padding(.top, 40)
@@ -390,13 +404,13 @@ struct LibraryView: View {
         VStack(alignment: .leading, spacing: launcher == nil ? 12 : 8) {
             Image(systemName: symbol).font(.title3)
                 .frame(width: 42, height: 42)
-                .background(Circle().fill(accent ? PeatTheme.action : Color.white.opacity(0.08)))
-                .foregroundStyle(accent ? PeatTheme.onAction : Color.secondary)
-            Text(title).font(.headline)
+                .background(Circle().fill(accent ? PeatTheme.action : PeatTheme.card))
+                .foregroundStyle(accent ? PeatTheme.onAction : PeatTheme.brass)
+            Text(title).font(.headline).foregroundStyle(PeatTheme.ivory)
             Text(text).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
             if accent {
-                Button(button, action: action).buttonStyle(.borderedProminent).tint(PeatTheme.action).disabled(state.busy)
+                Button(button, action: action).peatProminentButton().disabled(state.busy)
             } else {
                 Button(button, action: action).buttonStyle(.bordered).disabled(state.busy)
             }
@@ -408,8 +422,7 @@ struct LibraryView: View {
         }
         .padding(18)
         .frame(width: 250, height: 230, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 12).fill(PeatTheme.card))
-        .overlay(RoundedRectangle(cornerRadius: 12).stroke(accent ? PeatTheme.accent.opacity(0.5) : PeatTheme.cardStroke))
+        .peatPanel()
     }
 }
 
@@ -439,18 +452,32 @@ extension LibraryView {
                 Text(steamAccountLabel)
                 Image(systemName: "chevron.down").font(.system(size: 8, weight: .bold))
             }
-            .font(.system(size: 12.5, weight: .semibold))
-            .padding(.horizontal, 12).padding(.vertical, 4)
-            .background(Capsule().fill(activeSteamAccount == nil ? PeatTheme.card : PeatTheme.action))
-            .overlay(Capsule().stroke(activeSteamAccount == nil ? PeatTheme.cardStroke : PeatTheme.action))
-            .foregroundStyle(activeSteamAccount == nil ? .secondary : PeatTheme.onAction)
         }
-        .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).fixedSize()
+        .menuStyle(.button).buttonStyle(PeatFilterStyle(selected: activeSteamAccount != nil))
+        .menuIndicator(.hidden).fixedSize()
         .help(L("Steam games of one account on this Mac: the one that installed them, or was signed in when they appeared. A game with no sign of whose it is shows under every account."))
     }
 }
 
+private struct LibraryHeading: View {
+    let title: String
+    let count: Int
+
+    var body: some View {
+        HStack(spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                Text(title).peatHeading(PeatTheme.heading)
+                Text("\(count)").font(.callout.monospacedDigit().weight(.medium)).foregroundStyle(PeatTheme.brass)
+            }
+            .accessibilityElement(children: .combine)
+            .layoutPriority(1)
+            PeatRule()
+        }
+    }
+}
+
 struct FilterChip: View {
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     let label: String
     var symbol: String? = nil
     let on: Bool
@@ -458,16 +485,15 @@ struct FilterChip: View {
     var body: some View {
         Button(action: action) {
             HStack(spacing: 4) {
+                if on && differentiateWithoutColor {
+                    Image(systemName: "checkmark").font(.caption.bold()).accessibilityHidden(true)
+                }
                 if let symbol { Image(systemName: symbol).font(.system(size: 11, weight: .semibold)) }
                 Text(label)
             }
-                .font(.system(size: 12.5, weight: .semibold))
-                .padding(.horizontal, 12).padding(.vertical, 4)
-                .background(Capsule().fill(on ? PeatTheme.action : PeatTheme.card))
-                .overlay(Capsule().stroke(on ? PeatTheme.action : PeatTheme.cardStroke))
-                .foregroundStyle(on ? PeatTheme.onAction : .secondary)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PeatFilterStyle(selected: on))
+        .accessibilityAddTraits(on ? .isSelected : [])
     }
 }
 
@@ -495,6 +521,11 @@ struct LibraryTile: View {
                     CoverArt(item: item)
                         .saturation(blocked && !item.installedOnMac ? 0.15 : (item.installedAnywhere ? 1 : 0.45))
                         .brightness(item.installedAnywhere ? 0 : -0.08)
+                        .overlay(alignment: .top) {
+                            // Keep the store shortcut readable even on white artwork.
+                            LinearGradient(colors: [.black.opacity(0.72), .clear], startPoint: .top, endPoint: .bottom)
+                                .frame(height: 50).allowsHitTesting(false)
+                        }
                     // The hover Play of the grid. A Home row tile keeps its corner Play instead: the
                     // button jumping from the corner to the middle under the pointer read as odd
                     // (Discord, 2026-10-05).
@@ -503,7 +534,7 @@ struct LibraryTile: View {
                             Color.black.opacity(0.25)
                             Button { hovering = false; state.play(item) } label: {
                                 ZStack {
-                                    Circle().fill(PeatTheme.action).frame(width: 44, height: 44)
+                                    Circle().fill(PeatTheme.ember).frame(width: 44, height: 44)
                                         .shadow(color: .black.opacity(0.45), radius: 9, y: 3)
                                     Image(systemName: "play.fill")
                                         .font(.system(size: 17, weight: .bold))
@@ -551,7 +582,7 @@ struct LibraryTile: View {
                     if playOnCover && playable && !isRunning {
                         Button { state.play(item) } label: {
                             ZStack {
-                                Circle().fill(PeatTheme.action).frame(width: 34, height: 34)
+                                Circle().fill(PeatTheme.ember).frame(width: 34, height: 34)
                                     .shadow(color: .black.opacity(0.45), radius: 6, y: 2)
                                 Image(systemName: "play.fill")
                                     .font(.system(size: 13, weight: .bold))
@@ -566,32 +597,36 @@ struct LibraryTile: View {
                     }
                 }
                 .aspectRatio(2 / 3, contentMode: .fit)
-                .clipShape(RoundedRectangle(cornerRadius: 9))
-                .contentShape(RoundedRectangle(cornerRadius: 9))   // hits stop where the cover is drawn, see CoverArt
+                .clipShape(.rect(cornerRadius: 7))
+                .contentShape(.rect(cornerRadius: 7))   // hits stop where the cover is drawn, see CoverArt
                 // An image dropped on the tile becomes the cover, so nobody has to walk a file
                 // browser for it (highball#175). Only images are claimed here, so a dropped
                 // Windows program still reaches the window's own handler and runs.
                 .onDrop(of: [.image], isTargeted: $coverDropTargeted) { providers in
                     state.acceptCoverDrop(providers, for: item)
                 }
-                .overlay(RoundedRectangle(cornerRadius: 9)
-                    .stroke(coverDropTargeted ? PeatTheme.accent : (hovering ? PeatTheme.accent.opacity(0.55) : PeatTheme.cardStroke),
-                            lineWidth: coverDropTargeted ? 2 : 1))
+                .overlay {
+                    if coverDropTargeted {
+                        RoundedRectangle(cornerRadius: 7).strokeBorder(PeatTheme.accent, lineWidth: 2)
+                            .allowsHitTesting(false)
+                    }
+                }
                 .scaleEffect(hovering ? 1.02 : 1)
                 .shadow(color: .black.opacity(hovering ? 0.4 : 0.2), radius: hovering ? 12 : 5, y: 3)
 
                 Text(state.displayTitle(item))
-                    .font(.system(size: 12, weight: .semibold))
+                    .font(.system(size: 12.5, weight: .semibold))
                     .lineLimit(1)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(PeatTheme.ivory)
                 Label(item.installationName ?? L("Not installed"), systemImage: item.installedAnywhere ? item.installationSymbol : "arrow.down.circle")
-                    .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .font(.caption).foregroundStyle(PeatTheme.muted).lineLimit(1)
                     .help(item.installationName ?? L("Not installed"))
                 // Always reserve the verdict line: cells without one were shorter, and
                 // LazyVGrid centers cells vertically, so those covers sank below the row.
                 Text(verdict?.0 ?? " ")
-                    .font(.system(size: 9, weight: .semibold).monospaced())
+                    .font(.caption.weight(.medium))
                     .foregroundStyle(verdict?.1 ?? .clear)
+                    .lineLimit(1)
             }
             .frame(width: width)
         }
@@ -619,7 +654,7 @@ struct LibraryTile: View {
         // Keep this control outside the NavigationLink so opening the launcher
         // never also opens the game page.
         .overlay(alignment: .topLeading) {
-            CoverLauncherButton(item: item).padding(6)
+            CoverLauncherButton(item: item).padding(3)
         }
     }
 
@@ -754,12 +789,11 @@ private struct CoverLauncherButton: View {
 
 struct SourceBadge: View {
     let source: LibrarySource
-    /// A native Mac build on Steam (MacSteamBuild): an Apple logo in front of the label, and the
-    /// whole badge lit when Steam for Mac has it installed.
+    /// The Apple logo indicates a Mac build. The checkmark means it is installed.
     var mac: MacSteamBuild? = nil
-    /// GOG's or Epic's catalog lists a Mac version (LibraryItem.macListed): the logo, unlit.
+    /// GOG's or Epic's catalog lists a Mac version (LibraryItem.macListed).
     var macListed = false
-    /// That Mac version is installed (a GOG Mac build): the badge lit, as for Steam for Mac.
+    /// A native GOG or Epic copy installed on this Mac.
     var macInstalled = false
     var action: String?
     var hovering = false
@@ -767,11 +801,11 @@ struct SourceBadge: View {
     private var label: String {
         switch source { case .steam: "STEAM"; case .epic: "EPIC"; case .gog: "GOG"; case .pin: "EXE"; case .battlenet: "BATTLE.NET" }
     }
-    private var lit: Bool { mac == .installed || macInstalled }
+    private var installedOnMac: Bool { mac == .installed || macInstalled }
     private var tooltip: String {
         if let actionHelp { return actionHelp }
         if macInstalled { return L("Mac version installed") }
-        if lit { return L("Installed in Steam for Mac") }
+        if installedOnMac { return L("Installed in Steam for Mac") }
         if mac != nil { return L("Native Mac build on Steam") }
         guard macListed else { return "" }
         return source == .gog ? L("GOG lists a Mac version") : L("Epic lists a Mac version")
@@ -779,17 +813,20 @@ struct SourceBadge: View {
 
     var body: some View {
         HStack(spacing: 3) {
-            if mac != nil || macListed || macInstalled { Image(systemName: "apple.logo").font(.system(size: 8, weight: .semibold)) }
+            if mac != nil || macListed || macInstalled {
+                Image(systemName: "apple.logo").font(.system(size: 9, weight: .semibold))
+                if installedOnMac { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)) }
+            }
             Text(label)
             if let action { Image(systemName: action).font(.system(size: 9, weight: .bold)) }
         }
-            .font(.system(size: action == nil ? 8.5 : 10, weight: .semibold).monospaced())
+            .font(.system(size: 10, weight: .semibold))
             .kerning(0.4)
-            .padding(.horizontal, action == nil ? 5 : 8).padding(.vertical, action == nil ? 2 : 5)
-            .background(hovering ? PeatTheme.action : (lit ? .white.opacity(0.94) : .black.opacity(0.78)),
-                        in: RoundedRectangle(cornerRadius: 6))
-            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.white.opacity(action == nil ? 0.18 : 0.5)))
-            .foregroundStyle(lit && !hovering ? .black : .white)
+            .foregroundStyle(action == nil ? PeatTheme.muted : PeatTheme.onAction)
+            .shadow(color: action == nil || hovering ? .clear : .black.opacity(0.85), radius: 2, y: 1)
+            .padding(.horizontal, action == nil ? 0 : 7).padding(.vertical, action == nil ? 0 : 6)
+            .background(hovering ? PeatTheme.action : .clear, in: .rect(cornerRadius: 4))
+            .contentShape(.rect)
             .help(tooltip)
     }
 }
@@ -897,10 +934,10 @@ struct CoverArt: View {
 
     private var placeholder: some View {
         ZStack {
-            LinearGradient(colors: [PeatTheme.card, PeatTheme.ground], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [PeatTheme.surface, PeatTheme.ground], startPoint: .top, endPoint: .bottom)
             Text(String(item.title.prefix(1)))
-                .font(.system(size: 34, weight: .bold, design: .rounded))
-                .foregroundStyle(.quaternary)
+                .font(thumbnail ? PeatTheme.section : PeatTheme.title)
+                .foregroundStyle(PeatTheme.brass.opacity(0.65))
         }
     }
 }

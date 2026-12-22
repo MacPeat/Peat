@@ -1309,24 +1309,6 @@
         }
       }
     },
-    "Download versions…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Télécharger des versions…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "下载版本…"
-          }
-        }
-      }
-    },
     "Duplicate Environment…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -8245,20 +8227,20 @@
         }
       }
     },
-    "Direct3D 10–12 on Metal • Experimental" : {
+    "Direct3D 10–12 on Metal" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Direct3D 10 à 12 sur Metal • Expérimental"
+            "value" : "Direct3D 10 à 12 sur Metal"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 Metal 运行 Direct3D 10–12 • 实验性"
+            "value" : "通过 Metal 运行 Direct3D 10–12"
           }
         }
       }
@@ -9831,6 +9813,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此游戏同步的文件夹"
+          }
+        }
+      }
+    },
+    "For %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于 %@"
           }
         }
       }
@@ -14281,20 +14281,20 @@
         }
       }
     },
-    "OpenGL on Metal • Experimental" : {
+    "OpenGL on Metal" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "OpenGL sur Metal • Expérimental"
+            "value" : "OpenGL sur Metal"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "通过 Metal 运行 OpenGL • 实验性"
+            "value" : "通过 Metal 运行 OpenGL"
           }
         }
       }
@@ -14421,6 +14421,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "其他运行方案"
+          }
+        }
+      }
+    },
+    "Other versions…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autres versions…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他版本…"
           }
         }
       }
@@ -18001,24 +18019,6 @@
         }
       }
     },
-    "Standard" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Par défaut"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "标准"
-          }
-        }
-      }
-    },
     "Start it with %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -19713,6 +19713,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mac 版本的存档会在游玩前后与 GOG 云端同步。"
+          }
+        }
+      }
+    },
+    "Peat checks which Wine builds can use this renderer. Each game needs separate testing and may have graphics issues or fail to start." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat vérifie quelles versions de Wine peuvent utiliser ce moteur de rendu. Chaque jeu doit être testé séparément. Des problèmes graphiques ou de démarrage restent possibles."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 会检查哪些 Wine 版本可使用此渲染器。每款游戏仍需单独测试，部分游戏可能出现画面异常或无法启动。"
           }
         }
       }
@@ -21523,20 +21541,20 @@
         }
       }
     },
-    "VKD3D-Proton and DXVK • Experimental" : {
+    "VKD3D-Proton and DXVK" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VKD3D-Proton et DXVK • Expérimental"
+            "value" : "VKD3D-Proton et DXVK"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "VKD3D-Proton 和 DXVK • 实验性"
+            "value" : "VKD3D-Proton 和 DXVK"
           }
         }
       }

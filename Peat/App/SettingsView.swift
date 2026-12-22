@@ -2,6 +2,8 @@ import SwiftUI
 import PeatKit
 import Sparkle
 
+private let settingsColumnWidth: CGFloat = 820
+
 /// Advanced is the Settings window (⌘,): environments live here and nowhere else (UX plan §3.7,
 /// canvas "Advanced: Settings"). Nothing here is needed to play a game.
 struct SettingsView: View {
@@ -57,7 +59,8 @@ struct SettingsView: View {
                 .padding(.horizontal, 16).padding(.vertical, 8)
             }
         }
-        .frame(minWidth: 820, minHeight: 560)
+        .frame(minWidth: settingsColumnWidth, minHeight: 560)
+        .background(PeatTheme.ground.ignoresSafeArea())
         // Reset on close so a shortcut can still select a specific tab before opening Settings.
         .onDisappear {
             state.pendingImport = nil
@@ -65,6 +68,31 @@ struct SettingsView: View {
             state.settingsTab = .general
         }
         .sheet(isPresented: $state.showGPTKLicense) { GPTKLicenseSheet() }
+    }
+}
+
+/// Keep the content centered while the native scroll edge under the tab bar spans the window.
+struct SettingsScrollView<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ScrollView {
+            content
+                .frame(maxWidth: settingsColumnWidth)
+                .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Rows supply their own vertical spacing and share a single background.
+struct PreferenceGroup<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) { content }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .peatPanel()
     }
 }
 
@@ -76,17 +104,13 @@ struct PreferenceSection<Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(title).peatHeading()
                 if let subtitle {
                     Text(subtitle).font(.callout).foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
-            VStack(alignment: .leading, spacing: 0) { content }
-                .padding(.horizontal, 16)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
-                .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(PeatTheme.cardStroke) }
+            PreferenceGroup { content }
         }
     }
 }

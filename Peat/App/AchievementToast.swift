@@ -114,16 +114,16 @@ private struct AchievementCard: View {
                 if let badge {
                     Image(nsImage: badge).resizable().interpolation(.high)
                 } else {
-                    Image(systemName: "trophy.fill").font(.title2).foregroundStyle(PeatTheme.accent)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.white.opacity(0.08))
+                    Image(systemName: "trophy.fill").font(.title2).foregroundStyle(PeatTheme.brass)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity).background(PeatTheme.card)
                 }
             }
             .frame(width: 48, height: 48)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             VStack(alignment: .leading, spacing: 2) {
-                Text(L("Achievement unlocked").uppercased())
-                    .font(.caption2.weight(.semibold)).tracking(0.6).foregroundStyle(PeatTheme.accent)
-                Text(achievement.name).font(.headline).lineLimit(1)
+                Text(L("Achievement unlocked")).textCase(.uppercase)
+                    .font(.caption2.weight(.semibold)).tracking(0.6).foregroundStyle(PeatTheme.brass)
+                Text(achievement.name).font(.headline).foregroundStyle(PeatTheme.ivory).lineLimit(1)
                 if !achievement.description.isEmpty {
                     Text(achievement.description).font(.caption).foregroundStyle(.secondary).lineLimit(2)
                 }
@@ -136,10 +136,9 @@ private struct AchievementCard: View {
         .padding(12)
         // Dark whatever the game shows behind it, so the text stays readable over a bright scene.
         .background {
-            RoundedRectangle(cornerRadius: 14).fill(.ultraThinMaterial)
-            RoundedRectangle(cornerRadius: 14).fill(Color.black.opacity(0.6))
+            RoundedRectangle(cornerRadius: 10).fill(.ultraThinMaterial)
+            RoundedRectangle(cornerRadius: 10).fill(PeatTheme.ground.opacity(0.85))
         }
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.12)))
         .environment(\.colorScheme, .dark)
         .padding(1)
     }

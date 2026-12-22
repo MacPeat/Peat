@@ -169,7 +169,7 @@ struct ChangeEngineSheet: View {
             let canPinCurrent = selected?.id == menu.current?.id && menu.current.map { menu.isHistorical($0.id) } == true
                 && state.bottles.first { $0.name == bottleName }?.settings.engineVersionPinned == false
             VStack(alignment: .leading, spacing: 16) {
-                Text(L("Choose an engine")).font(.title2.bold())
+                Text(L("Choose an engine")).peatHeading(PeatTheme.heading)
                 if let current = menu.assignmentLabel {
                     Text(String(format: L("Currently using %@"), current)).foregroundStyle(.secondary)
                 }
@@ -197,6 +197,7 @@ struct ChangeEngineSheet: View {
             }
             .padding(22)
             .frame(width: 460)
+            .presentationBackground(PeatTheme.ground)
         }
     }
 }

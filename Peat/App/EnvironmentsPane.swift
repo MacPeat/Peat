@@ -13,10 +13,10 @@ struct EnvironmentsPane: View {
     var body: some View {
         @Bindable var state = state
         NavigationStack {
-            ScrollView {
+            SettingsScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     HStack {
-                        Text(L("Environments")).font(.title2.bold())
+                        Text(L("Environments")).peatHeading(PeatTheme.heading)
                         Spacer()
                         Button(L("New Environment…"), systemImage: "plus") { showCreate = true }
                             .disabled(state.busy)
@@ -43,12 +43,12 @@ struct EnvironmentsPane: View {
                                 .disabled(state.busy || state.deletingBottles.contains(damaged.name))
                         }
                         .padding(12)
-                        .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 10))
+                        .peatPanel()
                     }
                 }
                 .padding(24)
-                .frame(maxWidth: 820)
             }
+            .background(PeatTheme.ground.ignoresSafeArea())
             .navigationDestination(item: $state.environmentPage) { page in
                 if let bottle = selected {
                     EnvironmentDetail(bottle: bottle, page: page)
@@ -74,9 +74,9 @@ private struct EnvironmentOverview: View {
         VStack(spacing: 14) {
             HStack(spacing: 12) {
                 Image(systemName: "cylinder.split.1x2")
-                    .font(.title).foregroundStyle(PeatTheme.accent)
+                    .font(.title).foregroundStyle(PeatTheme.brass)
                     .frame(width: 44, height: 44)
-                    .background(PeatTheme.accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                    .peatPanel()
                     .accessibilityHidden(true)
                 EnvironmentIdentity(bottle: bottle)
                 Spacer()
@@ -86,7 +86,7 @@ private struct EnvironmentOverview: View {
                     EnvironmentActions(bottle: bottle, pendingDelete: $pendingDelete)
                 }
             }
-            EnvironmentGroup {
+            PreferenceGroup {
                 EnvironmentEnginePicker(bottle: bottle)
                 Divider()
                 GraphicsModePicker(bottle: bottle)
@@ -94,7 +94,7 @@ private struct EnvironmentOverview: View {
                 EnvironmentLink(page: .components, value: String(format: L("%d installed"), installedComponents))
             }
             .disabled(deleting)
-            EnvironmentGroup {
+            PreferenceGroup {
                 EnvironmentLink(page: .programs, detail: L("Run or uninstall Windows programs."))
                 Divider()
                 EnvironmentLink(page: .advanced, detail: L("Display, input and Windows compatibility."))
@@ -226,16 +226,6 @@ private struct EnvironmentActions: View {
     }
 }
 
-private struct EnvironmentGroup<Content: View>: View {
-    @ViewBuilder let content: Content
-    var body: some View {
-        VStack(spacing: 0) { content }
-            .padding(.horizontal, 16)
-            .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
-            .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(PeatTheme.cardStroke).allowsHitTesting(false) }
-    }
-}
-
 private extension EnvironmentPage {
     var title: String {
         switch self {
@@ -277,7 +267,7 @@ private struct EnvironmentDetail: View {
         VStack(spacing: 0) {
             HStack(spacing: 12) {
                 Button(L("Overview"), systemImage: "chevron.left") { dismiss() }
-                Text(page.title).font(.title3.bold())
+                Text(page.title).peatHeading()
                 Text(verbatim: bottle.name).foregroundStyle(.secondary).lineLimit(1)
                 Spacer()
                 if page == .advanced {
@@ -291,6 +281,7 @@ private struct EnvironmentDetail: View {
             case .advanced: AdvancedEnvironmentSettings(bottle: bottle)
             }
         }
+        .background(PeatTheme.ground.ignoresSafeArea())
         .navigationBarBackButtonHidden()
         .background { PageCancelShortcut { dismiss() } }
     }

@@ -11,7 +11,7 @@ struct GeneralPane: View {
 
     var body: some View {
         @Bindable var state = state
-        ScrollView {
+        SettingsScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 PreferenceSection(title: L("Mac games")) {
                     if state.steamForMacInstalled || !state.includeMacSteam {
@@ -37,7 +37,6 @@ struct GeneralPane: View {
                 if let updater { UpdatePreferences(updater: updater) }
             }
             .padding(28)
-            .frame(maxWidth: 820)
         }
     }
 }

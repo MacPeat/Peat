@@ -44,7 +44,7 @@ struct EngineVersionMenu: View {
     var body: some View {
         let versions = menu.versions(for: id)
         if versions.count > 1, let family = menu.familyGroup(for: id) {
-            Menu(select == nil ? L("Download versions…") : L("Choose version…")) {
+            Menu(select == nil ? L("Other versions…") : L("Choose version…")) {
                 Section(select == nil ? L("Download only") : L("This environment")) {
                     ForEach(versions) { choice in
                         let installed = state.engines.contains { $0.id == choice.id && $0.isComplete }
@@ -72,19 +72,19 @@ struct RendererVersionMenu: View {
     let versions: [RendererPackage]
     var pins: [String: String] = [:]
     var scope: String?
-    var hosts: [String: String] = [:]
+    var compatibility: [String: String] = [:]
     var select: ((RendererPackage) -> Void)?
 
     var body: some View {
         if versions.count > 1 {
-            Menu(select == nil ? L("Download versions…") : L("Choose version…")) {
+            Menu(select == nil ? L("Other versions…") : L("Choose version…")) {
                 Section(scope ?? L("Download only")) {
                     ForEach(versions) { package in
                         let installed = state.installedRendererIDs.contains(package.id)
                         let selectedID = pins[package.mode.rawValue]
                         let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
                         let recommended = preferred?.id == package.id
-                        let label = package.isCustom ? "\(L("Custom")) · \(package.id)" : hosts[package.id]
+                        let label = package.isCustom ? "\(L("Custom")) · \(package.id)" : compatibility[package.id]
                         VersionRow(title: [package.displayName, label].compactMap { $0 }.joined(separator: " · "),
                                    recommended: recommended,
                                    selected: select != nil && (selectedID.map { $0 == package.id } ?? recommended),

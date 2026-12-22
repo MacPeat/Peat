@@ -1,6 +1,18 @@
 import PeatKit
 import SwiftUI
 
+extension Renderer {
+    /// Only the shared Wine downloads are experimental. MetalSharp ships its own builds.
+    var experimentalDownloadDetail: String? {
+        switch self {
+        case .vkd3d: L("VKD3D-Proton and DXVK")
+        case .mullion: L("Direct3D 10–12 on Metal")
+        case .winemetalgl: L("OpenGL on Metal")
+        default: nil
+        }
+    }
+}
+
 struct SharedRendererDownloads: View {
     @Environment(AppState.self) private var state
     let menu: EngineMenu?
@@ -9,21 +21,22 @@ struct SharedRendererDownloads: View {
         let catalog = state.rendererPackages.filter { !$0.isCustom }
         let groups = RendererPackage.downloadGroups(catalog)
         let custom = state.rendererPackages.filter(\.isCustom)
-        let hosts = compatibleEngines()
+        let compatibility = compatibilityLabels()
         let defaultID = defaultRenderer(in: catalog)
         PreferenceSection(title: L("Shared renderers"),
                           subtitle: L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends.")) {
             ForEach(groups + custom.map { [$0] }, id: \.first?.id) { versions in
                 let package = versions[0]
                 if package.id != (groups.first?.first?.id ?? custom.first?.id) { Divider() }
-                DownloadRow(title: package.displayName, detail: detail(package, hosts: hosts[package.id]),
+                DownloadRow(title: package.displayName, detail: detail(package, compatibility: compatibility[package.id]),
                             symbol: "square.3.layers.3d",
                             badge: package.isCustom ? L("Custom") : (package.id == defaultID ? L("Default") : nil),
+                            experimental: package.mode.experimentalDownloadDetail != nil,
                             bytes: package.downloadBytes, installed: state.installedRendererIDs.contains(package.id)) {
                     state.downloadRenderer(package)
                 } tools: {
                     if versions.count > 1 {
-                        RendererVersionMenu(versions: versions, hosts: hosts)
+                        RendererVersionMenu(versions: versions, compatibility: compatibility)
                             .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
                     }
                 }
@@ -42,31 +55,61 @@ struct SharedRendererDownloads: View {
         return nil
     }
 
-    private func compatibleEngines() -> [String: String] {
+    /// Resolve every release independently. An older version can support fewer engines.
+    private func compatibilityLabels() -> [String: String] {
         let builds = state.engines.map(\.manifest) + AppState.knownManifests
         let profiles = Dictionary(builds.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Dictionary(uniqueKeysWithValues: state.rendererPackages.map { package in
             let families = menu?.groups.filter { group in
                 group.variants.contains { profiles[$0.id]?.compatibleRenderers(in: [package]).isEmpty == false }
             } ?? []
-            let names = families.map(\.name)
-            return (package.id, names.formatted(.list(type: .and).locale(Locale(identifier: L10n.currentLanguage.rawValue))))
+            let names = families.map(\.name).formatted(.list(type: .and).locale(Locale(identifier: L10n.currentLanguage.rawValue)))
+            return (package.id, names.isEmpty ? L("No compatible Wine build found.") : L10n.format("For %@", names))
         })
     }
 
-    private func detail(_ package: RendererPackage, hosts: String?) -> String {
+    private func detail(_ package: RendererPackage, compatibility: String?) -> String {
+        let engines = compatibility ?? L("No compatible Wine build found.")
         if package.isCustom {
-            let compatible = hosts?.isEmpty == false ? hosts : L("No compatible Wine build found.")
-            return [package.id, package.manifest.arch, compatible].compactMap { $0 }.joined(separator: " · ")
+            return [engines, package.id, package.manifest.arch].joined(separator: " · ")
         }
-        let description = switch package.mode {
-        case .vkd3d: L("VKD3D-Proton and DXVK • Experimental")
-        case .mullion: L("Direct3D 10–12 on Metal • Experimental")
-        case .winemetalgl: L("OpenGL on Metal • Experimental")
-        default: package.isStandard ? L("Standard") : L("Optional")
+        let note = package.mode.experimentalDownloadDetail ?? (package.isStandard ? nil : L("Optional"))
+        return [engines, note].compactMap { $0 }.joined(separator: " · ")
+    }
+}
+
+private struct DownloadBadge: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.caption.weight(.medium))
+            .foregroundStyle(.primary)
+            .fixedSize()
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(.quaternary, in: .rect(cornerRadius: 5))
+    }
+}
+
+private struct ExperimentalRendererTag: View {
+    @State private var showingExplanation = false
+
+    var body: some View {
+        let explanation = L("Peat checks which Wine builds can use this renderer. Each game needs separate testing and may have graphics issues or fail to start.")
+        Button {
+            showingExplanation.toggle()
+        } label: {
+            DownloadBadge(title: L("Experimental"))
         }
-        guard let hosts, !hosts.isEmpty else { return description }
-        return "\(description) · \(hosts)"
+        .buttonStyle(.plain)
+        .help(explanation)
+        .accessibilityHint(explanation)
+        .popover(isPresented: $showingExplanation) {
+            Text(explanation)
+                .frame(width: 260, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(14)
+        }
     }
 }
 
@@ -76,6 +119,7 @@ struct DownloadRow<Tools: View>: View {
     let detail: String
     let symbol: String
     var badge: String?
+    var experimental = false
     let bytes: Int
     let installed: Bool
     var repair = false
@@ -89,11 +133,8 @@ struct DownloadRow<Tools: View>: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
                     Text(verbatim: title).font(.headline).textSelection(.enabled)
-                    if let badge {
-                        Text(badge).font(.caption.weight(.medium)).fixedSize()
-                            .padding(.horizontal, 6).padding(.vertical, 2)
-                            .background(.quaternary, in: RoundedRectangle(cornerRadius: 5))
-                    }
+                    if let badge { DownloadBadge(title: badge) }
+                    if experimental { ExperimentalRendererTag() }
                 }
                 Text(verbatim: detail).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

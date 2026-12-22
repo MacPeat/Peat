@@ -1,14 +1,17 @@
 name: Publish notarized release
-run-name: Peat ${{ inputs.version }} · ${{ inputs.runner }}
+run-name: Peat ${{ inputs.mode }} · ${{ inputs.runner }}
 
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: 'Release version (major.minor.patch) or verify for a build without release credentials'
+      mode:
+        description: 'Verify without release credentials or publish the Xcode version on main'
         required: true
         default: verify
-        type: string
+        type: choice
+        options:
+          - verify
+          - publish
       runner:
         description: 'For VirtualBuddy, start the run with Scripts/release-runner.sh'
         type: choice
@@ -21,13 +24,13 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.version == 'verify' && 'peat-release-verify' || 'peat-release' }}
+  group: ${{ inputs.mode == 'verify' && 'peat-release-verify' || 'peat-release' }}
   cancel-in-progress: false
 
 jobs:
   # This job deliberately has no release environment or signing credentials.
   verify:
-    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.version == 'verify'
+    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.mode == 'verify'
     runs-on: ${{ inputs.runner == 'virtualbuddy' && format('peat-release-{0}-{1}', github.run_id, github.run_attempt) || 'xcode-27' }}
     timeout-minutes: 40
     steps:
@@ -46,27 +49,36 @@ jobs:
 
       - name: Build and verify an ad hoc archive
         run: |
+          version=$(Scripts/release-version.sh)
+          echo "Verifying Peat $version (build $GITHUB_RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
           xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" -disableAutomaticPackageResolution -quiet \
-            -configuration Release -archivePath "$RUNNER_TEMP/Peat.xcarchive" archive
+            -configuration Release -archivePath "$RUNNER_TEMP/Peat.xcarchive" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive
           PEAT_APP="$RUNNER_TEMP/Peat.xcarchive/Products/Applications/Peat.app" Scripts/check-bundle.sh
           git diff --exit-code -- Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
   publish:
-    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.version != 'verify'
+    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
     runs-on: ${{ inputs.runner == 'virtualbuddy' && format('peat-release-{0}-{1}', github.run_id, github.run_attempt) || 'xcode-27' }}
     permissions:
       contents: write
     environment:
       name: release
-      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ inputs.version }}
+      url: ${{ github.server_url }}/${{ github.repository }}/releases/tag/v${{ steps.project.outputs.version }}
     timeout-minutes: 75
-    env:
-      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
+
+      - name: Read the Xcode release version
+        id: project
+        run: |
+          version=$(Scripts/release-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "Peat $version (build $GITHUB_RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Archive and sign Peat
         env:

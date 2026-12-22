@@ -33,7 +33,7 @@ struct EngineTransitionSheet: View {
             VStack(alignment: .leading, spacing: 4) {
                 PeatTheme.eyebrow(L("Engine"))
                 Text(String(format: L("Switch '%@' to %@"), transition.bottleName, targetName))
-                    .font(.title2.bold())
+                    .peatHeading(PeatTheme.heading)
                 if let currentID = bottle?.settings.engineID, !started {
                     let current = state.engineMenu(currentID: currentID)?.assignmentLabel ?? currentID
                     Text(String(format: L("From %@ to %@"), current, targetName))
@@ -68,8 +68,7 @@ struct EngineTransitionSheet: View {
             }
             .padding(12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: 10).fill(PeatTheme.card))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(PeatTheme.cardStroke))
+            .peatPanel()
 
             if started, state.engineSwitchSucceeded == false {
                 Text(L("The switch did not finish. The environment keeps the engine it had, and the message at the bottom of the window says why."))
@@ -93,19 +92,20 @@ struct EngineTransitionSheet: View {
                         state.startEngineTransition(transition)
                     }
                     .keyboardShortcut(.defaultAction)
-                    .buttonStyle(.borderedProminent)
+                    .peatProminentButton()
                     .disabled(state.busy || bottle == nil || target == nil)
                 } else if state.engineSwitchSucceeded == nil {
                     Button(L("Hide")) { dismiss() }.keyboardShortcut(.cancelAction)
                 } else {
                     Button(L("Done")) { dismiss() }
                         .keyboardShortcut(.defaultAction)
-                        .buttonStyle(.borderedProminent)
+                        .peatProminentButton()
                 }
             }
         }
         .padding(22)
         .frame(width: 520)
+        .presentationBackground(PeatTheme.ground)
         .onChange(of: state.debugStartEngineTransition) { _, go in
             guard go, !started else { return }
             state.debugStartEngineTransition = false

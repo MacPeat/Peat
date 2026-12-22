@@ -14,7 +14,7 @@ struct HighballImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(L("Import Highball Library")).font(.title2.bold())
+            Text(L("Import Highball Library")).peatHeading(PeatTheme.heading)
             HStack {
                 Label { Text(verbatim: home.path(percentEncoded: false)).truncationMode(.middle) } icon: {
                     Image(systemName: "folder")
@@ -45,11 +45,12 @@ struct HighballImportSheet: View {
                     dismiss()
                     state.importHighball(review, mode: mode)
                 }
-                .keyboardShortcut(.defaultAction).buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction).peatProminentButton()
                 .disabled(state.busy || !confirmed || review?.environments.isEmpty != false)
             }
         }
         .padding(24).frame(width: 580)
+        .presentationBackground(PeatTheme.ground)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.folder]) { result in
             if case .success(let folder) = result { home = folder }
         }

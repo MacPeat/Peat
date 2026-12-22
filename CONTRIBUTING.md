@@ -8,7 +8,8 @@ Swift targets build in Swift 6 language mode with complete concurrency checking.
 
 ## Where to make changes
 
-- `Peat/App` contains the SwiftUI views. Edit the ruby palette in `Peat/Resources/Assets.xcassets` and `Peat/App/PeatTheme.swift`. The layered icon lives in `AppIcon.icon`. The PNG is the in-app image.
+- `Peat/App` contains the SwiftUI views. The Loch palette, typography and shared controls live in `Peat/App/PeatTheme.swift`. The Highland backdrop and adaptive accent colors live in `Peat/Resources/Assets.xcassets`.
+- Edit `Peat/Resources/PeatIcon.icon` in Icon Composer. Xcode compiles it as the system icon for Peat and Peat Dev. Onboarding uses that same icon. Check the peat texture and the P in Default, Dark, Clear and Tinted appearances. Refresh the standalone `AppIcon.icns` and the PNGs in `Peat/Resources`, `.github/assets` and `docs` when the artwork changes. The READMEs and launcher shortcuts use `AppIcon.png`.
 - [`Packages/PeatCatalog`](Packages/PeatCatalog) holds installer sources, checksums, renderer releases and engine profiles. Edit it directly in Peat.
 - `Packages/PeatKit` contains reusable Swift code and CLI commands. Use [the string catalog](docs/Localization.md) for translations.
 - `Config` holds shared Debug and Release settings. Peat Dev and Peat have separate identifiers, preferences, data directories, URL handlers and CLI links.
@@ -71,7 +72,11 @@ Xcode uses the [shared package lockfile in CI](https://developer.apple.com/docum
 
 ## Publish a notarized release
 
-Open [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml) and choose **Run workflow**. Select `main` and enter a new version in `major.minor.patch` format. The workflow creates the tag `v<version>` on the selected commit. Leave that tag free. Start a new run for each release so `GITHUB_RUN_NUMBER`, which supplies Sparkle's build number, increases.
+1. Set `MARKETING_VERSION` in [Config/Base.xcconfig](Config/Base.xcconfig) to the next `major.minor.patch` version. In Xcode, edit **Config → Base.xcconfig** so Peat Dev, Peat and WineLoader all inherit the change. Run `Scripts/release-version.sh` to print the version.
+2. Merge that change and any `docs/release-notes/<version>.md` into `main`. Leave `v<version>` free for the workflow to create.
+3. Open [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml), choose **Run workflow** on `main` and select a mode. The default `verify` checks an archive without release credentials. Select `publish` to sign, notarize and publish the version from the selected commit. For a local runner, see [VirtualBuddy](docs/release-runner.md).
+
+Start a new workflow run for each release. Actions sets `CURRENT_PROJECT_VERSION` to `GITHUB_RUN_NUMBER` for Sparkle's increasing build number. Local Xcode builds keep their development build number.
 
 ### One-time setup
 
@@ -122,4 +127,4 @@ Xcode archives and exports the signed app. The workflow verifies the helper sign
 
 Write player-facing notes in `docs/release-notes/<version>.md` before running the workflow. GitHub displays the notes and Sparkle embeds them in the signed feed. If the file is absent or empty, GitHub generates notes for the release page only.
 
-To start the same workflow from Terminal, set `VERSION` to the new version and run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f version="$VERSION"`.
+To publish on GitHub's runner from Terminal, run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f mode=publish`. Use `-f mode=verify` to check the archive without publishing.

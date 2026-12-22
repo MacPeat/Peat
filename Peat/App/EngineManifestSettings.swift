@@ -69,7 +69,7 @@ private struct EngineManifestImportSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label(L("Import Engine Manifest"), systemImage: "shippingbox").font(.title2.bold())
+            Label(L("Import Engine Manifest"), systemImage: "shippingbox").peatHeading(PeatTheme.heading)
             if let review {
                 EngineManifestReview(review: review, selected: $selected)
                 Toggle(L("I trust the selected items and their download sources."), isOn: $trusted)
@@ -113,12 +113,13 @@ private struct EngineManifestImportSheet: View {
                         state.installManifest(review, selecting: selected)
                         dismiss()
                     }
-                    .buttonStyle(.borderedProminent)
+                    .peatProminentButton()
                     .disabled(selected.isEmpty || !trusted || state.busy)
                 }
             }
         }
         .padding(24).frame(width: 580)
+        .presentationBackground(PeatTheme.ground)
         .fileImporter(isPresented: $choosing, allowedContentTypes: [.json]) { result in
             do { error = nil; request = try result.get() }
             catch { self.error = L(AppState.message(for: error)) }

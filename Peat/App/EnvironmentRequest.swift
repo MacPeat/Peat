@@ -71,7 +71,7 @@ struct EnvironmentRequestSheet: View {
             }
         } else {
             VStack(alignment: .leading, spacing: 14) {
-                Text(request.title).font(.title2.bold())
+                Text(request.title).peatHeading(PeatTheme.heading)
                 Text(L("Choose an environment")).foregroundStyle(.secondary)
                 ScrollView {
                     VStack(spacing: 0) {
@@ -101,7 +101,7 @@ struct EnvironmentRequestSheet: View {
                     }
                     .buttonStyle(.plain)
                     .padding(.horizontal, 14)
-                    .background(PeatTheme.card, in: RoundedRectangle(cornerRadius: 12))
+                    .peatPanel()
                 }
                 .frame(maxHeight: 340)
                 .scrollBounceBehavior(.basedOnSize)
@@ -116,6 +116,7 @@ struct EnvironmentRequestSheet: View {
                 }
             }
             .padding(24).frame(width: 500)
+            .presentationBackground(PeatTheme.ground)
         }
     }
 }

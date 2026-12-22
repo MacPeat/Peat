@@ -42,7 +42,7 @@ struct BottleView: View {
             .padding(.bottom, 40)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .background(PeatBackdrop())
+        .background(PeatBackdrop(scene: .library))
         .sheet(item: $editingPin) { p in PinSettingsSheet(pin: p, bottle: bottle) }
         .onDrop(of: [.fileURL], isTargeted: nil) { providers in
             guard let provider = providers.first else { return false }
@@ -67,8 +67,8 @@ struct BottleView: View {
 
     private var launchersSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PeatTheme.eyebrow(L("Launchers"))
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 140), spacing: 12)], spacing: 12) {
+            Text(L("Launchers")).peatHeading()
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 140), spacing: 12, alignment: .top)], spacing: 12) {
                 // GOG Galaxy's blocked client gives way to Connect GOG, as in Add games, unless
                 // this environment already has it.
                 ForEach(GameLauncher.allCases.filter { client in
@@ -100,7 +100,7 @@ struct BottleView: View {
                 }
             }
             Text(L("Kernel anti-cheat titles (Valorant, Fortnite, Destiny 2…) can’t work through Wine — check the compatibility database before big downloads."))
-                .font(.system(size: 11)).foregroundStyle(.tertiary)
+                .font(.caption).foregroundStyle(PeatTheme.muted)
                 .padding(.top, 2)
         }
     }
@@ -109,7 +109,7 @@ struct BottleView: View {
 
     private var programsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            PeatTheme.eyebrow(L("Programs"))
+            Text(L("Programs")).peatHeading()
             VStack(spacing: 1) {
                 ForEach(customPins) { pin in
                     HStack {
@@ -122,7 +122,7 @@ struct BottleView: View {
                             .disabled(state.busy)
                     }
                     .padding(.horizontal, 14).padding(.vertical, 9)
-                    .background(PeatTheme.card)
+                    .background(PeatTheme.surface)
                     .help(pin.path)
                     .contextMenu {
                         Button(L("Program settings…")) { editingPin = pin }
@@ -137,8 +137,7 @@ struct BottleView: View {
                     }
                 }
             }
-            .clipShape(RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(PeatTheme.cardStroke))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
         }
     }
 }
@@ -146,6 +145,9 @@ struct BottleView: View {
 // MARK: - Tiles
 
 struct LauncherTile: View {
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
+
     let title: String
     let symbol: String
     let installed: Bool
@@ -154,7 +156,6 @@ struct LauncherTile: View {
     var blockedReason: String? = nil
     var flakyReason: String? = nil
     let action: () -> Void
-    @State private var hovering = false
     @State private var showingReason = false
 
     private var blocked: Bool { blockedReason != nil && !installed }
@@ -166,46 +167,67 @@ struct LauncherTile: View {
         return installed ? L("Open") : L("Install")
     }
 
+    private var statusColor: Color {
+        if installed { return PeatTheme.success }
+        if blocked { return PeatTheme.error }
+        if flaky { return PeatTheme.warning }
+        return PeatTheme.muted
+    }
+
+    // Let the ridge show through the glass without dimming the symbol or its highlight.
+    private var launcherIcon: some View {
+        let glass = Glass.clear.tint(installed ? PeatTheme.action.opacity(0.55) : nil)
+        return Circle().fill(.clear)
+            .frame(width: 54, height: 54)
+            .glassEffect(glass.interactive(!busy), in: .circle)
+            .opacity(reduceTransparency || contrast == .increased ? 1 : 0.34)
+            .overlay {
+                Circle()
+                    .fill(LinearGradient(colors: [.white.opacity(0.12), .clear, .white.opacity(0.045)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.26),
+                                                          .white.opacity(0.06), .white.opacity(0.09), PeatTheme.ivory.opacity(0.46)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(installed ? PeatTheme.onAction : PeatTheme.parchment)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private var launcherStatus: some View {
+        HStack(spacing: 4) {
+            if !installed {
+                Image(systemName: blocked ? "minus.circle.fill" : (flaky ? "exclamationmark.circle.fill" : "plus.circle.fill"))
+                    .foregroundStyle(blocked || flaky ? statusColor : PeatTheme.accent)
+                    .accessibilityHidden(true)
+            }
+            Text(actionLabel).lineLimit(2).minimumScaleFactor(0.9)
+        }
+        .font(.caption)
+        .foregroundStyle(statusColor)
+    }
+
     var body: some View {
         // A blocked tile still takes the click and answers with its reason: macOS shows no tooltip
         // on a disabled control, so the hover text alone left "Blocked" unexplained (highball#571).
         Button(action: { if blocked { showingReason = true } else { action() } }) {
-            VStack(spacing: 8) {
-                ZStack(alignment: .bottomTrailing) {
-                    ZStack {
-                        Circle()
-                            .fill(installed
-                                  ? AnyShapeStyle(LinearGradient(colors: [PeatTheme.action, PeatTheme.deepRuby], startPoint: .top, endPoint: .bottom))
-                                  : AnyShapeStyle(PeatTheme.card))
-                            .frame(width: 44, height: 44)
-                        Image(systemName: symbol)
-                            .font(.system(size: 18, weight: .semibold))
-                            .foregroundStyle(installed ? PeatTheme.onAction : .secondary)
-                    }
-                    if !installed {
-                        ZStack {
-                            Circle().fill(PeatTheme.ground).frame(width: 17, height: 17)
-                            Image(systemName: flaky ? "exclamationmark.circle.fill" : "plus.circle.fill")
-                                .font(.system(size: 15))
-                                .foregroundStyle(flaky ? PeatTheme.warning : PeatTheme.accent)
-                                .accessibilityHidden(true)
-                        }
-                        .offset(x: 3, y: 3)
-                    }
+            VStack(spacing: 9) {
+                launcherIcon
+                VStack(spacing: 4) {
+                    Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.82)
+                        .foregroundStyle(PeatTheme.ivory)
+                    launcherStatus
                 }
-                Text(title).font(.system(size: 11.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.82)
-                    .padding(.horizontal, 4)
-                Text(actionLabel)
-                    .font(.caption).lineLimit(1).minimumScaleFactor(0.9)
-                    .foregroundStyle(installed ? AnyShapeStyle(PeatTheme.success)
-                                     : (blocked ? AnyShapeStyle(PeatTheme.error.opacity(0.85))
-                                        : (flaky ? AnyShapeStyle(PeatTheme.warning) : AnyShapeStyle(.secondary))))
+                .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .background(RoundedRectangle(cornerRadius: 11).fill(hovering && !blocked ? Color.white.opacity(0.09) : PeatTheme.card))
-            .overlay(RoundedRectangle(cornerRadius: 11).stroke(hovering && !blocked ? PeatTheme.accent.opacity(0.4) : PeatTheme.cardStroke))
-            .opacity(blocked ? 0.55 : 1)
+            .padding(.vertical, 10)
+            .contentShape(.rect)
         }
         .buttonStyle(.plain)
         .disabled(busy)
@@ -218,8 +240,6 @@ struct LauncherTile: View {
                 .frame(width: 320, alignment: .leading)
                 .padding(14)
         }
-        .animation(.easeOut(duration: 0.12), value: hovering)
-        .onHover { hovering = $0 }
     }
 }
 
@@ -277,7 +297,6 @@ struct AdvancedEnvironmentSettings: View {
                 HStack(spacing: 6) {
                     ForEach(EnvironmentSettingsSection.allCases, id: \.self) { section in
                         FilterChip(label: section.title, on: selectedSection == section) { selectedSection = section }
-                            .accessibilityAddTraits(selectedSection == section ? .isSelected : [])
                     }
                 }
                 .padding(.horizontal, 20).padding(.vertical, 14)
@@ -602,38 +621,42 @@ struct OnboardingView: View {
     @Environment(AppState.self) private var state
 
     var body: some View {
-        ZStack {
-            PeatBackdrop()
-            VStack(spacing: 18) {
-                if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "png"), let img = NSImage(contentsOf: url) {
-                    Image(nsImage: img).resizable().frame(width: 104, height: 104)
-                        .shadow(color: PeatTheme.action.opacity(0.30), radius: 20, y: 6)
-                } else {
-                    Image(systemName: "play.fill").font(.system(size: 52)).foregroundStyle(.tint)
-                }
-                Text("Peat").font(.system(size: 36, weight: .heavy, design: .rounded))
+        VStack(spacing: 20) {
+            Spacer(minLength: 0)
+            VStack(spacing: 6) {
+                Image(nsImage: NSApplication.shared.applicationIconImage)
+                    .resizable()
+                    .frame(width: 108, height: 108)
+                    .shadow(color: .black.opacity(0.6), radius: 18, y: 6)
+                    .accessibilityHidden(true)
+                Text("Peat").peatHeading(PeatTheme.wordmark)
                 Text(L("Play Windows games on your Mac."))
-                    .font(.title3).foregroundStyle(.secondary)
-                Button {
-                    state.getStarted()
-                } label: {
-                    Text(state.busy ? L("Setting up…") : L("Get started")).frame(minWidth: 190)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large).tint(PeatTheme.action)
-                .disabled(state.busy)
-                .padding(.top, 6)
-                Button(L("Import Highball Library…")) { state.showHighballImport = true }
-                    .controlSize(.large).disabled(state.busy)
-                Text(state.setupInstallsRosetta
-                     ? L("New environments start with CrossOver. Setup installs Rosetta and downloads Wine.")
-                     : L("New environments start with CrossOver. Downloading Wine takes a few minutes."))
-                    .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 440)
-                Spacer().frame(height: 30)
-                Text(L("Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir"))
-                    .font(.caption2).foregroundStyle(.secondary)
+                    .font(.title3).foregroundStyle(PeatTheme.ivory)
             }
-            .padding(40)
+            .shadow(color: .black.opacity(0.9), radius: 5, y: 2)
+            PeatRule(centered: true).frame(width: 210)
+            HStack(spacing: 12) {
+                Button { state.getStarted() } label: {
+                    Text(state.busy ? L("Setting up…") : L("Get started")).frame(minWidth: 120)
+                }
+                .buttonStyle(PeatButtonStyle())
+                Button(L("Import Highball Library…")) { state.showHighballImport = true }
+                    .buttonStyle(PeatButtonStyle(prominent: false))
+            }
+            .disabled(state.busy)
+            Text(state.setupInstallsRosetta
+                 ? L("New environments start with CrossOver. Setup installs Rosetta and downloads Wine.")
+                 : L("New environments start with CrossOver. Downloading Wine takes a few minutes."))
+                .font(.callout).foregroundStyle(PeatTheme.muted)
+                .frame(maxWidth: 270).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Text(L("Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir"))
+                .font(.caption).foregroundStyle(.secondary)
         }
+        .multilineTextAlignment(.center)
+        .padding(24)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(PeatBackdrop(scene: .welcome))
     }
 }
 
@@ -643,7 +666,7 @@ struct GPTKLicenseSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(L("Apple Game Porting Toolkit — Software License Agreement")).font(.headline)
+            Text(L("Apple Game Porting Toolkit — Software License Agreement")).peatHeading()
             ScrollView {
                 Text(state.gptkLicenseText)
                     .font(.system(size: 11))
@@ -661,11 +684,12 @@ struct GPTKLicenseSheet: View {
                     Button(L("Accept & enable D3DMetal")) {
                         state.acceptGPTK(engine: engine)
                         dismiss()
-                    }.buttonStyle(.borderedProminent)
+                    }.peatProminentButton()
                 }
             }
         }
         .padding(16)
+        .presentationBackground(PeatTheme.ground)
     }
 }
 
@@ -677,7 +701,7 @@ struct EpicSignInSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(L("Connect your Epic account")).font(.title2.bold())
+            Text(L("Connect your Epic account")).peatHeading(PeatTheme.heading)
             Text(L("1. Open Epic's sign-in page and log in.\n2. The page ends by showing an authorizationCode.\n3. Paste that code here."))
                 .font(.callout).foregroundStyle(.secondary)
             Button(L("Open Epic sign-in page")) { NSWorkspace.shared.open(EpicStore.loginURL) }
@@ -699,6 +723,7 @@ struct EpicSignInSheet: View {
             }
         }
         .padding(24)
+        .presentationBackground(PeatTheme.ground)
     }
 }
 
@@ -719,7 +744,7 @@ struct GOGSignInSheet: View {
         let reading = GOGStore.readSignIn(pasted)
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(state.gogSignedIn ? L("Your GOG account") : L("Connect your GOG account")).font(.title2.bold())
+                Text(state.gogSignedIn ? L("Your GOG account") : L("Connect your GOG account")).peatHeading(PeatTheme.heading)
                 Text(state.gogSignedIn
                      ? L("To use a different GOG account, follow the steps again and sign in with it. You sign in on GOG's own website, so Peat never sees your password.")
                      : L("It takes about a minute. You sign in on GOG's own website, so Peat never sees your password."))
@@ -777,6 +802,7 @@ struct GOGSignInSheet: View {
         }
         .padding(24)
         .frame(width: 480)
+        .presentationBackground(PeatTheme.ground)
         // A new paste replaces the last problem; the field emptied after a failure keeps it shown.
         .onChange(of: pasted) { _, new in if !new.isEmpty { problem = nil } }
     }
@@ -841,7 +867,7 @@ struct PinSettingsSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(pin.name).font(.title2.bold())
+            Text(pin.name).peatHeading(PeatTheme.heading)
             Text(pin.path).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .lineLimit(1).truncationMode(.middle)
             VStack(alignment: .leading, spacing: 6) {
@@ -895,6 +921,7 @@ struct PinSettingsSheet: View {
         }
         .padding(24)
         .frame(width: 460)
+        .presentationBackground(PeatTheme.ground)
     }
 }
 

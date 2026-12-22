@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1254 1254">
+  <defs>
+    <radialGradient id="perimeter" gradientUnits="userSpaceOnUse" cx="618" cy="610" r="753">
+      <stop offset="0%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="37%" stop-color="#000000" stop-opacity="0"/>
+      <stop offset="85%" stop-color="#000105" stop-opacity="0.165"/>
+      <stop offset="100%" stop-color="#000104" stop-opacity="0.21"/>
+    </radialGradient>
+    <radialGradient id="upper" gradientUnits="userSpaceOnUse" cx="580" cy="367" r="325" gradientTransform="translate(0 249.56) scale(1 0.32)">
+      <stop offset="0%" stop-color="#ff0005" stop-opacity=".18"/>
+      <stop offset="100%" stop-color="#fa0007" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="lower" gradientUnits="userSpaceOnUse" cx="402" cy="734" r="254">
+      <stop offset="0%" stop-color="#ff0007" stop-opacity=".19"/>
+      <stop offset="60%" stop-color="#f90007" stop-opacity=".06"/>
+      <stop offset="100%" stop-color="#f90008" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1254" height="1254" fill="url(#perimeter)"/>
+  <rect width="1254" height="1254" fill="url(#upper)"/>
+  <rect width="1254" height="1254" fill="url(#lower)"/>
+</svg>

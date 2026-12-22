@@ -20,7 +20,13 @@ RESOURCES="$APP/Contents/Resources"
 LOADER="$HELPERS/WineLoader.app"
 WINE="$LOADER/Contents/MacOS/wine"
 test "$(plutil -extract CFBundleIdentifier raw -o - "$LOADER/Contents/Info.plist")" = "$id.WineLoader"
+version=$("$ROOT/Scripts/release-version.sh")
 for plist in "$INFO" "$LOADER/Contents/Info.plist"; do
+  actual=$(plutil -extract CFBundleShortVersionString raw -o - "$plist")
+  [[ "$actual" == "$version" ]] || {
+    echo "$plist has version $actual, expected MARKETING_VERSION $version from Config/Base.xcconfig." >&2
+    exit 1
+  }
   test "$(plutil -extract LSMinimumSystemVersion raw -o - "$plist")" = 27.0
 done
 test -x "$WINE"
@@ -31,7 +37,8 @@ grep -A6 'cmd LC_BUILD_VERSION' loader.txt | grep 'sdk 11.0'
 grep 'sectname __info_plist' loader.txt
 "$HELPERS/cabextract" --version | grep '1\.11'
 test "$("$RESOURCES/tools/lipo" -archs "$WINE")" = arm64
-for file in AppIcon.icns AppIcon.png Assets.car COPYING d3dmetal-license.txt; do
+test "$(plutil -extract CFBundleIconName raw -o - "$INFO")" = PeatIcon
+for file in PeatIcon.icns AppIcon.png Assets.car COPYING d3dmetal-license.txt; do
   test -s "$RESOURCES/$file"
 done
 for file in EpicGamesLauncher.exe highball-discord-bridge.exe; do

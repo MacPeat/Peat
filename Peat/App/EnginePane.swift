@@ -13,7 +13,7 @@ struct EnginePane: View {
         let installed = Dictionary(uniqueKeysWithValues: state.engines.map { ($0.id, $0) })
         let users = Dictionary(grouping: state.bottles, by: \.settings.engineID).mapValues { $0.map(\.name) }
         let builds = wineBuilds(menu: menu)
-        ScrollView {
+        SettingsScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 Text(L("Manage downloads here. Choose an engine and renderer in Environments, or set a renderer for one game in Game settings."))
                     .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -30,13 +30,13 @@ struct EnginePane: View {
                 SharedRendererDownloads(menu: menu)
                 EngineManifestSettings()
                 if let credits = URL(string: "https://macpeat.github.io/peat-website/docs/credits/#wine-engines") {
-                    Link(L("Engine and renderer credits"), destination: credits)
-                        .font(.callout)
+                    Link(destination: credits) {
+                        Text(L("Engine and renderer credits")).font(.callout).foregroundStyle(PeatTheme.accent)
+                    }
                 }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 24)
-            .frame(maxWidth: 820)
         }
         .task(id: removable.map(\.root)) {
             // Walk unused engines one at a time, away from the main thread.
