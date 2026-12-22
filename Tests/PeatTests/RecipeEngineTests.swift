@@ -160,7 +160,7 @@ final class RecipeEngineTests: XCTestCase {
     }
 
     func testTheShippedWine11ManifestIsOfferedByTheEARecipeOnWine10() throws {
-        let wine10 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
+        let wine10 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-sikarugir10.0_6-r33" })
         let wine11 = try XCTUnwrap(BundledData.shared.engines.first { $0.id == "x64-crossover26.3-r4" })
         XCTAssertNil(wine11.acceptedLicenses, "a shipped manifest records no acceptance")
         XCTAssertTrue(EngineManifest.needsPrefixRefresh(from: wine10, to: wine11), "different Wine builds")

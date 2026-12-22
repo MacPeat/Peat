@@ -19,10 +19,10 @@ final class AgeOfEmpiresIVTests: XCTestCase {
         // The default CrossOver build already satisfies the verified recipe.
         // An environment on the other Wine line should be offered the same current build.
         XCTAssertNil(recipe.engineToOffer(current: catalog.defaultEngine, known: catalog.engines))
-        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
+        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r33" })
         let offered = try XCTUnwrap(recipe.engineToOffer(current: sikarugir, known: catalog.engines))
         XCTAssertEqual(offered.id, catalog.defaultEngine.id)
-        XCTAssertEqual(offered.id, "x64-crossover26.3-r38")
+        XCTAssertEqual(offered.id, "x64-crossover26.3-r39")
         XCTAssertEqual(offered.components["wine"]?.sha256, profile.components["wine"]?.sha256)
         XCTAssertEqual(offered.components["x87sidecar"]?.sha256, profile.components["x87sidecar"]?.sha256)
         XCTAssertNil(recipe.engineToOffer(current: profile, known: catalog.engines))
@@ -61,7 +61,7 @@ final class AgeOfEmpiresIVTests: XCTestCase {
     func testExistingRecipePicksUpAVXOnNextLaunch() throws {
         let row = try XCTUnwrap(GameDB(directories: GameDB.defaultDirectories())[1466860])
         let recipe = try XCTUnwrap(BundledData.shared.recipes[row.id])
-        var settings = BottleSettings(name: "Games", engineID: "x64-crossover26.3-r38")
+        var settings = BottleSettings(name: "Games", engineID: "x64-crossover26.3-r39")
         settings.recipes = [row.id]
         settings.gameEnvironment[row.id] = ["HB_AOE4": "1"]
         XCTAssertEqual(Recipe.syncScopedEnvironment(of: recipe, in: &settings), ["ROSETTA_ADVERTISE_AVX"])

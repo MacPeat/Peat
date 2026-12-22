@@ -73,6 +73,25 @@ final class CatalogTests: XCTestCase {
         XCTAssertTrue(offered.contains(try XCTUnwrap(index["defaultProfile"] as? String)))
     }
 
+    func testCurrentWineProfilesShareOnePeatRuntime() throws {
+        let index = try read(CatalogResources.metadata)
+        let families = try XCTUnwrap(index["engineFamilies"] as? [Object])
+        let packages = try read(CatalogResources.packages.appending(path: "runtime.json"))
+        var runtimes = Set<String>()
+        for id in ["crossover", "sikarugir"] {
+            let family = try XCTUnwrap(families.first { $0["id"] as? String == id })
+            let profileID = try XCTUnwrap((family["profiles"] as? [String])?.first)
+            let profile = try read(CatalogResources.profiles.appending(path: "\(profileID).json"))
+            let refs = try XCTUnwrap(profile["packages"] as? [String: String])
+            runtimes.insert(try XCTUnwrap(refs["runtime"]))
+        }
+        XCTAssertEqual(runtimes.count, 1)
+        let runtime = try XCTUnwrap(packages[try XCTUnwrap(runtimes.first)] as? Object)
+        let url = try XCTUnwrap(runtime["url"] as? String)
+        XCTAssertTrue(url.hasPrefix("https://github.com/MacPeat/peat-runtimes/releases/download/"))
+        XCTAssertEqual(runtime["extract"] as? [String: String], ["subpath": "frameworks", "into": "frameworks"])
+    }
+
     func testProfilesReferenceExistingPackages() throws {
         let index = try read(CatalogResources.metadata)
         XCTAssertEqual(index["formatVersion"] as? Int, 2)
