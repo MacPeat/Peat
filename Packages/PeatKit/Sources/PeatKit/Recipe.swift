@@ -799,14 +799,29 @@ public struct RecipeRunner: Sendable {
             case let .copy(from, to, asNative):
                 // Existing recipes name a file relative to an old engine root.
                 // Limit the lookup to the selected, licensed renderer directory.
+                var scratch: URL?
+                defer { if let scratch { try? FileManager.default.removeItem(at: scratch) } }
                 let source: URL?
                 if engine.manifest.family == .wine, from.hasPrefix("renderers/") {
                     let parts = from.split(separator: "/", maxSplits: 2)
-                    guard parts.count == 3,
-                          let dir = engine.selecting(bottle.settings.rendererPackages).rendererDir(String(parts[1])) else {
+                    guard parts.count == 3 else { throw PeatError.invalid("Invalid renderer path \(from)") }
+                    let role = String(parts[1])
+                    let selected = engine.selecting(bottle.settings.rendererPackages)
+                    if let dir = selected.rendererDir(role) {
+                        source = Self.copySource(engineRoot: dir, String(parts[2]))
+                    } else if revision == nil, recipe.isOptIn,
+                              let extra = selected.selectedPackage(for: .dxvk)?.recipeComponents[role] {
+                        // RaceRoom requests a specific historical D3D9. Extract it
+                        // only for this copy, outside the installed DXVK overlay.
+                        let directory = paths.renderers.appending(path: ".recipe-\(UUID().uuidString)")
+                        scratch = directory
+                        log?("Preparing \(role) for \(recipe.title)")
+                        let archive = try await store.download(extra, name: role)
+                        try store.extract(archive, component: extra, name: role, into: directory, confineToSubtree: true)
+                        source = Self.copySource(engineRoot: directory.appending(path: "renderers/\(role)"), String(parts[2]))
+                    } else {
                         throw PeatError.missing("shared renderer for \(from)")
                     }
-                    source = Self.copySource(engineRoot: dir, String(parts[2]))
                 } else {
                     source = Self.copySource(engineRoot: engine.root, from)
                 }
@@ -823,7 +838,7 @@ public struct RecipeRunner: Sendable {
                 } else {
                     try FileManager.default.copyItem(at: source, to: dest)
                 }
-                log?("copied \(source.lastPathComponent) from the engine to \(to)\(asNative ? " as a native DLL" : "")")
+                log?("copied \(source.lastPathComponent) to \(to)\(asNative ? " as a native DLL" : "")")
             case let .pin(p):
                 if revision != nil { try Self.checkLocalTarget(bottle.driveC.appending(path: p.path), driveC: bottle.driveC) }
                 if !bottle.settings.pins.contains(where: { $0.path == p.path }) { bottle.settings.pins.append(p) }

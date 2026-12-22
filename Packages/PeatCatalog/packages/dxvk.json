@@ -1,4 +1,17 @@
 {
+  "374fb6f9c12f": {
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/dxvk-1.10.3-async-r1/peat-dxvk-1.10.3-async-r1.tar.xz",
+    "size": 2750176,
+    "sha256": "374fb6f9c12f5372be62e35b6de3ab1d16960a01b19d9406cd158afba105dce7",
+    "kind": "renderer",
+    "license": "zlib",
+    "version": "1.10.3-async (Peat r1)",
+    "extract": {
+      "subpath": "renderers/dxvk",
+      "into": "renderers/dxvk"
+    },
+    "note": "D3D10Core and D3D11 from https://github.com/Gcenx/DXVK-macOS. Peat build and source pins at https://github.com/MacPeat/peat-runtimes/tree/dxvk-1.10.3-async-r1/shared-dxvk."
+  },
   "9fa15479e7ff": {
     "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz",
     "size": 84533420,

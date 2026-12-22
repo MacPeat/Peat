@@ -24,7 +24,9 @@ The catalog assembles [Wine](https://gitlab.winehq.org/wine/wine) builds and com
 
 CrossOver r39 and Sikarugir r33 share the same [Peat runtime v1](https://github.com/MacPeat/peat-runtimes/releases/tag/shared-runtime-x86_64-v1). Peat caches the archive once and installs its libraries into each engine. The [build](https://github.com/MacPeat/peat-runtimes/tree/shared-runtime-x86_64-v1/shared-runtime) supplies both FFmpeg versions required by the Wine builds.
 
-Earlier profiles and the separate DXVK and D9VK renderer downloads still use [Sikarugir Template](https://github.com/Sikarugir-App/Template) 1.0.11 from [Highball’s mirror](https://github.com/gauthierpiarrette/highball-engine/releases/tag/inputs-sikarugir-v1.0). The [Template maintainer asks other projects to build their own libraries](https://github.com/Sikarugir-App/Template/releases/tag/v1.0).
+Peat builds [standalone DXVK 1.10.3-async r1](https://github.com/MacPeat/peat-runtimes/releases/tag/dxvk-1.10.3-async-r1) from [Gcenx’s macOS DXVK](https://github.com/Gcenx/DXVK-macOS) for Direct3D 10 and 11 and [Sikarugir’s D9VK](https://github.com/Sikarugir-App/d9vk) for Direct3D 9. Both engines use the same 32-bit and 64-bit DLLs with their own MoltenVK and DXGI. See the [source pins, patches and build instructions](https://github.com/MacPeat/peat-runtimes/tree/dxvk-1.10.3-async-r1/shared-dxvk).
+
+Peat keeps the [Sikarugir Template](https://github.com/Sikarugir-App/Template) 1.0.11 checksum under `installedOnlyArchives` for existing installations and pins. Profiles and renderer packages that used it stay available locally. Fresh installs follow the [maintainer’s request to build independently](https://github.com/Sikarugir-App/Template/releases/tag/v1.0). When the exact Wine build is unavailable during a Highball import, the review shows the current build of the same family.
 
 Shared DXMT builds use [Highball’s fork](https://github.com/gauthierpiarrette/dxmt) of [3Shain’s DXMT](https://github.com/3Shain/dxmt) at [a444716](https://github.com/gauthierpiarrette/dxmt/commit/a44471614f7cf4817e4eee717993eb19e35184b9) or [331c552](https://github.com/gauthierpiarrette/dxmt/commit/331c5528130ac11ea72897c234235d603a9c2f44). See [runtime component notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md) for graphics libraries, tools and licenses.
 
@@ -49,9 +51,13 @@ In catalog format 2, profiles select Wine, support libraries, patches and tools.
 
 Sikarugir and CrossOver use **D3DMetal 4.0 beta 4** by default for the Apple backend. [Apple’s GPTK redistributable](https://developer.apple.com/games/game-porting-toolkit/) comes from a [standalone mirror by SELCORE](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). The x86_64 Direct3D 12 export names and ordinals match the existing timestamp shim. Beta 3 remains available for pinned environments and historical profiles.
 
-The separate [MetalVulkan 14.0](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) package combines five upstream archives for x86_64 Wine. Peat can also install [Mullion 0.5.1](https://github.com/dttdrv/mullion/releases/tag/v0.5.1) and [WineMetalGL 4.9.1](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) independently. These three overlays are experimental. A package entry declares compatibility for selection and does not imply a verified game result.
+[MetalVulkan 14.0](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) is an optional renderer for CrossOver and Sikarugir. Its five archives include [MetalSharp’s DXVK](https://github.com/metalsharp/MetalVulkan/tree/v14.0/dxvk), VKD3D-Proton, the Wine module and matching MoltenVK driver. Peat uses them together only when MetalVulkan is selected. Standard setup keeps DXMT as the default and offers standalone DXVK independently.
+
+Peat can also install [Mullion 0.5.1](https://github.com/dttdrv/mullion/releases/tag/v0.5.1) and [WineMetalGL 4.9.1](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) independently. These three overlays are experimental. A package entry declares compatibility for selection and does not imply a verified game result.
 
 For a new renderer build, add checksummed components and a new renderer package ID. Change the standard flag for the compatible Wine builds. Keep older version IDs addressable for pinned environments. No Wine revision is required.
+
+The optional RaceRoom recipe uses a [historical Direct3D 9 build](https://github.com/gauthierpiarrette/highball-engine/releases/tag/d9vk-dxvk-macos-3.1-20260916). Its `recipePackages` entry lets Peat fetch that exact DLL when the built-in recipe is applied. It stays outside standard downloads and Wine’s shared search path.
 
 ## How a profile works
 

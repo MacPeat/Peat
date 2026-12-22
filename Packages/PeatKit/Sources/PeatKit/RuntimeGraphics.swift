@@ -52,7 +52,8 @@ extension InstalledEngine {
             packages.append(custom)
         }
         let release = manifest.resolver(packages: packages).select(mode, pin: pin) { id in
-            !installedOnly || packages.first { $0.id == id }.map(store.installed) == true
+            guard let package = packages.first(where: { $0.id == id }) else { return false }
+            return (!installedOnly && !package.isInstalledOnly) || store.installed(package)
         }
         return packages.first { $0.id == release?.id }
     }
@@ -133,7 +134,7 @@ extension EngineManifest {
                                 pins: [String: String]? = nil) -> [GraphicsChoice] {
         let catalog = try? BundledData.shared
         let builtIns = catalog?.engineFamilies.first { $0.profiles.contains(id) }?.builtInGraphics ?? [:]
-        let packages = family == .wine ? ((try? store.availablePackages()) ?? catalog?.rendererPackages ?? []) : []
+        let packages = family == .wine ? ((try? store.availablePackages()) ?? catalog?.downloadableRenderers ?? []) : []
         let resolver = resolver(packages: packages)
         return InstalledEngine.backendOrder.compactMap { mode in
             guard let source = adapter.source(for: mode) else { return nil }
@@ -196,7 +197,7 @@ extension EngineManifest {
             // Highball Template 1.0.11, when no overlay above replaced this mode.
             switch mode {
             case .dxmt: return "DXMT 0.74"
-            case .dxvk: return "DXVK 1.10.3-async"
+            case .dxvk: return "DXVK 1.10.4-async (Kegworks)"
             case .d3dmetal: return "D3DMetal 3.0"
             default: break
             }

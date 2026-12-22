@@ -35,6 +35,17 @@ final class HighballLibraryImportTests: XCTestCase {
         return bottle
     }
 
+    func testImportKeepsAnAlreadyInstalledHistoricalEngine() throws {
+        let source = try makeBottle(in: highball)
+        let id = source.settings.engineID
+        let folder = peat.engine(id)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try BundledData.shared.manifestJSON(id).write(to: folder.appending(path: "manifest.json"))
+        let review = try HighballLibrary(home: highball.home, destination: peat)
+        XCTAssertEqual(review.environments.first?.engine.id, id)
+        XCTAssertTrue(review.downloads.isEmpty)
+    }
+
     func testIndependentCopyPreservesSessionsAndHistoryWithoutOverwritingPeat() throws {
         let source = try makeBottle(in: highball)
         let existing = try makeBottle(in: peat)
@@ -49,13 +60,14 @@ final class HighballLibraryImportTests: XCTestCase {
         let review = try HighballLibrary(home: highball.home, destination: peat)
         let item = try XCTUnwrap(review.environments.first)
         XCTAssertEqual(item.name, "Games (Highball)")
-        XCTAssertEqual(item.engine.id, source.settings.engineID, "A catalog revision is preserved on import")
+        XCTAssertEqual(item.engine.id, "x64-crossover26.3-r39", "A fresh import replaces a retired download within the same family")
         XCTAssertEqual(review.downloads.map(\.id), [item.engine.id])
         try XCTSkipUnless(item.canClone, "Needs a local APFS volume")
         try review.apply(mode: .copy)
         let copy = try BottleStore(paths: peat).get(item.name)
         XCTAssertFalse(copy.isLinkedToHighball)
-        XCTAssertTrue(copy.settings.engineVersionPinned)
+        XCTAssertEqual(copy.settings.engineID, item.engine.id)
+        XCTAssertFalse(copy.settings.engineVersionPinned)
         XCTAssertTrue(copy.settings.advertiseAVX)
         XCTAssertEqual(copy.settings.recipes, source.settings.recipes)
         XCTAssertEqual(SteamLibrary.games(in: copy).map(\.appid), [1466860])

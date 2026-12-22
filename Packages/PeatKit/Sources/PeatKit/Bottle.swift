@@ -25,8 +25,19 @@ extension Renderer {
         case .vkd3d:
             guard let dir = engine.rendererDir("vkd3d") else { throw PeatError.missing(unavailableReason(in: engine) ?? "vkd3d renderer in engine \(engine.id)") }
             if let package = engine.selectedPackage(for: .vkd3d) {
-                env["WINEDLLPATH_PREPEND"] = dir.appending(path: "wine").path
-                env["WINEDLLOVERRIDES+"] = "dxgi,d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core,metalvulkan=b,n"
+                let wine = dir.appending(path: "wine")
+                env["WINEDLLPATH_PREPEND"] = wine.path
+                var modules = "dxgi,d3d8,d3d9,d3d10core,d3d11,d3d12,d3d12core"
+                if package.components["metalvulkan-wine"] != nil {
+                    // This module has no placeholder in system32. Expose both
+                    // architectures to Wine and prefer its matching MoltenVK
+                    // over the engine's driver for this renderer alone.
+                    let windows = "Z:" + wine.path.replacingOccurrences(of: "/", with: "\\")
+                    env["WINEPATH+"] = "\(windows)\\x86_64-windows;\(windows)\\i386-windows"
+                    env["DYLD_LIBRARY_PATH+"] = wine.appending(path: "x86_64-unix/metalvulkan").path
+                    modules += ",metalvulkan"
+                }
+                env["WINEDLLOVERRIDES+"] = "\(modules)=b,n"
                 env["VKD3D_SHADER_CACHE_PATH"] = Bottle.vkd3dCacheWindowsRoot + "\\" + engine.manifest.vkd3dCacheKey + "-" + package.id
                 return env
             }
@@ -1264,7 +1275,7 @@ public struct Bottle: Sendable {
         for (k, v) in add {
             if k.hasSuffix("+") {
                 let key = String(k.dropLast())
-                let sep = key == "WINEDLLOVERRIDES" ? ";" : ":"
+                let sep = key == "WINEDLLOVERRIDES" || key == "WINEPATH" ? ";" : ":"
                 env[key] = [v, env[key]].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: sep)
             } else {
                 env[k] = v

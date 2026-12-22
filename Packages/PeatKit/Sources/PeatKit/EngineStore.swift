@@ -323,6 +323,9 @@ public struct EngineStore: PackageStore {
         progress: DownloadProgress? = nil
     ) async throws -> InstalledEngine {
         try manifest.validate()
+        guard try !BundledData.shared.isInstalledOnly(manifest) else {
+            throw PeatError.missing("\(manifest.id) is no longer available for download. Choose a current Wine build.")
+        }
         let root = paths.engine(manifest.id)
         if existingEnginePolicy == .reject,
            FileManager.default.fileExists(atPath: root.path)

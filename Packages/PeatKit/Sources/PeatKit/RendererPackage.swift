@@ -10,14 +10,19 @@ public struct RendererPackage: Identifiable, Sendable {
         let wine: [String]
         let standard: Bool
         let packages: [String: String]
+        let recipePackages: [String: String]?
     }
 
     let release: RendererRelease
     let components: [String: EngineManifest.Component]
+    /// Only a built-in opt-in recipe may request these. They are never part
+    /// of a renderer install, exported manifest or Wine's DLL search path.
+    let recipeComponents: [String: EngineManifest.Component]
 
     public var id: String { release.id }
     public var mode: Renderer { release.mode }
     public var isStandard: Bool { release.standard }
+    public var isInstalledOnly: Bool { release.installedOnly }
     public var isCustom: Bool { release.requiresPin }
     public var displayName: String { manifest.displayName }
 
@@ -33,6 +38,7 @@ public struct RendererPackage: Identifiable, Sendable {
                                   architecture: manifest.arch, wineChecksums: Set(manifest.wineSHA256),
                                   standard: false, requiresPin: true)
         components = manifest.components
+        recipeComponents = [:]
     }
     public var downloadBytes: Int {
         var seen = Set<URL>()
@@ -64,7 +70,7 @@ public struct RendererPackage: Identifiable, Sendable {
         return lhs.id.compare(rhs.id, options: .numeric) == .orderedDescending
     }
 
-    init(id: String, record: Record, packages: [String: BundledData.Object]) throws {
+    init(id: String, record: Record, packages: [String: BundledData.Object], installedOnlyArchives: Set<String>) throws {
         guard EngineManifest.isManifestName(id), !record.packages.isEmpty, !record.wine.isEmpty else {
             throw PeatError.invalid("Invalid renderer package \(id)")
         }
@@ -75,10 +81,7 @@ public struct RendererPackage: Identifiable, Sendable {
             }
             return hash
         }
-        release = RendererRelease(id: id, mode: record.renderer, version: record.version,
-                                  architecture: record.arch, wineChecksums: Set(wine), standard: record.standard)
-        var members: [String: EngineManifest.Component] = [:]
-        for (role, key) in record.packages {
+        func component(_ role: String, _ key: String) throws -> EngineManifest.Component {
             guard EngineManifest.isManifestName(role), let object = packages[role]?[key] as? BundledData.Object else {
                 throw PeatError.invalid("\(id) references missing renderer component \(role)/\(key)")
             }
@@ -89,8 +92,27 @@ public struct RendererPackage: Identifiable, Sendable {
                   [extract.into, extract.strip, extract.subpath].compactMap({ $0 }).allSatisfy(EngineManifest.isManifestPath) else {
                 throw PeatError.invalid("Invalid component \(role) in \(id)")
             }
-            members[role] = source
+            return source
         }
+        var members: [String: EngineManifest.Component] = [:]
+        for (role, key) in record.packages { members[role] = try component(role, key) }
+        var extras: [String: EngineManifest.Component] = [:]
+        for (role, key) in record.recipePackages ?? [:] {
+            let source = try component(role, key)
+            guard record.renderer == .dxvk, role == "d9vk-modern", members[role] == nil,
+                  source.extract?.into == "renderers/\(role)/wine", !installedOnlyArchives.contains(source.sha256) else {
+                throw PeatError.invalid("Invalid recipe component \(role) in \(id)")
+            }
+            extras[role] = source
+        }
+        recipeComponents = extras
+        let retired = members.values.contains { installedOnlyArchives.contains($0.sha256) }
+        guard !record.standard || !retired else {
+            throw PeatError.invalid("Standard renderer \(id) requires a retired archive")
+        }
+        release = RendererRelease(id: id, mode: record.renderer, version: record.version,
+                                  architecture: record.arch, wineChecksums: Set(wine), standard: record.standard,
+                                  installedOnly: retired)
         components = members
     }
 }
@@ -106,7 +128,7 @@ extension EngineManifest {
         return packages.filter { ids.contains($0.id) }
     }
 
-    public func rendererVersions(for mode: Renderer, in packages: [RendererPackage] = (try? BundledData.shared.rendererPackages) ?? []) -> [RendererPackage] {
+    public func rendererVersions(for mode: Renderer, in packages: [RendererPackage] = (try? BundledData.shared.downloadableRenderers) ?? []) -> [RendererPackage] {
         return compatibleRenderers(in: packages).filter { $0.mode == mode }.sorted(by: RendererPackage.versionOrder)
     }
 }

@@ -92,6 +92,32 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(runtime["extract"] as? [String: String], ["subpath": "frameworks", "into": "frameworks"])
     }
 
+    func testStandaloneDXVKUsesOnePeatArchiveForBothOverlays() throws {
+        let index = try read(CatalogResources.metadata)
+        let renderers = try XCTUnwrap(index["rendererPackages"] as? [String: Object])
+        let releases = renderers.values.filter { $0["renderer"] as? String == "dxvk" && $0["standard"] as? Bool == true }
+        XCTAssertEqual(releases.count, 1)
+        let release = try XCTUnwrap(releases.first)
+        let refs = try XCTUnwrap(release["packages"] as? [String: String])
+        XCTAssertEqual(Set(refs.keys), ["dxvk", "d9vk"])
+        let retired = try XCTUnwrap(index["installedOnlyArchives"] as? [String])
+        var urls = Set<String>(), hashes = Set<String>()
+        for (role, key) in refs {
+            let packages = try read(CatalogResources.packages.appending(path: "\(role).json"))
+            let source = try XCTUnwrap(packages[key] as? Object)
+            let url = try XCTUnwrap(source["url"] as? String)
+            let digest = try XCTUnwrap(source["sha256"] as? String)
+            XCTAssertTrue(url.hasPrefix("https://github.com/MacPeat/peat-runtimes/releases/download/dxvk-"))
+            XCTAssertFalse(retired.contains(digest))
+            XCTAssertEqual(source["extract"] as? [String: String],
+                           ["subpath": "renderers/\(role)", "into": "renderers/\(role)"])
+            urls.insert(url)
+            hashes.insert(digest)
+        }
+        XCTAssertEqual(urls.count, 1)
+        XCTAssertEqual(hashes.count, 1)
+    }
+
     func testProfilesReferenceExistingPackages() throws {
         let index = try read(CatalogResources.metadata)
         XCTAssertEqual(index["formatVersion"] as? Int, 2)

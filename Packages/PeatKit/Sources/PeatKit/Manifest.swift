@@ -227,6 +227,7 @@ public struct EngineManifest: Codable, Sendable, Identifiable {
            let packages = try? BundledData.shared.rendererPackages {
             for package in current.compatibleRenderers(in: packages) where package.isStandard {
                 provided.formUnion(package.components.keys)
+                provided.formUnion(package.recipeComponents.keys)
             }
         }
         return Set(wanted.components.keys).isSubset(of: provided)

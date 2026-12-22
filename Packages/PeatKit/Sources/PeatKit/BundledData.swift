@@ -17,6 +17,21 @@ public struct BundledData: Sendable {
     public let engineFamilies: [EngineFamily]
     public let rendererPackages: [RendererPackage]
     public let recipes: [String: Recipe]
+    /// Keep old IDs for recipes, installed engines and exact version pins.
+    /// One archive may have multiple catalog keys and supply several components.
+    private let installedOnlyArchives: Set<String>
+
+    public func isInstalledOnly(_ engine: EngineManifest) -> Bool {
+        engine.components.values.contains { installedOnlyArchives.contains($0.sha256) }
+    }
+
+    public var downloadableEngines: [EngineManifest] {
+        engines.filter { !isInstalledOnly($0) }
+    }
+
+    public var downloadableRenderers: [RendererPackage] {
+        rendererPackages.filter { !$0.isInstalledOnly }
+    }
 
     /// Keep the original descriptive fields when exporting a manifest or recipe.
     private let manifests: [String: Data]
@@ -60,6 +75,7 @@ public struct BundledData: Sendable {
             let manifestSchema: String
             let engineFamilies: [EngineFamily]?
             let rendererPackages: [String: RendererPackage.Record]?
+            let installedOnlyArchives: Set<String>?
         }
         let index = try JSONDecoder().decode(Index.self, from: Data(contentsOf: metadata))
         guard (1...2).contains(index.formatVersion) else {
@@ -73,8 +89,10 @@ public struct BundledData: Sendable {
             throw PeatError.missing("catalog installer records")
         }
         installerCatalog = try Self.json(installers)
+        let retired = index.installedOnlyArchives ?? []
+        installedOnlyArchives = retired
         rendererPackages = try (index.rendererPackages ?? [:]).sorted { $0.key < $1.key }.map { id, record in
-            try RendererPackage(id: id, record: record, packages: records)
+            try RendererPackage(id: id, record: record, packages: records, installedOnlyArchives: retired)
         }
         var engines = [EngineManifest]()
         var manifests = [String: Data]()
@@ -117,6 +135,7 @@ public struct BundledData: Sendable {
             var architectures = Set<String>()
             for id in family.profiles {
                 guard let engine = engines.first(where: { $0.id == id }),
+                      !engine.components.values.contains(where: { retired.contains($0.sha256) }),
                       offered.insert(id).inserted, architectures.insert(engine.arch).inserted else {
                     throw PeatError.invalid("Missing or duplicate engine choice \(family.name) / \(id)")
                 }

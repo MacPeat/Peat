@@ -56,7 +56,9 @@ public struct EngineMenu: Sendable {
                 currentID: String? = nil, macOS: String = EngineManifest.currentMacOS) {
         families = catalog.engineFamilies
         defaultID = catalog.defaultEngine.id
-        var known = visible
+        let installedIDs = Set(installed.map(\.id))
+        var known = visible.filter { installedIDs.contains($0.id) || !catalog.isInstalledOnly($0) }
+        let visibleIDs = Set(known.map(\.id))
         if let currentID, !known.contains(where: { $0.id == currentID }),
            let assigned = catalog.engines.first(where: { $0.id == currentID }) {
             known.append(assigned)
@@ -65,7 +67,6 @@ public struct EngineMenu: Sendable {
             bundledIDs: Set(catalog.engines.map(\.id)), currentID: currentID, allRevisions: true, macOS: macOS)
         current = inventory.first { $0.id == currentID }
         let available = Dictionary(uniqueKeysWithValues: inventory.filter(\.selectable).map { ($0.id, $0) })
-        let visibleIDs = Set(visible.map(\.id))
         var versions = [String: [EngineChoice]]()
         let choices = catalog.engineFamilies.compactMap { family -> Group? in
             let variants = family.profiles.filter(visibleIDs.contains).compactMap { available[$0] }

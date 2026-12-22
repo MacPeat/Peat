@@ -102,7 +102,10 @@ public struct HighballLibrary: Sendable {
                                catalog: BundledData) -> EngineManifest? {
         let id = bottle.settings.engineID
         guard EngineManifest.isManifestName(id) else { return nil }
-        if let match = (installed + catalog.engines).first(where: { $0.id == id }) { return match }
+        // Preserve an existing Peat install. If the original used a retired
+        // archive, show the current build of the same family in import review.
+        if let match = installed.first(where: { $0.id == id })
+            ?? catalog.engines.first(where: { $0.id == id && !catalog.isInstalledOnly($0) }) { return match }
         let manifest = source.engine(id).appending(path: "manifest.json")
         let arch = (try? EngineManifest.load(from: manifest))?.arch
             ?? (id.hasPrefix("arm64-") ? "arm64" : id.hasPrefix("x64-") ? "x86_64" : nil)

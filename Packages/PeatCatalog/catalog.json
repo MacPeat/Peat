@@ -1,6 +1,9 @@
 {
   "formatVersion": 2,
   "defaultProfile": "x64-crossover26.3-r39",
+  "installedOnlyArchives": [
+    "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a"
+  ],
   "manifestSchema": "https://highball.app/schemas/engine-manifest/v0",
   "engineFamilies": [
     {
@@ -124,15 +127,32 @@
       },
       "standard": true
     },
-    "dxvk-1.10.3": {
+    "dxvk-1.10.3-peat-r1": {
       "renderer": "dxvk",
-      "version": "1.10.3-async",
+      "version": "1.10.3-async (Peat r1)",
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
         "7ba27a50b555"
       ],
       "standard": true,
+      "packages": {
+        "dxvk": "374fb6f9c12f",
+        "d9vk": "374fb6f9c12f"
+      },
+      "recipePackages": {
+        "d9vk-modern": "0fabdffde07e-2"
+      }
+    },
+    "dxvk-1.10.3": {
+      "renderer": "dxvk",
+      "version": "1.10.4-async (Kegworks)",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555"
+      ],
+      "standard": false,
       "packages": {
         "dxvk": "9fa15479e7ff",
         "d9vk": "9fa15479e7ff",

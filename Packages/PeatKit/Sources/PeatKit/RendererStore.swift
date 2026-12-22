@@ -11,9 +11,10 @@ public struct RendererStore: PackageStore {
 
     public func availablePackages() throws -> [RendererPackage] {
         let catalog = try BundledData.shared.rendererPackages
-        guard Self.isDirectory(imports) else { return catalog }
+        let available = catalog.filter { !$0.isInstalledOnly || installed($0) }
+        guard Self.isDirectory(imports) else { return available }
         let names = try FileManager.default.contentsOfDirectory(atPath: imports.path)
-        return catalog + names.sorted().compactMap { importedPackage($0, catalog: catalog) }
+        return available + names.sorted().compactMap { importedPackage($0, catalog: catalog) }
     }
 
     /// Keep a missing build's ID reserved until the owner clears its pin.
@@ -90,6 +91,9 @@ public struct RendererStore: PackageStore {
 
     public func install(_ package: RendererPackage, progress: DownloadProgress? = nil) async throws {
         if installed(package) { return }
+        guard !package.isInstalledOnly else {
+            throw PeatError.missing("\(package.displayName) is no longer available for download. Choose the standard version.")
+        }
         guard !package.isCustom else { throw PeatError.missing("Import the manifest for \(package.id) again.") }
         try await publish(package, progress: progress)
     }

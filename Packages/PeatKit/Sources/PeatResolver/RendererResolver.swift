@@ -11,9 +11,11 @@ public struct RendererRelease: Identifiable, Sendable {
     public let standard: Bool
     /// An imported release can only run after an explicit selection.
     public let requiresPin: Bool
+    /// A retired release can keep an existing environment working until it upgrades.
+    public let installedOnly: Bool
 
     public init(id: String, mode: GraphicsMode, version: String, architecture: String,
-                wineChecksums: Set<String>, standard: Bool, requiresPin: Bool = false) {
+                wineChecksums: Set<String>, standard: Bool, requiresPin: Bool = false, installedOnly: Bool = false) {
         self.id = id
         self.mode = mode
         self.version = version
@@ -21,6 +23,7 @@ public struct RendererRelease: Identifiable, Sendable {
         self.wineChecksums = wineChecksums
         self.standard = standard
         self.requiresPin = requiresPin
+        self.installedOnly = installedOnly
     }
 }
 
@@ -46,7 +49,8 @@ public struct RendererResolver: Sendable {
         if let pin { return options.first { $0.id == pin && installed($0.id) } }
         let automatic = options.filter { !$0.requiresPin }
         if let standard = automatic.first(where: { $0.standard }) {
-            return installed(standard.id) ? standard : nil
+            if installed(standard.id) { return standard }
+            return automatic.first { $0.installedOnly && installed($0.id) }
         }
         // Optional backends such as MetalVulkan become available after download.
         return automatic.first { installed($0.id) }

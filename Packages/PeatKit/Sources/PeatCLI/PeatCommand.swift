@@ -43,7 +43,7 @@ struct Engine: AsyncParsableCommand {
         @Flag(help: "List available profile IDs with the recommended profile first.") var bundled = false
         func run() async throws {
             if bundled {
-                for engine in try BundledData.shared.engines { print(engine.id) }
+                for engine in try BundledData.shared.downloadableEngines { print(engine.id) }
                 return
             }
             let engines = try EngineStore().installedEngines()
@@ -78,20 +78,23 @@ struct Engine: AsyncParsableCommand {
         func run() throws {
             let catalog = try BundledData.shared
             if engine.isEmpty && renderer.isEmpty {
+                if let profile, let entry = catalog.engines.first(where: { $0.id == profile }), catalog.isInstalledOnly(entry) {
+                    throw ValidationError("Wine profile '\(profile)' is only available to existing installations.")
+                }
                 print(String(decoding: try catalog.manifestJSON(profile), as: UTF8.self))
                 return
             }
             guard profile == nil else { throw ValidationError("Use --engine to include a Wine build in a v1 document.") }
             let engines = try engine.map { id in
-                guard let entry = catalog.engines.first(where: { $0.id == id }) else {
-                    throw ValidationError("Unknown Wine profile '\(id)'.")
+                guard let entry = catalog.downloadableEngines.first(where: { $0.id == id }) else {
+                    throw ValidationError("Unknown or retired Wine profile '\(id)'.")
                 }
                 return entry
             }
             let packages = try RendererStore().availablePackages()
             let renderers = try renderer.map { id in
-                guard let entry = packages.first(where: { $0.id == id }) else {
-                    throw ValidationError("Unknown renderer '\(id)'.")
+                guard let entry = packages.first(where: { $0.id == id }), !entry.isInstalledOnly else {
+                    throw ValidationError("Unknown or retired renderer '\(id)'.")
                 }
                 return entry.manifest
             }

@@ -1417,8 +1417,8 @@ final class AppState {
     }
 
     func refresh() {
-        let releases = (try? BundledData.shared.rendererPackages) ?? []
-        rendererPackages = (try? rendererStore.availablePackages()) ?? releases
+        let catalog = try? BundledData.shared
+        rendererPackages = (try? rendererStore.availablePackages()) ?? catalog?.downloadableRenderers ?? []
         installedRendererIDs = Set(rendererPackages.filter(rendererStore.installed).map(\.id))
         forgetProgramExecutables()
         if !prunedLogsThisRun {
@@ -1464,7 +1464,7 @@ final class AppState {
         steamOwnedRefresh()
         finishEpicSwitches { [self] in epicRefresh() }
         gogRefresh()
-        maybeAutoUpdateRuntimes(releases)
+        maybeAutoUpdateRuntimes(catalog?.rendererPackages ?? [])
         if gameDB.byAppID.isEmpty {
             gameDB = GameDB(directories: GameDB.defaultDirectories())
         }
@@ -1509,7 +1509,7 @@ final class AppState {
     }
 
     var rendererStore: RendererStore { RendererStore(paths: paths) }
-    private(set) var rendererPackages: [RendererPackage] = (try? BundledData.shared.rendererPackages) ?? []
+    private(set) var rendererPackages: [RendererPackage] = (try? BundledData.shared.downloadableRenderers) ?? []
     var installedRendererIDs: Set<String> = []
 
     func downloadEngine(_ manifest: EngineManifest) {

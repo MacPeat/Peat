@@ -10,6 +10,91 @@ extension BundledData {
 }
 
 final class RuntimeGraphicsTests: XCTestCase {
+    func testStandaloneDXVKAndRetiredPins() async throws {
+        let data = try BundledData.shared
+        let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let store = RendererStore(paths: paths)
+        let engine = InstalledEngine(manifest: data.defaultEngine, root: paths.engine(data.defaultEngine.id))
+        let current = try XCTUnwrap(data.rendererPackages.first { $0.mode == .dxvk && $0.isStandard })
+        let previous = try XCTUnwrap(data.rendererPackages.first { $0.id == "dxvk-1.10.3" })
+        XCTAssertEqual(Set(current.manifest.components.keys), ["dxvk", "d9vk"])
+        XCTAssertEqual(current.downloadBytes, current.components["dxvk"]?.size)
+        XCTAssertEqual(Set(current.recipeComponents.keys), ["d9vk-modern"])
+        XCTAssertTrue(previous.isInstalledOnly)
+        XCTAssertFalse(try store.availablePackages().contains { $0.id == previous.id })
+        XCTAssertTrue(try store.reservedIDs().contains(previous.id))
+        let pinned = engine.selecting(["dxvk": previous.id])
+        XCTAssertNil(pinned.selectedPackage(for: .dxvk, installedOnly: false))
+        XCTAssertNil(pinned.graphicsChoices.first { $0.mode == .dxvk })
+        do {
+            try await store.install(previous)
+            XCTFail("A retired renderer cannot be downloaded")
+        } catch PeatError.missing {}
+        XCTAssertFalse(FileManager.default.fileExists(atPath: paths.downloads.path))
+
+        func stage(_ package: RendererPackage) throws {
+            for role in ["dxvk", "d9vk"] {
+                try FileManager.default.createDirectory(at: store.directory(package).appending(path: "\(role)/wine"),
+                                                        withIntermediateDirectories: true)
+            }
+        }
+        try stage(previous)
+        XCTAssertTrue(try store.availablePackages().contains { $0.id == previous.id })
+        XCTAssertEqual(engine.selectedPackage(for: .dxvk)?.id, previous.id)
+        XCTAssertEqual(engine.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id])?.id, current.id)
+        try stage(current)
+        XCTAssertEqual(engine.selectedPackage(for: .dxvk)?.id, current.id)
+        XCTAssertEqual(pinned.selectedPackage(for: .dxvk)?.id, previous.id)
+        XCTAssertNil(engine.rendererDir("d9vk-modern"))
+        XCTAssertNil(pinned.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id]))
+    }
+
+    func testMetalVulkanIsSeparateFromStandardRenderers() async throws {
+        let data = try BundledData.shared
+        let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let store = RendererStore(paths: paths)
+        let metal = try XCTUnwrap(data.rendererPackages.first { $0.id == "metalvulkan-14.0" })
+        XCTAssertFalse(metal.isStandard)
+        XCTAssertEqual(metal.mode, .vkd3d)
+        func stage(_ package: RendererPackage, role: String) throws {
+            try FileManager.default.createDirectory(at: store.directory(package).appending(path: "\(role)/wine"),
+                                                    withIntermediateDirectories: true)
+        }
+        for package in data.rendererPackages where package.isStandard {
+            XCTAssertFalse(package.components.keys.contains { $0.hasPrefix("metalvulkan-") })
+            try stage(package, role: package.mode.rawValue)
+            if package.mode == .dxvk { try stage(package, role: "d9vk") }
+        }
+        let hosts = data.engines.filter { $0.family == .wine }
+        XCTAssertFalse(hosts.isEmpty)
+        for manifest in hosts {
+            try await store.prepare(for: manifest)
+            let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
+            XCTAssertEqual(engine.graphicsChoices.first { $0.mode == .vkd3d }?.download?.id, metal.id)
+            XCTAssertFalse(engine.canRun(.vkd3d))
+        }
+        try stage(metal, role: "vkd3d")
+        for manifest in hosts {
+            let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
+            let bottle = Bottle(url: paths.home, settings: BottleSettings(name: "Graphics", engineID: engine.id))
+            XCTAssertEqual(Renderer.defaultMode(for: engine), .dxmt)
+            let env = try bottle.environment(engine: engine, renderer: .vkd3d)
+            let wine = store.directory(metal).appending(path: "vkd3d/wine")
+            XCTAssertEqual(env["WINEDLLPATH_PREPEND"], wine.path)
+            XCTAssertEqual(env["DYLD_LIBRARY_PATH"], wine.appending(path: "x86_64-unix/metalvulkan").path)
+            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).contains("\\x86_64-windows;Z:\\"))
+            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).hasSuffix("\\i386-windows"))
+            for mode in [Renderer.dxmt, .dxvk, .wined3d] {
+                let other = try bottle.environment(engine: engine, renderer: mode)
+                XCTAssertNil(other["DYLD_LIBRARY_PATH"])
+                XCTAssertNil(other["WINEPATH"])
+                XCTAssertFalse(other.values.contains { $0.contains(metal.id) })
+            }
+        }
+    }
+
     func testVersionListsRespectWineBuildAndBundledGraphics() throws {
         let data = try BundledData.shared
         let crossOver = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r39" })

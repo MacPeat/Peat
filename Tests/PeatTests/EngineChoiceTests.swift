@@ -47,6 +47,10 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertTrue(metal.preferred(arch: nil)?.requiresNewEnvironment == true)
         XCTAssertFalse(try XCTUnwrap(metal.preferred(arch: menu.current?.arch)).requiresNewEnvironment)
         let preview = EngineMenu(catalog: catalog, visible: catalog.engines, installed: [], macOS: "27.0")
+        XCTAssertFalse(catalog.downloadableEngines.contains { $0.id == older.id })
+        XCTAssertNil(preview.exactChoice(for: older.id))
+        XCTAssertNil(preview.exactChoice(for: oldDefault.id))
+        XCTAssertTrue(preview.versions(for: "arm64-wine11.18-r6").count > 1)
         XCTAssertEqual(preview.groups.map(\.name), ["CrossOver", "Sikarugir", "MetalSharp", "FEX"])
         XCTAssertEqual(preview.groups.last?.variants.count, 1)
     }
