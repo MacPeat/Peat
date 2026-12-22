@@ -1,8 +1,21 @@
 import SwiftUI
 import PeatKit
 
-/// Shared by the environment and per-game selectors. Each mode appears once.
-/// An optional package becomes the active choice only after installation.
+/// Native menu state stays visible when macOS hides menu item images.
+struct RendererMenuOption: View {
+    let title: String
+    let selected: Bool
+    let select: () -> Void
+
+    var body: some View {
+        Toggle(isOn: Binding(get: { selected }, set: { _ in select() })) {
+            Text(verbatim: title)
+        }
+    }
+}
+
+/// The first menu chooses a renderer. The submenu lets a player choose a
+/// specific build directly, even when the game is still on Automatic.
 struct GraphicsBackendPicker: View {
     @Environment(AppState.self) private var state
     let bottle: Bottle?
@@ -11,91 +24,82 @@ struct GraphicsBackendPicker: View {
     let automatic: String
     let selection: Renderer?
     var automaticMode: Renderer?
-    var automaticNote: String?
     let pins: [String: String]
     var isGame = false
     let choose: (Renderer?, RendererPreference.Version?) -> Void
 
-    private var packageID: String? {
-        selection.flatMap { pins[$0.rawValue] }
-    }
-
-    /// An automatic environment may still supply a particular D3DMetal version
-    /// to recipes. It should never need to switch every game to D3DMetal first.
-    private var versions: [RendererPackage] {
-        if let mode = selection ?? automaticMode {
-            return manifest.rendererVersions(for: mode, in: state.rendererPackages)
-        }
-        return options.flatMap { choice -> [RendererPackage] in
-            let releases = manifest.rendererVersions(for: choice.mode, in: state.rendererPackages)
-            if (isGame || bottle == nil) && !releases.contains(where: \.isCustom) { return [] }
-            return releases.count > 1 ? releases : []
-        }
-    }
-
-    private var current: (title: String, note: String?) {
-        guard let selection else { return (automatic, automaticNote) }
-        if let packageID, !versions.contains(where: { $0.id == packageID }) {
-            return (packageID, L("Unavailable"))
-        }
-        guard let choice = options.first(where: { $0.mode == selection }) else {
-            return (Renderer.displayName(selection), L("Unavailable"))
-        }
-        return (choice.name, packageID == nil ? nil : L("Pinned"))
+    private var current: String {
+        guard let selection else { return automatic }
+        let name = manifest.rendererTypeName(selection)
+        return options.contains { $0.mode == selection } ? name : "\(name) · \(L("Unavailable"))"
     }
 
     var body: some View {
-        let value = current
-        let description = [value.title, value.note].compactMap { $0 }.joined(separator: " · ")
-        Group {
-            if bottle == nil {
-                LabeledContent(L("Renderer")) {
-                    Menu { choices } label: { Text(verbatim: description) }
+        if isGame {
+            menu
+        } else {
+            LabeledContent {
+                menu.frame(width: 190)
+            } label: {
+                if bottle != nil {
+                    HStack(spacing: 10) {
+                        Image(systemName: "square.3.layers.3d")
+                            .frame(width: 20).foregroundStyle(PeatTheme.accent).accessibilityHidden(true)
+                        Text(L("Renderer")).fontWeight(.medium)
+                    }
+                } else {
+                    Text(L("Renderer"))
                 }
-            } else {
-                Menu { choices } label: {
-                    SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
-                                     value: value.title, note: value.note,
-                                     compact: isGame, valueColor: PeatTheme.accent)
-                }
-                .menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden)
+            }
+            .frame(minHeight: bottle == nil ? nil : 52)
+        }
+    }
+
+    private var menu: some View {
+        Menu {
+            choices
+        } label: {
+            HStack(spacing: 6) {
+                Text(verbatim: current).lineLimit(1)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.up.chevron.down")
+                    .font(.caption.bold())
+                    .accessibilityHidden(true)
             }
         }
+        .menuStyle(.button)
+        .buttonStyle(.bordered)
+        .buttonSizing(.flexible)
+        .menuIndicator(.hidden)
         .accessibilityLabel(L("Renderer"))
-        .accessibilityValue(description)
+        .accessibilityValue(current)
         .disabled(state.busy)
     }
 
     @ViewBuilder private var choices: some View {
         let downloads = options.filter { $0.download != nil }
-        Button { choose(nil, nil) } label: {
-            if selection == nil { Label(automatic, systemImage: "checkmark") }
-            else { Text(automatic) }
-        }
+        RendererMenuOption(title: automatic, selected: selection == nil) { choose(nil, nil) }
         Divider()
         ForEach(options.filter { $0.download == nil }) { option in
-            Button { select(option) } label: {
-                if selection == option.mode { Label(label(option), systemImage: "checkmark") }
-                else { Text(label(option)) }
+            RendererMenuOption(title: manifest.rendererTypeName(option.mode), selected: selection == option.mode) {
+                select(option)
             }
         }
         if !downloads.isEmpty {
             Section(bottle == nil ? L("Download during setup") : L("Download & use")) {
                 ForEach(downloads) { option in
-                    Button { select(option) } label: {
-                        Label(label(option), systemImage: "arrow.down.circle")
+                    RendererMenuOption(title: manifest.rendererTypeName(option.mode), selected: selection == option.mode) {
+                        select(option)
                     }
                 }
             }
         }
-        if versions.count > 1 {
+        let groups = manifest.rendererVersionGroups(in: state.rendererPackages, installed: state.installedRendererIDs)
+        if !groups.isEmpty {
             Divider()
-            RendererVersionMenu(versions: versions, pins: pins,
-                                scope: isGame ? L("This game") : L("This environment")) { package in
-                installIfNeeded(package) {
-                    let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
-                    choose(package.mode, preferred?.id == package.id ? .recommended : .pinned(package.id))
-                }
+            RendererVersionMenu(groups: groups, selection: selection ?? automaticMode,
+                                pins: pins, isGame: isGame) { package, version in
+                installIfNeeded(package) { choose(package.mode, version) }
             }
         }
     }
@@ -103,7 +107,7 @@ struct GraphicsBackendPicker: View {
     private func select(_ option: GraphicsChoice) {
         installIfNeeded(option.download) {
             // Reselecting the current mode must not lose a pin.
-            if option.mode != selection || (packageID != nil && !versions.contains { $0.id == packageID }) {
+            if option.mode != selection || option.requiredPin != nil {
                 choose(option.mode, option.requiredPin.map(RendererPreference.Version.pinned))
             }
         }
@@ -120,32 +124,6 @@ struct GraphicsBackendPicker: View {
             apply()
         }
     }
-
-    private func label(_ choice: GraphicsChoice) -> String {
-        let detail = switch choice.mode {
-        case .dxmt: "Direct3D 11"
-        case .mullion: manifest.family == .metalSharp ? "Direct3D 9–12" : "Direct3D 10–12"
-        case .dxvk: "Vulkan"
-        case .vkd3d: manifest.family == .highball ? "Direct3D 12" : "VKD3D-Proton + DXVK"
-        case .d3dmetal: "Direct3D 11–12"
-        case .winemetalgl, .wined3d: "OpenGL"
-        }
-        var parts = [choice.name, detail]
-        if choice.requiredPin != nil || state.rendererPackages.contains(where: {
-            $0.isCustom && $0.id == pins[choice.mode.rawValue]
-        }) {
-            parts.append(L("Custom"))
-        }
-        if manifest.family == .wine, choice.mode.experimentalDownloadDetail != nil {
-            parts.append(L("Experimental"))
-        }
-        if choice.needsLicense { parts.append(L("License required")) }
-        if let download = choice.download {
-            let size = ByteCountFormatter.string(fromByteCount: Int64(download.downloadBytes), countStyle: .file)
-            parts.append(download.downloadBytes > 0 ? "\(L("Download")) \(size)" : L("Download"))
-        }
-        return parts.joined(separator: " · ")
-    }
 }
 
 struct GraphicsModePicker: View {
@@ -161,10 +139,11 @@ struct GraphicsModePicker: View {
         var copy = live
         if let version, let mode {
             copy.settings.rendererPackages[mode.rawValue] = version.packageID
-            // With no catalog alternative, the mode row itself names a custom
-            // version. Selecting it must set both the mode and its exact pin.
-            if let engine = state.engine(for: live),
-               engine.graphicsChoices.contains(where: { $0.mode == mode && $0.requiredPin != nil }) {
+            // Automatic environments can pin builds independently for recipes.
+            // A custom-only mode needs both the renderer and its exact pin.
+            if copy.settings.rendererExplicit || state.engine(for: live)?.graphicsChoices.contains(where: {
+                $0.mode == mode && $0.requiredPin != nil
+            }) == true {
                 copy.settings.rendererExplicit = true
                 copy.settings.renderer = mode
             }
@@ -181,10 +160,8 @@ struct GraphicsModePicker: View {
     var body: some View {
         if let engine = state.engine(for: live), engine.id == live.settings.engineID {
             let name = engine.graphicsName(live.settings.renderer)
-            let pinned = live.settings.rendererPackages.keys.sorted().compactMap(Renderer.init(rawValue:))
-            let note = pinned.isEmpty ? nil : ([L("Pinned")] + pinned.map(engine.graphicsName)).joined(separator: " · ")
             GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
-                                  automatic: L("Automatic"), selection: selection, automaticNote: note,
+                                  automatic: L("Automatic"), selection: selection,
                                   pins: live.settings.rendererPackages, choose: choose)
                 .help(live.settings.rendererExplicit
                       ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)

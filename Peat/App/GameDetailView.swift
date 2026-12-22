@@ -1,6 +1,20 @@
 import SwiftUI
 import PeatKit
 
+private struct GameSettingRow<Content: View>: View {
+    let title: String
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(title)
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(width: 110, alignment: .leading)
+            content
+        }
+    }
+}
+
 /// Media and store copy alongside the existing launch plan; game settings stay inline below.
 struct GameDetailView: View {
     @Environment(AppState.self) private var state
@@ -1085,31 +1099,26 @@ struct GameDetailView: View {
         .padding(.top, 8).frame(maxWidth: .infinity, alignment: .leading)
     }
 
-    private func runtimeSettings(for bottle: Bottle) -> some View {
-        PreferenceGroup {
+    private func rendererSetting(for bottle: Bottle) -> some View {
+        GameSettingRow(title: L("Renderer")) {
             if entry?.nativeVulkan != true, let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
                 let preference = state.libraryOverrides[item.id]
                 let game = bottle.applying(preference)
                 GraphicsBackendPicker(
                     bottle: bottle, manifest: engine.manifest,
                     options: engine.selecting(game.rendererPackages).graphicsChoices,
-                    automatic: recipeRenderer.map { String(format: L("Recipe (%@)"), engine.graphicsName($0)) }
+                    automatic: recipeRenderer.map { L10n.format("Recipe (%@)", engine.manifest.rendererTypeName($0)) }
                         ?? L("Automatic"),
                     selection: preference?.mode, automaticMode: recipeRenderer,
                     pins: game.rendererPackages, isGame: true
                 ) { mode, version in
-                    if preference == nil, version == .recommended, let mode,
-                       bottle.settings.rendererPackages[mode.rawValue] == nil { return }
                     state.setRendererOverride(mode, for: item.id, version: version)
                 }
+                .frame(width: Self.pickerWidth, alignment: .leading)
             } else {
                 let reason = entry?.nativeVulkan == true ? L("This game uses Vulkan directly.") : L("Engine missing")
-                SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
-                                 value: reason, compact: true, showsChevron: false)
+                Text(reason).font(.callout).foregroundStyle(.secondary)
             }
-            Divider()
-            EnvironmentEnginePicker(bottle: bottle, isGame: true)
-                .padding(.bottom, 12)
         }
     }
 
@@ -1117,10 +1126,12 @@ struct GameDetailView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(L("Game settings")).peatHeading(PeatTheme.heading)
             if let bottle {
-                runtimeSettings(for: bottle)
+                rendererSetting(for: bottle)
+                GameSettingRow(title: L("Engine")) {
+                    EnvironmentEnginePicker(bottle: bottle, isGame: true)
+                }
                 if let emulated = state.displayModeEmulation(for: item) {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(L("Display mode")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
+                    GameSettingRow(title: L("Display mode")) {
                         VStack(alignment: .leading, spacing: 4) {
                             Toggle(L("Emulate display mode changes"), isOn: Binding(
                                 get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
@@ -1132,8 +1143,7 @@ struct GameDetailView: View {
                 }
                 let stored = state.displayChoice(for: item) ?? ""
                 let monitors = Monitor.connected()
-                HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(L("Display")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
+                GameSettingRow(title: L("Display")) {
                     VStack(alignment: .leading, spacing: 4) {
                         Picker(L("Display"), selection: Binding(
                             get: { stored },
@@ -1145,14 +1155,13 @@ struct GameDetailView: View {
                             }
                         }
                         .labelsHidden()
-                        .frame(maxWidth: 360, alignment: .leading)
+                        .frame(width: Self.pickerWidth, alignment: .leading)
                         Text(L("Peat moves the game's window here after it opens, for windowed and borderless games. A fullscreen game usually opens on the Mac's main display, which you choose in System Settings, Displays. Needs Accessibility permission for Peat."))
                             .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 if item.source == .steam || item.source == .epic || item.source == .gog {
-                    HStack(alignment: .firstTextBaseline, spacing: 12) {
-                        Text(L("Launch arguments")).font(.caption).foregroundStyle(.secondary).frame(width: Self.rowLabelWidth, alignment: .leading)
+                    GameSettingRow(title: L("Launch arguments")) {
                         VStack(alignment: .leading, spacing: 4) {
                             TextField("", text: $argsText, prompt: Text(L("None")))
                                 .font(.body.monospaced()).frame(maxWidth: 360)
@@ -1314,7 +1323,7 @@ struct GameDetailView: View {
         }
     }
 
-    static let rowLabelWidth: CGFloat = 110
+    private static let pickerWidth: CGFloat = 180
     private static let infoLabelWidth: CGFloat = 88
 
     private func row(_ label: String, _ value: String) -> some View {

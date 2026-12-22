@@ -931,6 +931,24 @@
         }
       }
     },
+    "Close the Windows programs using %@ before removing it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez les programmes Windows qui utilisent %@ avant de le supprimer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先关闭正在使用 %@ 的 Windows 程序，再移除该版本。"
+          }
+        }
+      }
+    },
     "Close the Windows programs in this environment before removing the link." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5269,24 +5287,6 @@
         }
       }
     },
-    "A Windows program I have…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Un programme Windows que j'ai…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我已有的 Windows 程序…"
-          }
-        }
-      }
-    },
     "about " : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5853,6 +5853,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "有环境需要处理 —— Peat 无法读取其设置，因此其中的游戏未能显示。"
+          }
+        }
+      }
+    },
+    "An environment or game uses %@. Choose another renderer or version first." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un environnement ou un jeu utilise %@. Choisissez d’abord un autre moteur de rendu ou une autre version."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有环境或游戏正在使用 %@。请先选择其他渲染器或版本。"
           }
         }
       }
@@ -6543,6 +6561,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法运行：发行商封锁了 macOS。"
+          }
+        }
+      }
+    },
+    "Can’t be downloaded again" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ne pourra plus être téléchargé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除后无法重新下载"
           }
         }
       }
@@ -11347,6 +11383,24 @@
         }
       }
     },
+    "In use" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En cours d’utilisation"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用中"
+          }
+        }
+      }
+    },
     "Installed" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -12063,6 +12117,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "如需重新安装此自定义引擎，请保留原始清单和归档文件。"
+          }
+        }
+      }
+    },
+    "Keep the original manifest and archives to import this custom renderer again." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservez le manifeste et les archives d’origine pour pouvoir réimporter ce moteur de rendu personnalisé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请保留原始清单和压缩包，以便再次导入此自定义渲染器。"
           }
         }
       }
@@ -16131,6 +16203,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除…"
+          }
+        }
+      }
+    },
+    "Removing it frees %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La suppression libérera %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除后可释放 %@。"
           }
         }
       }
@@ -20719,6 +20809,24 @@
         }
       }
     },
+    "This version has been retired. Peat can’t download it again after you remove it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette version a été retirée. Si vous la supprimez, Peat ne pourra plus la télécharger."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此版本已下架。移除后，Peat 将无法再次下载。"
+          }
+        }
+      }
+    },
     "Unused" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -22029,6 +22137,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以后可以更换引擎构建版本。在 Rosetta 与 Apple 芯片原生引擎之间切换需要创建新环境。"
+          }
+        }
+      }
+    },
+    "You can download this version again in Settings → Engines." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous pouvez télécharger à nouveau cette version dans Réglages → Moteurs."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你可以在“设置 → 引擎”中重新下载此版本。"
           }
         }
       }

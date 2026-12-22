@@ -1512,6 +1512,19 @@ final class AppState {
     private(set) var rendererPackages: [RendererPackage] = (try? BundledData.shared.downloadableRenderers) ?? []
     var installedRendererIDs: Set<String> = []
 
+    var inUseRendererIDs: Set<String> {
+        RendererPackage.inUseIDs(rendererPackages, installed: installedRendererIDs,
+                                 engines: engines, bottles: bottles, preferences: libraryOverrides)
+    }
+
+    func removeRenderer(_ package: RendererPackage) {
+        guard !busy, installedRendererIDs.contains(package.id), !inUseRendererIDs.contains(package.id) else { return }
+        let store = rendererStore
+        runBusy(L10n.format("Removing %@", package.displayName)) {
+            try await Task.detached { try store.remove(package.id) }.value
+        }
+    }
+
     func downloadEngine(_ manifest: EngineManifest) {
         guard !busy, engineMenu()?.exactChoice(for: manifest.id)?.custom == false,
               Self.knownManifests.contains(where: { $0.id == manifest.id }) else { return }

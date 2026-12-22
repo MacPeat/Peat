@@ -7,7 +7,7 @@ public struct RendererStore: PackageStore {
 
     public init(paths: PeatPaths = PeatPaths()) { self.paths = paths }
 
-    private var imports: URL { paths.renderers.appending(path: "imported", directoryHint: .isDirectory) }
+    var imports: URL { paths.renderers.appending(path: "imported", directoryHint: .isDirectory) }
 
     public func availablePackages() throws -> [RendererPackage] {
         let catalog = try BundledData.shared.rendererPackages
@@ -48,7 +48,7 @@ public struct RendererStore: PackageStore {
         return installed(package) ? package : nil
     }
 
-    private static func isDirectory(_ url: URL) -> Bool {
+    static func isDirectory(_ url: URL) -> Bool {
         let info = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
         return info?.isDirectory == true && info?.isSymbolicLink != true
     }
@@ -96,6 +96,7 @@ public struct RendererStore: PackageStore {
         }
         guard !package.isCustom else { throw PeatError.missing("Import the manifest for \(package.id) again.") }
         try await publish(package, progress: progress)
+        if package.isStandard { unlink(removalMarker(package).path) }
     }
 
     /// Only this explicit entry point may add a new custom renderer. Never

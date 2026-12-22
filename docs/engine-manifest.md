@@ -43,6 +43,16 @@ peat renderer select Games dxmt example-dxmt-a444716
 peat renderer select Games dxmt standard
 ```
 
+### Remove a shared renderer version
+
+Open **Settings → Engines → Shared renderers**. Each renderer lists the current release first. Installed versions have their own rows marked **In use** or **Unused**. **Previous build** marks a release that Peat has superseded, even if its version number is higher. A previous build can still be in use.
+
+Choose **Remove…** on an **Unused** version to free space. To reinstall a downloadable version, choose **Download** or open **Other versions…** on the current release.
+
+From Terminal, find the exact ID with `peat renderer list`, then use `peat renderer remove <id>`. For a custom or retired version, read the warning and repeat the command with `--yes` to confirm. You need the original manifest and archives to import a custom build again. Peat cannot download retired versions.
+
+Peat checks environment and game settings, including pinned versions, and refuses to remove a version in use. Removing a version leaves Wine, other versions, cached downloads, licenses and game settings in place. The automatic updater skips that release until you install it again. Setting up a new Wine environment can install the standard versions it needs.
+
 ## Shared renderer entries
 
 | Field | Meaning |

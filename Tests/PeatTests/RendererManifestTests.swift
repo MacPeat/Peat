@@ -90,6 +90,21 @@ final class RendererManifestTests: XCTestCase {
         XCTAssertTrue(data.engines.filter { $0.family != .wine }.allSatisfy { $0.compatibleRenderers(in: [imported]).isEmpty })
     }
 
+    func testRemovingAnUnusedImportAllowsReimportWithoutDeletingItsSource() async throws {
+        let (store, manifest) = try fixture()
+        let package = try await store.install(manifest)
+        XCTAssertNotNil(package.removalWarning)
+        let library = LibraryStore(paths: store.paths)
+        library.setRendererOverride(.mullion, for: "game", version: .pinned(package.id))
+        XCTAssertThrowsError(try store.remove(package.id))
+        library.setRendererOverride(nil, for: "game")
+        try store.remove(package.id)
+        XCTAssertFalse(try store.reservedIDs().contains(package.id))
+        XCTAssertFalse(try store.availablePackages().contains { $0.id == package.id })
+        let reinstalled = try await store.install(manifest)
+        XCTAssertTrue(store.installed(reinstalled))
+    }
+
     func testMixedDocumentCanInstallBothOrOnlyOneAndRetryWithoutOverwriting() async throws {
         let (store, renderer) = try fixture()
         let root = store.paths.home.deletingLastPathComponent()

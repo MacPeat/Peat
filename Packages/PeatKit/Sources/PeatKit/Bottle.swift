@@ -678,9 +678,14 @@ public struct Bottle: Sendable {
         return FileManager.default.fileExists(atPath: modern.path) ? modern : url.appending(path: "gin.json")
     }
 
-    public static func load(_ url: URL) throws -> Bottle {
+    /// Version pins still belong to an environment while its linked prefix is offline.
+    static func readSettings(in url: URL) throws -> BottleSettings {
         let data = try Data(contentsOf: readableSettingsURL(in: url))
-        let settings = try JSONDecoder.peat.decode(BottleSettings.self, from: data)
+        return try JSONDecoder.peat.decode(BottleSettings.self, from: data)
+    }
+
+    public static func load(_ url: URL) throws -> Bottle {
+        let settings = try readSettings(in: url)
         if let source = settings.highball, source.mode == .link {
             let link = Self.link(in: url)
             guard (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == source.path,

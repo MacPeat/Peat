@@ -21,6 +21,7 @@ public struct RendererPackage: Identifiable, Sendable {
 
     public var id: String { release.id }
     public var mode: Renderer { release.mode }
+    public var version: String { release.version }
     public var isStandard: Bool { release.standard }
     public var isInstalledOnly: Bool { release.installedOnly }
     public var isCustom: Bool { release.requiresPin }
@@ -117,7 +118,66 @@ public struct RendererPackage: Identifiable, Sendable {
     }
 }
 
+/// The version picker is scoped to the Wine build, independently of the
+/// currently selected graphics mode. A game can choose a release in one step.
+public struct RendererVersionGroup: Identifiable, Sendable {
+    public let id: Renderer
+    public let name: String
+    public let versions: [RendererPackage]
+    public let recommendedID: String?
+    public let defaultInstalledID: String?
+}
+
+/// One group per renderer. Installed rollback builds stay visible below the
+/// current release. Only versions still available to download go in its menu.
+public struct RendererDownloadSection: Identifiable, Sendable {
+    public enum Status: Sendable { case inUse, unused, available }
+
+    public struct Row: Identifiable, Sendable {
+        public let package: RendererPackage
+        public let alternatives: [RendererPackage]
+        public let isPreviousBuild: Bool
+        public let status: Status
+        public var id: String { package.id }
+    }
+
+    public let id: Renderer
+    public let rows: [Row]
+
+    public static func grouped(_ packages: [RendererPackage], installed: Set<String>, inUse: Set<String>) -> [Self] {
+        let catalog = packages.filter { !$0.isCustom && (!$0.isInstalledOnly || installed.contains($0.id)) }
+        let custom = packages.filter { $0.isCustom && installed.contains($0.id) }
+        var sections: [Renderer: [Row]] = [:]
+        var order: [Renderer] = []
+        for versions in RendererPackage.downloadGroups(catalog) + custom.map({ [$0] }) {
+            guard let primary = versions.first else { continue }
+            if sections[primary.mode] == nil { order.append(primary.mode) }
+            let alternatives = versions.dropFirst().filter { !installed.contains($0.id) }
+            for package in versions where package.id == primary.id || installed.contains(package.id) {
+                let status: Status = installed.contains(package.id) ? (inUse.contains(package.id) ? .inUse : .unused) : .available
+                let row = Row(package: package, alternatives: package.id == primary.id ? alternatives : [],
+                              isPreviousBuild: package.id != primary.id || package.isInstalledOnly, status: status)
+                sections[package.mode, default: []].append(row)
+            }
+        }
+        return order.map { Self(id: $0, rows: sections[$0, default: []]) }
+    }
+}
+
 extension EngineManifest {
+    public func rendererVersionGroups(in packages: [RendererPackage], installed: Set<String>) -> [RendererVersionGroup] {
+        let resolver = resolver(packages: packages)
+        let ids = Set(resolver.compatible.map(\.id))
+        let groups = Dictionary(grouping: packages.filter { ids.contains($0.id) }, by: \.mode)
+        return InstalledEngine.backendOrder.compactMap { mode in
+            guard let versions = groups[mode] else { return nil }
+            return RendererVersionGroup(id: mode, name: rendererTypeName(mode),
+                                        versions: versions.sorted(by: RendererPackage.versionOrder),
+                                        recommendedID: resolver.select(mode, installed: { _ in true })?.id,
+                                        defaultInstalledID: resolver.select(mode, installed: installed.contains)?.id)
+        }
+    }
+
     func resolver(packages: [RendererPackage]) -> RendererResolver {
         RendererResolver(runtime: adapter, wineChecksum: components["wine"]?.sha256,
                          releases: packages.map(\.release))

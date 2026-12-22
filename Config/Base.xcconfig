@@ -18,7 +18,7 @@ ALWAYS_SEARCH_USER_PATHS = NO
 ENABLE_USER_SCRIPT_SANDBOXING = YES
 COPY_PHASE_STRIP = NO
 // Bump here for releases. Both Xcode configurations and the release workflow use this value.
-MARKETING_VERSION = 0.3.0
+MARKETING_VERSION = 0.4.0
 // Local builds use 1. Release runs supply their increasing Sparkle build number.
 CURRENT_PROJECT_VERSION = 1
 

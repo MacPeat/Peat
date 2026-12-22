@@ -70,7 +70,7 @@ struct PeatApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .shift])
                     .disabled(state.busy)
                 }
-                Button(L("A Windows program I have…")) {
+                Button(L("Run Windows Program…")) {
                     delegate.showLibrary()
                     state.chooseProgramToRun()
                 }
@@ -877,11 +877,8 @@ struct CreateBottleSheet: View {
                     engineID = id
                 }
                 .disabled(state.busy)
-                let initial = manifest.adapter.fallbackOrder.compactMap { mode in
-                    graphics.first { $0.mode == mode && $0.requiredPin == nil }?.name
-                }.first
                 GraphicsBackendPicker(bottle: nil, manifest: manifest, options: graphics,
-                                      automatic: initial.map { "\(L("Automatic")) · \($0)" } ?? L("Automatic"),
+                                      automatic: L("Automatic"),
                                       selection: renderer, pins: pins) { mode, version in
                     renderer = mode
                     rendererPackageID = version?.packageID

@@ -178,7 +178,7 @@ struct Engine: AsyncParsableCommand {
 
 struct RendererCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(commandName: "renderer", abstract: "Manage shared graphics packages.",
-                                                    subcommands: [List.self, Install.self, Select.self])
+                                                    subcommands: [List.self, Install.self, Remove.self, Select.self])
 
     struct List: ParsableCommand {
         @Option(help: "Show compatible packages or built-in modes for a runtime profile.") var engine: String?
@@ -210,7 +210,7 @@ struct RendererCommand: AsyncParsableCommand {
             }
             for package in packages {
                 let state = store.installed(package) ? "installed" : "available"
-                let source = package.isCustom ? " (custom)" : package.isStandard ? " (standard)" : ""
+                let source = package.isInstalledOnly ? " (retired)" : package.isCustom ? " (custom)" : package.isStandard ? " (standard)" : ""
                 print("\(package.id)\t\(package.mode.rawValue)\t\(package.displayName)\t\(state)\(source)")
             }
         }
@@ -225,6 +225,24 @@ struct RendererCommand: AsyncParsableCommand {
             }
             try await RendererStore().install(package)
             print("installed \(package.displayName)")
+        }
+    }
+
+    struct Remove: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Remove one unused shared renderer version.")
+        @Argument(help: "Installed release ID from peat renderer list.") var id: String
+        @Flag(help: "Confirm removal of a retired or custom build that Peat cannot download again.") var yes = false
+
+        func run() throws {
+            let store = RendererStore()
+            guard let package = try store.availablePackages().first(where: { $0.id == id }), store.installed(package) else {
+                throw ValidationError("No installed renderer '\(id)'. See peat renderer list.")
+            }
+            if !yes, let warning = package.removalWarning {
+                throw ValidationError("\(warning) Pass --yes to remove \(package.displayName).")
+            }
+            try store.remove(id)
+            print("removed \(id)")
         }
     }
 

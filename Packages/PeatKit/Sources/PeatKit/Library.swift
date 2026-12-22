@@ -657,7 +657,13 @@ public struct LibraryStore: Sendable {
     public func rendererOverrides() -> [String: Renderer] { loadShape().overrides ?? [:] }
 
     public func rendererPreferences() -> [String: RendererPreference] {
-        let shape = loadShape()
+        (try? checkedRendererPreferences()) ?? [:]
+    }
+
+    /// A broken library must not look like a library with no pins during removal.
+    func checkedRendererPreferences() throws -> [String: RendererPreference] {
+        guard FileManager.default.fileExists(atPath: fileURL.path) else { return [:] }
+        let shape = try JSONDecoder.peat.decode(FileShape.self, from: Data(contentsOf: fileURL))
         return (shape.overrides ?? [:]).reduce(into: [:]) { result, item in
             result[item.key] = RendererPreference(mode: item.value, version: shape.rendererVersions?[item.key])
         }

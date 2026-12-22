@@ -89,8 +89,13 @@ recipes in **Settings → Recipes**.
 The **renderer** translates the game's graphics calls for your Mac.
 Leave it on **Automatic** and Portal 2 can use DXVK while another game in
 the same environment uses D3DMetal. To try a different renderer for one title,
-open **Game settings → Renderer**. Use **Choose version…** to keep a specific
-build. Manage Wine, DXMT, DXVK and D3DMetal downloads in **Settings → Engines**.
+open **Game settings → Renderer**. Pick a renderer by name or open **Choose
+version…** at the bottom of the dropdown and select a build under its renderer.
+You can do this directly from **Automatic**. Manage Wine, DXMT, DXVK and
+D3DMetal downloads in **Settings → Engines**.
+**Shared renderers** groups versions by renderer, with the current release
+first. A **Previous build** can still be **In use**. Choose **Remove…** on an
+**Unused** version to free space. Peat warns you if it can’t download it again.
 
 <details>
 <summary><strong>Using Peat from Terminal</strong></summary>

@@ -16,29 +16,92 @@ extension Renderer {
 struct SharedRendererDownloads: View {
     @Environment(AppState.self) private var state
     let menu: EngineMenu?
+    @State private var removing: RendererPackage?
+    @State private var sizes: [String: Int64] = [:]
 
     var body: some View {
-        let catalog = state.rendererPackages.filter { !$0.isCustom }
-        let groups = RendererPackage.downloadGroups(catalog)
-        let custom = state.rendererPackages.filter(\.isCustom)
+        let installed = state.installedRendererIDs
+        let inUse = state.inUseRendererIDs
+        let sections = RendererDownloadSection.grouped(state.rendererPackages, installed: installed, inUse: inUse)
         let compatibility = compatibilityLabels()
-        let defaultID = defaultRenderer(in: catalog)
-        PreferenceSection(title: L("Shared renderers"),
-                          subtitle: L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends.")) {
-            ForEach(groups + custom.map { [$0] }, id: \.first?.id) { versions in
-                let package = versions[0]
-                if package.id != (groups.first?.first?.id ?? custom.first?.id) { Divider() }
-                DownloadRow(title: package.displayName, detail: detail(package, compatibility: compatibility[package.id]),
-                            symbol: "square.3.layers.3d",
-                            badge: package.isCustom ? L("Custom") : (package.id == defaultID ? L("Default") : nil),
-                            experimental: package.mode.experimentalDownloadDetail != nil,
-                            bytes: package.downloadBytes, installed: state.installedRendererIDs.contains(package.id)) {
-                    state.downloadRenderer(package)
-                } tools: {
-                    if versions.count > 1 {
-                        RendererVersionMenu(versions: versions, compatibility: compatibility)
-                            .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
+        let defaultID = defaultRenderer(in: state.rendererPackages)
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("Shared renderers")).peatHeading()
+                Text(L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends."))
+                    .font(.callout).foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            ForEach(sections) { section in
+                PreferenceGroup {
+                    ForEach(section.rows) { row in
+                        if row.id != section.rows.first?.id { Divider() }
+                        rendererRow(row, defaultID: defaultID, compatibility: compatibility)
                     }
+                }
+            }
+        }
+        .task(id: installed) {
+            let store = state.rendererStore
+            let packages = state.rendererPackages.filter { installed.contains($0.id) }
+            let measured = await Task.detached(priority: .utility) {
+                Dictionary(uniqueKeysWithValues: packages.map { ($0.id, store.diskBytes(of: $0)) })
+            }.value
+            guard !Task.isCancelled else { return }
+            sizes = measured.filter { $0.value > 0 }
+        }
+        .confirmationDialog(L10n.format("Remove %@?", removing?.displayName ?? ""),
+                            isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+                            titleVisibility: .visible, presenting: removing) { package in
+            Button(L("Remove"), role: .destructive) { state.removeRenderer(package) }
+                .disabled(state.busy || !installed.contains(package.id) || inUse.contains(package.id))
+            Button(L("Cancel"), role: .cancel) {}
+        } message: { package in
+            let warning = package.removalWarning ?? L("You can download this version again in Settings → Engines.")
+            let space = sizes[package.id].map { L10n.format("Removing it frees %@.", Self.size($0)) }
+            Text([warning, space].compactMap { $0 }.joined(separator: " "))
+        }
+    }
+
+    private static func size(_ bytes: Int64) -> String {
+        ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    }
+
+    private func rendererRow(_ row: RendererDownloadSection.Row, defaultID: String?,
+                             compatibility: [String: String]) -> some View {
+        let package = row.package
+        let badge = package.isCustom ? L("Custom") : (package.id == defaultID ? L("Default") : nil)
+        let previous = row.isPreviousBuild
+        return DownloadRow(title: previous ? package.version : package.displayName,
+                           detail: detail(package, compatibility: compatibility[package.id]),
+                           symbol: previous ? "arrow.turn.down.right" : "square.3.layers.3d",
+                           badge: badge, previousBuild: previous, retired: package.isInstalledOnly,
+                           experimental: package.mode.experimentalDownloadDetail != nil) {
+            if !row.alternatives.isEmpty {
+                RendererDownloadMenu(versions: [package] + row.alternatives, compatibility: compatibility)
+                    .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
+            }
+        } actions: {
+            if row.status == .available {
+                DownloadButton(title: package.displayName, bytes: package.downloadBytes) {
+                    state.downloadRenderer(package)
+                }
+            } else {
+                if let bytes = sizes[package.id] {
+                    Text(Self.size(bytes)).monospacedDigit().foregroundStyle(.secondary).fixedSize()
+                }
+                if row.status == .inUse {
+                    Label(L("In use"), systemImage: "checkmark.circle.fill")
+                        .font(.headline).foregroundStyle(PeatTheme.success).fixedSize()
+                } else {
+                    Label(L("Unused"), systemImage: "archivebox")
+                        .font(.headline).foregroundStyle(PeatTheme.warning).fixedSize()
+                    Button(L("Remove…"), systemImage: "trash", role: .destructive) {
+                        removing = package
+                    }
+                    .buttonStyle(.bordered).foregroundStyle(PeatTheme.error).fixedSize()
+                    .disabled(state.busy)
+                    .accessibilityLabel(L10n.format("Remove %@…", package.displayName))
                 }
             }
         }
@@ -69,12 +132,13 @@ struct SharedRendererDownloads: View {
     }
 
     private func detail(_ package: RendererPackage, compatibility: String?) -> String {
-        let engines = compatibility ?? L("No compatible Wine build found.")
+        var parts = [compatibility ?? L("No compatible Wine build found.")]
         if package.isCustom {
-            return [engines, package.id, package.manifest.arch].joined(separator: " · ")
+            parts += [package.id, package.manifest.arch]
+        } else if let note = package.mode.experimentalDownloadDetail {
+            parts.append(note)
         }
-        let note = package.mode.experimentalDownloadDetail ?? (package.isStandard ? nil : L("Optional"))
-        return [engines, note].compactMap { $0 }.joined(separator: " · ")
+        return parts.joined(separator: " · ")
     }
 }
 
@@ -113,48 +177,80 @@ private struct ExperimentalRendererTag: View {
     }
 }
 
-struct DownloadRow<Tools: View>: View {
-    @Environment(AppState.self) private var state
+struct DownloadRow<Tools: View, Actions: View>: View {
     let title: String
     let detail: String
     let symbol: String
     var badge: String?
+    var previousBuild = false
+    var retired = false
     var experimental = false
-    let bytes: Int
-    let installed: Bool
-    var repair = false
-    let download: () -> Void
     @ViewBuilder let tools: Tools
+    @ViewBuilder let actions: Actions
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.title2).foregroundStyle(PeatTheme.accent)
+            Image(systemName: symbol).font(previousBuild ? .title3 : .title2)
+                .foregroundStyle(previousBuild ? PeatTheme.muted : PeatTheme.accent)
                 .frame(width: 30).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 8) {
-                    Text(verbatim: title).font(.headline).textSelection(.enabled)
-                    if let badge { DownloadBadge(title: badge) }
-                    if experimental { ExperimentalRendererTag() }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) { heading }
+                    VStack(alignment: .leading, spacing: 4) { heading }
                 }
                 Text(verbatim: detail).font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if retired {
+                    Label(L("Can’t be downloaded again"), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(PeatTheme.warning)
+                }
                 HStack(spacing: 12) { tools }.font(.callout)
             }
             Spacer(minLength: 0)
-            if installed {
-                Label(L("Installed"), systemImage: "checkmark.circle.fill")
-                    .foregroundStyle(PeatTheme.success).fixedSize()
-            } else {
-                if bytes > 0 {
-                    Text(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
-                        .monospacedDigit().foregroundStyle(.secondary).fixedSize()
-                }
-                Button(repair ? L("Reinstall engine") : L("Download"),
-                       systemImage: repair ? "wrench.and.screwdriver" : "arrow.down.circle", action: download)
-                    .disabled(state.busy)
-                    .accessibilityLabel(repair ? L("Reinstall engine") : String(format: L("Download %@"), title))
-            }
+            actions
         }
         .padding(.vertical, 12)
+    }
+
+    @ViewBuilder private var heading: some View {
+        if previousBuild {
+            Label(L("Previous build"), systemImage: "clock.arrow.circlepath")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(PeatTheme.warning)
+                .padding(.horizontal, 8).padding(.vertical, 4)
+                .background(PeatTheme.warning.opacity(0.14), in: .rect(cornerRadius: 6))
+                .fixedSize()
+        }
+        Text(verbatim: title).font(.headline).textSelection(.enabled)
+            .fixedSize(horizontal: false, vertical: true)
+        if let badge { DownloadBadge(title: badge) }
+        if experimental { ExperimentalRendererTag() }
+    }
+}
+
+struct DownloadButton: View {
+    @Environment(AppState.self) private var state
+    let title: String
+    let bytes: Int
+    var repair = false
+    let download: () -> Void
+
+    var body: some View {
+        if bytes > 0 {
+            Text(ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file))
+                .monospacedDigit().foregroundStyle(.secondary).fixedSize()
+        }
+        if repair {
+            Button(L("Reinstall engine"), systemImage: "wrench.and.screwdriver", action: download)
+                .disabled(state.busy)
+        } else {
+            Button(L("Download"), systemImage: "arrow.down.circle", action: download)
+                .buttonStyle(.borderless)
+                .tint(PeatTheme.muted)
+                .font(.callout)
+                .fixedSize()
+                .disabled(state.busy)
+                .accessibilityLabel(L10n.format("Download %@", title))
+        }
     }
 }

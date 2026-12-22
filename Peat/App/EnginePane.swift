@@ -116,12 +116,7 @@ private struct WineEngineRow: View {
         let custom = !AppState.bundledManifests.contains { $0.id == manifest.id }
         let needsRepair = engine?.isComplete == false
         DownloadRow(title: title, detail: detail, symbol: "shippingbox",
-                    badge: isDefault ? L("Default") : (custom ? L("Custom") : nil),
-                    bytes: manifest.downloadBytes, installed: engine?.isComplete == true,
-                    repair: needsRepair) {
-            if needsRepair { state.reinstallEngine(manifest.id) }
-            else { state.downloadEngine(manifest) }
-        } tools: {
+                    badge: isDefault ? L("Default") : (custom ? L("Custom") : nil)) {
             if let menu, menu.group(for: manifest.id) != nil, menu.versions(for: manifest.id).count > 1 {
                 EngineVersionMenu(menu: menu, id: manifest.id)
                     .menuStyle(.borderlessButton).fixedSize().controlSize(.small)
@@ -139,6 +134,16 @@ private struct WineEngineRow: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(String(format: L("Details for %@"), title))
                 .accessibilityValue(expanded ? L("Expanded") : L("Collapsed"))
+            }
+        } actions: {
+            if engine?.isComplete == true {
+                Label(L("Installed"), systemImage: "checkmark.circle.fill")
+                    .foregroundStyle(PeatTheme.success).fixedSize()
+            } else {
+                DownloadButton(title: title, bytes: manifest.downloadBytes, repair: needsRepair) {
+                    if needsRepair { state.reinstallEngine(manifest.id) }
+                    else { state.downloadEngine(manifest) }
+                }
             }
         }
         if expanded, let engine {

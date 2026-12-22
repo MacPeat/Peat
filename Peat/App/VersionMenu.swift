@@ -69,34 +69,67 @@ struct EngineVersionMenu: View {
 
 struct RendererVersionMenu: View {
     @Environment(AppState.self) private var state
-    let versions: [RendererPackage]
-    var pins: [String: String] = [:]
-    var scope: String?
-    var compatibility: [String: String] = [:]
-    var select: ((RendererPackage) -> Void)?
+    let groups: [RendererVersionGroup]
+    let selection: Renderer?
+    let pins: [String: String]
+    let isGame: Bool
+    let select: (RendererPackage, RendererPreference.Version) -> Void
 
     var body: some View {
-        if versions.count > 1 {
-            Menu(select == nil ? L("Other versions…") : L("Choose version…")) {
-                Section(scope ?? L("Download only")) {
-                    ForEach(versions) { package in
-                        let installed = state.installedRendererIDs.contains(package.id)
-                        let selectedID = pins[package.mode.rawValue]
-                        let preferred = versions.first { $0.mode == package.mode && !$0.isCustom }
-                        let recommended = preferred?.id == package.id
-                        let label = package.isCustom ? "\(L("Custom")) · \(package.id)" : compatibility[package.id]
-                        VersionRow(title: [package.displayName, label].compactMap { $0 }.joined(separator: " · "),
-                                   recommended: recommended,
-                                   selected: select != nil && (selectedID.map { $0 == package.id } ?? recommended),
-                                   installed: installed, bytes: package.downloadBytes) {
-                            if let select { select(package) }
-                            else { state.downloadRenderer(package) }
+        Menu(L("Choose version…")) {
+            ForEach(groups) { group in
+                Section(group.name) {
+                    ForEach(group.versions) { package in
+                        RendererMenuOption(title: versionTitle(package), selected: selectedID(in: group) == package.id) {
+                            let recommended = package.id == group.recommendedID
+                            select(package, recommended ? .recommended : .pinned(package.id))
                         }
-                        .disabled(select == nil && installed)
                     }
                 }
             }
-            .disabled(state.busy)
         }
+    }
+
+    private func selectedID(in group: RendererVersionGroup) -> String? {
+        // A game has one override. Environments may pin several renderers at once.
+        if isGame, selection != group.id { return nil }
+        if let pin = pins[group.id.rawValue] { return pin }
+        return selection == group.id ? group.defaultInstalledID : nil
+    }
+
+    private func versionTitle(_ package: RendererPackage) -> String {
+        var parts = [package.version]
+        if package.isStandard { parts.append(L("Recommended")) }
+        if package.mode.experimentalDownloadDetail != nil { parts.append(L("Experimental")) }
+        if package.isCustom { parts += [L("Custom"), package.id] }
+        if !state.installedRendererIDs.contains(package.id) {
+            let bytes = ByteCountFormatter.string(fromByteCount: Int64(package.downloadBytes), countStyle: .file)
+            parts.append(package.downloadBytes > 0 ? "\(L("Download")) \(bytes)" : L("Download"))
+        }
+        return parts.joined(separator: " · ")
+    }
+}
+
+/// Engines Settings downloads extra versions without changing any selection.
+struct RendererDownloadMenu: View {
+    @Environment(AppState.self) private var state
+    let versions: [RendererPackage]
+    let compatibility: [String: String]
+
+    var body: some View {
+        Menu(L("Other versions…")) {
+            Section(L("Download only")) {
+                ForEach(versions) { package in
+                    let installed = state.installedRendererIDs.contains(package.id)
+                    VersionRow(title: [package.displayName, compatibility[package.id]].compactMap { $0 }.joined(separator: " · "),
+                               recommended: package.id == versions.first?.id, selected: false,
+                               installed: installed, bytes: package.downloadBytes) {
+                        state.downloadRenderer(package)
+                    }
+                    .disabled(installed)
+                }
+            }
+        }
+        .disabled(state.busy)
     }
 }

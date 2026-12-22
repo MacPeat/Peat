@@ -41,6 +41,7 @@ extension InstalledEngine {
         return compatible.first {
             $0.isStandard && !installed.contains($0.id) && present.contains($0.mode)
                 && rendererPins[$0.mode.rawValue] == nil
+                && !FileManager.default.fileExists(atPath: rendererStore.removalMarker($0).path)
         }
     }
 
@@ -77,7 +78,7 @@ extension InstalledEngine {
         return canRun(next) ? next : Renderer.fallback(for: current, in: self)
     }
 
-    fileprivate static let backendOrder: [Renderer] = [.dxmt, .mullion, .dxvk, .vkd3d, .d3dmetal, .winemetalgl, .wined3d]
+    static let backendOrder: [Renderer] = [.dxmt, .mullion, .dxvk, .vkd3d, .d3dmetal, .winemetalgl, .wined3d]
 
     /// Launch and repair decisions only consider backends that are present.
     public var graphicsModes: [Renderer] {
@@ -127,6 +128,12 @@ public struct GraphicsChoice: Identifiable, Sendable {
 }
 
 extension EngineManifest {
+    /// Short names for the renderer selector and its version headings.
+    public func rendererTypeName(_ mode: Renderer) -> String {
+        if mode == .vkd3d { return family == .highball ? "VKD3D-Proton" : "MetalVulkan" }
+        return Renderer.displayName(mode)
+    }
+
     /// Before Wine has been installed, only the catalog and the shared store
     /// are available. For existing environments, also respect exact pins and
     /// check the files in older Highball engines.

@@ -101,21 +101,34 @@ struct EnvironmentEnginePicker: View {
         let id = bottle.settings.engineID
         let menu = state.engineMenu(currentID: id)
         let warning = L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes.")
-        VStack(alignment: .leading, spacing: 0) {
-            Button { choosing = true } label: {
-                SettingsRowLabel(title: L("Engine"), symbol: "gearshape.2",
-                                 value: menu?.assignmentLabel ?? id,
-                                 note: bottle.settings.engineVersionPinned ? L("Pinned") : nil,
-                                 compact: isGame, valueColor: PeatTheme.accent)
+        let name = menu?.assignmentLabel ?? id
+        let pinned = bottle.settings.engineVersionPinned
+        VStack(alignment: .leading, spacing: isGame ? 4 : 0) {
+            if isGame {
+                HStack(spacing: 12) {
+                    Text(verbatim: name).font(.callout).fixedSize(horizontal: false, vertical: true)
+                    if pinned { Text(L("Pinned")).font(.caption).foregroundStyle(.secondary) }
+                    Button(L("Change…")) { choosing = true }
+                        .controlSize(.small).fixedSize()
+                        .accessibilityLabel(L("Choose an engine"))
+                        .accessibilityValue(name)
+                        .disabled(state.busy || menu?.groups.isEmpty != false)
+                        .help(warning)
+                }
+            } else {
+                Button { choosing = true } label: {
+                    SettingsRowLabel(title: L("Engine"), symbol: "gearshape.2", value: name,
+                                     note: pinned ? L("Pinned") : nil, valueColor: PeatTheme.accent)
+                }
+                .buttonStyle(.plain)
+                .disabled(state.busy || menu?.groups.isEmpty != false)
+                .help(warning)
             }
-            .buttonStyle(.plain)
-            .disabled(state.busy || menu?.groups.isEmpty != false)
-            .help(warning)
             if let current = menu?.current, current.missing {
                 Button(L("Install again")) { state.reinstallEngine(id) }
                     .disabled(state.busy || !current.supported)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .padding(.bottom, 8)
+                    .frame(maxWidth: .infinity, alignment: isGame ? .leading : .trailing)
+                    .padding(.bottom, isGame ? 0 : 8)
             }
             if isGame {
                 Text(warning).font(.caption).foregroundStyle(.secondary)
