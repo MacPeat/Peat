@@ -3,7 +3,7 @@
 set -euo pipefail
 set +x
 umask 077
-export PATH="/usr/local/bin:/opt/homebrew/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+export PATH="/usr/bin:/bin:/usr/sbin:/sbin:$HOME/.local/bin:/usr/local/bin:/opt/homebrew/bin"
 
 [[ "$(sysctl -n hw.model)" == VirtualMac* && "$(id -u)" != 0 ]] || {
   echo "Use a non-root account in a macOS VM." >&2
