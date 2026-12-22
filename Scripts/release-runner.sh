@@ -46,14 +46,20 @@ fi
 # Limit registration to the requesting maintainer's release dispatch.
 check_run() {
   local data title
-  data=$(api "actions/runs/$run")
+  # GitHub can return a run ID before its input-based title is available.
+  # Wait for the title, then apply all the same identity and input checks.
+  for _ in {1..10}; do
+    data=$(api "actions/runs/$run")
+    title=$(jq -r '.display_title' <<<"$data")
+    [[ "$title" == "Peat "*' · virtualbuddy' ]] && break
+    sleep 2
+  done
   jq -e --arg actor "$actor" --arg sha "$sha" --arg workflow "$workflow" '
     .path == $workflow and .event == "workflow_dispatch" and .head_branch == "main" and
     .head_sha == $sha and .actor.login == $actor and .triggering_actor.login == $actor and
     .repository.full_name == "MacPeat/Peat" and .head_repository.full_name == "MacPeat/Peat" and
     (.status == "queued" or .status == "in_progress" or .status == "requested")
   ' <<<"$data" >/dev/null || fail "Expected your pending Peat release workflow on current main."
-  title=$(jq -r '.display_title' <<<"$data")
   if [[ -z "$job" ]]; then
     if [[ "$title" == "Peat verify · virtualbuddy" ]]; then
       job=verify; version=verify
@@ -88,7 +94,11 @@ cleanup() {
     fi
   fi
   if [[ "$booted" == yes ]]; then
-    vb stop "$vm" --wait --timeout 90 --quiet || result=1
+    # The login window may wait indefinitely for a power confirmation.
+    # Only the disposable disk owned by this invocation can be discarded.
+    if ! vb stop "$vm" --wait --timeout 15 --quiet 2>/dev/null && (check_builder "$vm" running); then
+      vb stop "$vm" --force --wait --timeout 30 --quiet || result=1
+    fi
     if (check_builder "$vm") && vb reset "$vm" --quiet; then
       echo "Reset the disposable VM."
     else

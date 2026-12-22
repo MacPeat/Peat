@@ -51,9 +51,10 @@ guest_address() {
 }
 
 check_builder() {
-  vb status "$1" --json | jq -e --arg uuid "$1" --arg name "$builder" --arg base "$base" '
-    .machine | .uuid == $uuid and .name == $name and .baseImage == $base and .state == "stopped"
-  ' >/dev/null || fail "Expected the dedicated, powered-off disposable VM. No disk was reset."
+  local expected=${2:-stopped}
+  vb status "$1" --json | jq -e --arg uuid "$1" --arg name "$builder" --arg base "$base" --arg expected "$expected" '
+    .machine | .uuid == $uuid and .name == $name and .baseImage == $base and .state == $expected
+  ' >/dev/null || fail "Expected the dedicated disposable VM in state $expected. No disk was reset."
   check_vm "$1"
 }
 
