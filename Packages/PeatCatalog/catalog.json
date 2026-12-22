@@ -108,7 +108,8 @@
       "version": "331c552",
       "arch": "x86_64",
       "wine": [
-        "9da7ee0cbf38"
+        "9da7ee0cbf38",
+        "7ba27a50b555"
       ],
       "packages": {
         "dxmt": "89e731b81cc1"
@@ -125,7 +126,7 @@
       "packages": {
         "dxmt": "96feaf5d98d3"
       },
-      "standard": true
+      "standard": false
     },
     "dxvk-1.10.3-peat-r1": {
       "renderer": "dxvk",

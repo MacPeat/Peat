@@ -50,7 +50,10 @@ public struct RendererResolver: Sendable {
         let automatic = options.filter { !$0.requiresPin }
         if let standard = automatic.first(where: { $0.standard }) {
             if installed(standard.id) { return standard }
-            return automatic.first { $0.installedOnly && installed($0.id) }
+            // A new recommendation must not interrupt an existing installation.
+            // Never guess between multiple older versions or select an import.
+            let existing = automatic.filter { !$0.standard && installed($0.id) }
+            return existing.count == 1 ? existing.first : existing.first(where: \.installedOnly)
         }
         // Optional backends such as MetalVulkan become available after download.
         return automatic.first { installed($0.id) }

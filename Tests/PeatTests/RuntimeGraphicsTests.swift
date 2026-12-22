@@ -106,9 +106,35 @@ final class RuntimeGraphicsTests: XCTestCase {
         XCTAssertTrue(legacy.rendererVersions(for: .d3dmetal).isEmpty)
         XCTAssertTrue(data.engines.filter { $0.family == .metalSharp }.allSatisfy { $0.rendererVersions(for: .d3dmetal).isEmpty })
         let groups = RendererPackage.downloadGroups(data.rendererPackages)
-        XCTAssertEqual(groups.filter { $0.first?.mode == .dxmt }.count, 2)
+        let dxmt = groups.filter { $0.first?.mode == .dxmt }
+        XCTAssertEqual(dxmt.map { $0.map(\.id) }, [["dxmt-331c552", "dxmt-a444716"]])
+        XCTAssertEqual(crossOver.rendererVersions(for: .dxmt).map(\.id), ["dxmt-331c552", "dxmt-a444716"])
+        XCTAssertEqual(sikarugir.rendererVersions(for: .dxmt).map(\.id), ["dxmt-331c552"])
         XCTAssertEqual(groups.first { $0.first?.mode == .d3dmetal }?.map(\.id),
                        sikarugir.rendererVersions(for: .d3dmetal).map(\.id))
+    }
+
+    func testExistingCrossOverDXMTKeepsWorkingUntilUpdated() throws {
+        let data = try BundledData.shared
+        let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let store = RendererStore(paths: paths)
+        let engine = InstalledEngine(manifest: data.defaultEngine, root: paths.engine(data.defaultEngine.id))
+        let versions = engine.manifest.rendererVersions(for: .dxmt)
+        let current = try XCTUnwrap(versions.first { $0.id == "dxmt-331c552" })
+        let previous = try XCTUnwrap(versions.first { $0.id == "dxmt-a444716" })
+        let pinned = engine.selecting(["dxmt": previous.id])
+        XCTAssertEqual(engine.selectedPackage(for: .dxmt, installedOnly: false)?.id, current.id)
+        XCTAssertNil(pinned.selectedPackage(for: .dxmt))
+        try FileManager.default.createDirectory(at: store.directory(previous).appending(path: "dxmt/wine"),
+                                                withIntermediateDirectories: true)
+        XCTAssertEqual(engine.selectedPackage(for: .dxmt)?.id, previous.id)
+        XCTAssertEqual(engine.standardRendererUpdate(in: versions, installed: [previous.id])?.id, current.id)
+        XCTAssertNil(pinned.standardRendererUpdate(in: versions, installed: [previous.id]))
+        try FileManager.default.createDirectory(at: store.directory(current).appending(path: "dxmt/wine"),
+                                                withIntermediateDirectories: true)
+        XCTAssertEqual(engine.selectedPackage(for: .dxmt)?.id, current.id)
+        XCTAssertEqual(pinned.selectedPackage(for: .dxmt)?.id, previous.id)
     }
 
     func testGameVersionOverridesOnlyItsOwnLaunchAndSurvivesReload() throws {
@@ -192,8 +218,7 @@ final class RuntimeGraphicsTests: XCTestCase {
             XCTAssertNil(options.first { $0.mode == .d3dmetal }?.download)
             XCTAssertEqual(options.first { $0.mode == .mullion }?.download?.id, "mullion-0.5.1")
             XCTAssertEqual(options.first { $0.mode == .vkd3d }?.name, "MetalVulkan 14.0")
-            XCTAssertEqual(options.first { $0.mode == .dxmt }?.name,
-                           manifest.id.hasPrefix("x64-sikarugir") ? "DXMT 331c552" : "DXMT a444716")
+            XCTAssertEqual(options.first { $0.mode == .dxmt }?.name, "DXMT 331c552")
             XCTAssertNil(engine.rendererDir("d3dmetal"))
             XCTAssertNil(engine.selecting(["d3dmetal": "missing"]).selectedPackage(for: .d3dmetal))
         }

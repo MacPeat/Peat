@@ -28,7 +28,7 @@ Peat builds [standalone DXVK 1.10.3-async r1](https://github.com/MacPeat/peat-ru
 
 Peat keeps the [Sikarugir Template](https://github.com/Sikarugir-App/Template) 1.0.11 checksum under `installedOnlyArchives` for existing installations and pins. Profiles and renderer packages that used it stay available locally. Fresh installs follow the [maintainer’s request to build independently](https://github.com/Sikarugir-App/Template/releases/tag/v1.0). When the exact Wine build is unavailable during a Highball import, the review shows the current build of the same family.
 
-Shared DXMT builds use [Highball’s fork](https://github.com/gauthierpiarrette/dxmt) of [3Shain’s DXMT](https://github.com/3Shain/dxmt) at [a444716](https://github.com/gauthierpiarrette/dxmt/commit/a44471614f7cf4817e4eee717993eb19e35184b9) or [331c552](https://github.com/gauthierpiarrette/dxmt/commit/331c5528130ac11ea72897c234235d603a9c2f44). See [runtime component notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md) for graphics libraries, tools and licenses.
+CrossOver and Sikarugir share one DXMT download at [331c552](https://github.com/gauthierpiarrette/dxmt/commit/331c5528130ac11ea72897c234235d603a9c2f44) from [Highball’s fork](https://github.com/gauthierpiarrette/dxmt) of [3Shain’s DXMT](https://github.com/3Shain/dxmt). CrossOver users can still choose [a444716](https://github.com/gauthierpiarrette/dxmt/commit/a44471614f7cf4817e4eee717993eb19e35184b9) under Other versions. See [runtime component notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md) for graphics libraries, tools and licenses.
 
 ## Engine selection
 
