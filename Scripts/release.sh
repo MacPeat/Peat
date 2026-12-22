@@ -66,8 +66,19 @@ archive() {
   unset DEVELOPER_ID_P12 P12_PASSWORD WINELOADER_PROFILE
   security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$password" "$keychain" >/dev/null
   security list-keychains -d user -s "$keychain"
-  security find-identity -v -p codesigning "$keychain" | grep "Developer ID Application: .*($team)" >/dev/null ||
-    fail "No valid Developer ID Application identity for the profile's team."
+
+  # A fresh VM checks the identity before Xcode has had a chance to install
+  # its Developer ID intermediate. Keep it in the temporary keychain only.
+  local intermediate identity="Developer ID Application: .*($team)"
+  intermediate="$(xcode-select -p)/../SharedFrameworks/DVTFoundation.framework/Resources/DeveloperIDCA-G2.cer"
+  if [[ -f "$intermediate" ]] && ! security find-certificate -c "Developer ID Certification Authority" "$keychain" >/dev/null 2>&1; then
+    security add-certificates -k "$keychain" "$intermediate"
+  fi
+  if ! security find-identity -v -p codesigning "$keychain" | LC_ALL=C grep "$identity" >/dev/null; then
+    security find-identity -p codesigning "$keychain" | LC_ALL=C grep "$identity" >/dev/null ||
+      fail "The imported Developer ID identity does not match the WineLoader profile's team."
+    fail "The Developer ID identity matches, but macOS rejected its code signing certificate. Check its validity and chain."
+  fi
 
   # Release.xcconfig includes this file only for Peat's project. A global
   # -xcconfig would force Developer ID onto SwiftPM's automatic resource bundles.

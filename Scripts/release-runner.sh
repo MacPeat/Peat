@@ -37,21 +37,20 @@ actor=$(gh api --hostname github.com user --jq '.login')
 
 # Limit registration to the requesting maintainer's release dispatch.
 check_run() {
-  local data title
-  # GitHub can return a run ID before its input-based title is available.
-  # Wait for the title, then apply all the same identity and input checks.
-  for _ in {1..10}; do
-    data=$(api "actions/runs/$run")
-    title=$(jq -r '.display_title' <<<"$data")
-    [[ "$title" == "Peat "*' · virtualbuddy' ]] && break
-    sleep 2
-  done
-  jq -e --arg actor "$actor" --arg sha "$sha" --arg workflow "$workflow" '
+  local data title deadline=$((SECONDS + 30))
+  # GitHub may populate the title before the run is queued. Require all
+  # dispatch details to match in the same response before registering.
+  until data=$(api "actions/runs/$run") && jq -e --arg actor "$actor" --arg sha "$sha" --arg workflow "$workflow" '
     .path == $workflow and .event == "workflow_dispatch" and .head_branch == "main" and
     .head_sha == $sha and .actor.login == $actor and .triggering_actor.login == $actor and
     .repository.full_name == "MacPeat/Peat" and .head_repository.full_name == "MacPeat/Peat" and
+    (.display_title == "Peat verify · virtualbuddy" or .display_title == "Peat publish · virtualbuddy") and
     (.status == "queued" or .status == "in_progress" or .status == "requested")
-  ' <<<"$data" >/dev/null || fail "Expected your pending Peat release workflow on current main."
+  ' <<<"$data" >/dev/null; do
+    (( SECONDS < deadline )) || fail "Expected your pending Peat release workflow on current main."
+    sleep 2
+  done
+  title=$(jq -r '.display_title' <<<"$data")
   if [[ -z "$job" ]]; then
     case "$title" in
       "Peat verify · virtualbuddy") job=verify ;;
