@@ -7,6 +7,15 @@ builder="Peat Release Runner"
 account="peatbuilder"
 
 fail() { echo "Peat runner: $*" >&2; exit 1; }
+
+# Let the configured vbctl open its own app in the background once. Later
+# commands, including cleanup, must not relaunch it if the user quits.
+ensure_virtualbuddy() {
+  [[ -x "$vbctl_bin" ]] || fail "Cannot run $vbctl_bin. Set VBCTL to the path of VirtualBuddy’s vbctl."
+  "$vbctl_bin" status >/dev/null ||
+    fail "Could not reach VirtualBuddy. If another version is open, quit it and try again."
+}
+
 vb() { "$vbctl_bin" "$@" --no-launch; }
 
 check_vm() {

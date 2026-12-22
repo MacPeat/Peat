@@ -1,12 +1,14 @@
 # Run a Peat release on a Mac
 
-Use a trusted checkout of `main` and open VirtualBuddy 2.3 beta 3. Before publishing, merge the new `MARKETING_VERSION` in [Config/Base.xcconfig](../Config/Base.xcconfig) and the [release notes](../CONTRIBUTING.md#publish-a-notarized-release) into `main`. The runner reads the version from the selected GitHub commit. Local edits have no effect.
+Use a trusted checkout of `main`. Before publishing, merge the new `MARKETING_VERSION` in [Config/Base.xcconfig](../Config/Base.xcconfig) and the [release notes](../CONTRIBUTING.md#publish-a-notarized-release) into `main`. The runner reads the version from the selected GitHub commit. Local edits have no effect.
 
 | Command | Result |
 | --- | --- |
 | `Scripts/release-runner.sh verify` | Archive Peat, check its bundle and pinned packages. No release environment, signing secrets or uploads. |
 | `Scripts/release-runner.sh publish` | Sign, notarize and publish the Xcode version on `main`. |
 | `Scripts/release-runner.sh serve RUN_ID` | Pick up your own queued VirtualBuddy run from the Actions page. Check its mode and commit before starting it. |
+
+All three commands use [`vbctl`](https://github.com/insidegui/VirtualBuddy/blob/2.3-b3/Documentation/CommandLine.md) to open VirtualBuddy in the background if needed. If an older copy is running, quit it first. You can hide VirtualBuddy during a build. Leave it running until the command exits and the disposable VM has reset. You can then quit the app between releases.
 
 Keep the Mac awake, online and signed in until the command exits. The link it prints shows the job and its logs. Selecting `github-hosted` in [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml) still uses GitHub's Xcode runner. Pull requests, CI and nightly tests stay on GitHub.
 

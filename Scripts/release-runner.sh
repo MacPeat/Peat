@@ -30,6 +30,7 @@ esac
   fail "Set up VirtualBuddy first. See docs/release-runner.md."
 vm=$(cat "$state/builder.uuid")
 [[ "$vm" =~ ^[[:xdigit:]-]{36}$ ]] || fail "Invalid builder UUID."
+ensure_virtualbuddy
 check_builder "$vm"
 sha=$(main_sha)
 [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || fail "Cannot identify main."
