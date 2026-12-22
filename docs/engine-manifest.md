@@ -21,7 +21,7 @@ Peat installs exactly the entries reviewed. Each entry is staged and published s
 Export a combined v1 document, a renderer by itself or several entries by repeating either option. The single-profile form `peat engine manifest <profile>` still emits v0. Validation reads the document without downloading components.
 
 ```sh
-peat engine manifest --engine x64-crossover26.3-r38 --renderer dxmt-a444716 > combined.json
+peat engine manifest --engine x64-crossover26.3-r39 --renderer dxvk-1.10.3-peat-r1 > combined.json
 peat engine validate combined.json
 peat engine manifest --renderer d3dmetal-4.0b4 > renderer.json
 ```
@@ -31,7 +31,7 @@ Exported catalog IDs are reserved. Give your own builds unique IDs and update th
 ```sh
 peat engine validate docs/examples/renderer-dxmt.json
 peat engine install docs/examples/renderer-dxmt.json --trust
-peat renderer list --engine x64-crossover26.3-r38
+peat renderer list --engine x64-crossover26.3-r39
 ```
 
 `--trust` applies to one CLI import. A v1 file or remote import requires it. Use `--only <id>` to select an entry, and repeat the option for more entries. Without `--only` the CLI checks all IDs before starting. The app’s permission is unchanged. For a catalog download, use `peat engine install --profile <id>` or `peat renderer install <id>`.
@@ -60,7 +60,7 @@ Every archive must have `kind: "renderer"` and a full lowercase SHA-256 digest. 
 
 For a single overlay, use the renderer name as the component key. `extract.into` must point to `renderers/<role>/wine` for the Wine subtree or `renderers/<role>` for a directory containing `wine/`. Use either `extract.subpath` or `extract.strip` to select a directory inside the archive. Peat checks for a renderer DLL in `wine/x86_64-windows/` or `wine/aarch64-windows/`, according to the architecture. Archive links must stay inside the selected subtree.
 
-* DXVK can add separate `d9vk` and `d9vk-modern` components.
+* Peat’s [standalone DXVK](https://github.com/MacPeat/peat-runtimes/releases/tag/dxvk-1.10.3-async-r1) uses one checksummed archive with separate `dxvk` and `d9vk` subdirectories. Legacy manifests may also carry `d9vk-modern`. The catalog supplies that historical DLL only on request from the opt-in RaceRoom recipe.
 * D3DMetal requires `d3dmetal` and `d3dmetal-tsshim`. New releases use Apple’s signed `redist/lib` layout, including the license and acknowledgements. Export `d3dmetal-4.0b4` for the exact structure.
 * MetalVulkan supports a complete `vkd3d` overlay or the five-part layout exported by `peat engine manifest --renderer metalvulkan-14.0`.
 * WineMetalGL supports a ready-to-use overlay or the `module` layout exported by `peat engine manifest --renderer winemetalgl-4.9.1`.
@@ -81,7 +81,9 @@ The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatR
 
 ## Engine choices and version labels
 
-The catalog’s `engineFamilies` array drives the creation, switch and download menus. Each entry points to one current profile per CPU architecture. `profiles` order determines the initial CPU option. When switching, Peat prefers the architecture in use. Preview visibility and the macOS minimum still apply. The actual environment continues to store the exact profile ID. Historical IDs remain available for restoring a missing engine and for CLI use.
+The catalog’s `engineFamilies` array drives the creation, switch and download menus. Each entry points to one current profile per CPU architecture. `profiles` order determines the initial CPU option. When switching, Peat prefers the architecture in use. Preview visibility and the macOS minimum still apply. The environment stores the exact profile ID.
+
+An engine or renderer that depends on a retired archive in `installedOnlyArchives` stays selectable while installed. Peat preserves its pins and excludes it from new downloads and CLI exports. Use `peat engine list --bundled` for downloadable profiles and `peat engine list` for local installations.
 
 `builtInGraphics` gives the version labels for a family’s current profiles. A renderer shared between Wine installations gets its version from `rendererPackages`. Both setup and launch resolve compatibility against the Wine checksum and architecture. Choosing a backend during creation records an explicit preference. An optional download must finish before Peat creates the environment or changes an existing preference.
 
