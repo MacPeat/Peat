@@ -119,4 +119,6 @@ open -n --env "PEAT_HOME=$PEAT_HOME" "$products/Peat Dev.app"
 
 Peat 基于 Gauthier Piarrette 和其他贡献者开发的 [Highball](https://github.com/gauthierpiarrette/highball)。应用、命令行工具及 PeatKit 采用 [GPL-3.0](LICENSE) 许可。另请参阅[第三方组件声明](Vendor/README.md)和[兼容性数据许可](https://github.com/MacPeat/peat-compatibility#data-licenses)。
 
-感谢 Wine、CodeWeavers、Gcenx、Sikarugir、MetalSharp、DXMT、DXVK，以及每一位测试游戏、分享修复方法的玩家。使用 D3DMetal 需要接受 Apple 的 Game Porting Toolkit 许可协议。
+Peat 的 [Wine](https://gitlab.winehq.org/wine/wine) 引擎包括基于 [CodeWeavers 的 CrossOver 源码](https://www.codeweavers.com/crossover/source)构建的版本、[Gcenx](https://github.com/Gcenx) 维护的 [Sikarugir](https://github.com/Sikarugir-App/Engines)、[MetalSharp Wine](https://github.com/metalsharp/MetalSharp-Wine)，以及 [Highball Engine](https://github.com/gauthierpiarrette/highball-engine) 集成 [FEX-Emu](https://github.com/FEX-Emu/FEX) 的版本。详见[引擎源码与构建来源](Packages/PeatCatalog/README.md#engine-sources)。
+
+感谢 [DXMT](https://github.com/3Shain/dxmt)、[DXVK](https://github.com/doitsujin/dxvk)、[其他渲染器项目](https://macpeat.github.io/peat-website/docs/credits/#graphics)，以及每一位测试游戏、分享配置方案的玩家。使用 D3DMetal 需要接受 [Apple 的 Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) 许可协议。

@@ -162,6 +162,14 @@ by Gauthier Piarrette and its contributors. The app, CLI and PeatKit are
 licensed under [GPL-3.0](LICENSE). See the [third-party notices](Vendor/README.md)
 and [compatibility data licenses](https://github.com/MacPeat/peat-compatibility#data-licenses).
 
-Thanks to Wine, CodeWeavers, Gcenx, Sikarugir, MetalSharp, DXMT, DXVK and
-everyone who tests games and shares fixes. D3DMetal requires acceptance of
-Apple's Game Porting Toolkit license.
+Peat uses [Wine](https://gitlab.winehq.org/wine/wine) builds from
+[CodeWeavers’ CrossOver sources](https://www.codeweavers.com/crossover/source),
+[Gcenx](https://github.com/Gcenx) and [Sikarugir](https://github.com/Sikarugir-App/Engines),
+[MetalSharp Wine](https://github.com/metalsharp/MetalSharp-Wine) and
+[Highball Engine](https://github.com/gauthierpiarrette/highball-engine) with
+[FEX-Emu](https://github.com/FEX-Emu/FEX). See [engine sources and build credits](Packages/PeatCatalog/README.md#engine-sources).
+
+Thanks to [DXMT](https://github.com/3Shain/dxmt), [DXVK](https://github.com/doitsujin/dxvk),
+the other [renderer projects](https://macpeat.github.io/peat-website/docs/credits/#graphics)
+and everyone who tests games and shares recipes. D3DMetal requires acceptance of
+[Apple’s Game Porting Toolkit](https://developer.apple.com/games/game-porting-toolkit/) license.

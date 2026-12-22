@@ -11,6 +11,21 @@
 
 For game settings, recipes and play reports, see [Peat Compatibility](https://github.com/MacPeat/peat-compatibility). Build sources and patches live in [Peat Runtimes](https://github.com/MacPeat/peat-runtimes).
 
+## Engine sources
+
+The catalog assembles [Wine](https://gitlab.winehq.org/wine/wine) builds and components from several projects. [Peat Runtimes](https://github.com/MacPeat/peat-runtimes) is a fork of Gauthier Piarrette’s [Highball Engine](https://github.com/gauthierpiarrette/highball-engine).
+
+| Peat profile | Origin | Build used by Peat |
+| --- | --- | --- |
+| CrossOver 26.3 r38 | [CodeWeavers’ CrossOver sources](https://www.codeweavers.com/crossover/source), [26.3.0 source archive](https://media.codeweavers.com/pub/crossover/source/crossover-sources-26.3.0.tar.gz) | [Wine 11.0 and x87sidecar](https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261216T055418Z) by [himbeles](https://github.com/himbeles), with [Wine patches](https://github.com/MacPeat/peat-runtimes/tree/engine-wine-11.0-20261216T055418Z/patches) and [athei’s helper](https://github.com/athei/x87sidecar/tree/052944fc613e187f5e238bfa362b411787045d6b) |
+| Sikarugir 10.0_6 r32 | [Gcenx](https://github.com/Gcenx) and [Sikarugir](https://github.com/Sikarugir-App/Sikarugir) · [Wine tree](https://github.com/Sikarugir-App/wine) · [original engine release](https://github.com/Sikarugir-App/Engines/releases/tag/v1.0) | [Highball’s unchanged mirror](https://github.com/gauthierpiarrette/highball-engine/releases/tag/inputs-sikarugir-v1.0) plus [Highball components](https://github.com/MacPeat/peat-runtimes/tree/main/components) |
+| MetalSharp Wine 17.0 r1 | [MetalSharp Wine v17.0 source](https://github.com/metalsharp/MetalSharp-Wine/tree/v17.0) · [WineForge and other contributors](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/PROVENANCE.md) | [Signed Rosetta and FEX apps](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v17.0) with [their own component notices](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/LICENSES.md) |
+| FEX preview r6 | [WineHQ Wine 11.18](https://dl.winehq.org/wine/source/11.x/wine-11.18.tar.xz) and [FEX-Emu 2610](https://github.com/FEX-Emu/FEX/tree/14c92681f4d62cf84d901460e0358de09c8847a7) | [Highball’s arm64 build](https://github.com/gauthierpiarrette/highball-engine/releases/tag/engine-arm64-wine-11.18-20261020T101157Z-sdl3-link-r6) · [source pins and patches](https://github.com/gauthierpiarrette/highball-engine/tree/fc628ae108aead7270812088a38b9ef942ba6970) |
+
+Both CrossOver and Sikarugir use support libraries from [Sikarugir Template](https://github.com/Sikarugir-App/Template) 1.0.11. The shared DXVK and D9VK packages also come from that archive. [Highball mirrors the pinned files](https://github.com/gauthierpiarrette/highball-engine/releases/tag/inputs-sikarugir-v1.0). The [Template maintainer asks other projects to build their own libraries](https://github.com/Sikarugir-App/Template/releases/tag/v1.0).
+
+Shared DXMT builds use [Highball’s fork](https://github.com/gauthierpiarrette/dxmt) of [3Shain’s DXMT](https://github.com/3Shain/dxmt) at [a444716](https://github.com/gauthierpiarrette/dxmt/commit/a44471614f7cf4817e4eee717993eb19e35184b9) or [331c552](https://github.com/gauthierpiarrette/dxmt/commit/331c5528130ac11ea72897c234235d603a9c2f44). See [runtime component notices](https://github.com/MacPeat/peat-runtimes/blob/main/NOTICE.md) for graphics libraries, tools and licenses.
+
 ## Engine selection
 
 `engineFamilies` in [catalog.json](catalog.json) defines the ordered list for setup and switching. Each family offers one current profile per CPU architecture. The first is preferred for creation. Peat applies the profile's channel and macOS requirements before displaying it. The standalone FEX build remains a preview. MetalSharp offers FEX and Rosetta within one entry.

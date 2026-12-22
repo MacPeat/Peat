@@ -8989,6 +8989,24 @@
         }
       }
     },
+    "Engine and renderer credits" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crédits des moteurs Wine et des moteurs de rendu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎与渲染器致谢"
+          }
+        }
+      }
+    },
     "Engine ID" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,

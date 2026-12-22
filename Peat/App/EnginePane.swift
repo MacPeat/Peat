@@ -29,6 +29,10 @@ struct EnginePane: View {
                 }
                 SharedRendererDownloads(menu: menu)
                 EngineManifestSettings()
+                if let credits = URL(string: "https://macpeat.github.io/peat-website/docs/credits/#wine-engines") {
+                    Link(L("Engine and renderer credits"), destination: credits)
+                        .font(.callout)
+                }
             }
             .padding(.horizontal, 28)
             .padding(.vertical, 24)
