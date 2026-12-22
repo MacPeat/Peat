@@ -1,4 +1,17 @@
 {
+  "2719268fdd01": {
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/shared-runtime-x86_64-v1/peat-runtime-x86_64-v1.tar.xz",
+    "sha256": "2719268fdd015a3721bda0ab9c64833e3ba221fd6a9c19e277de970eecef2806",
+    "size": 24297268,
+    "kind": "frameworks",
+    "version": "Peat shared runtime 1 (x86_64)",
+    "license": "Mixed. See frameworks/licenses and GStreamer.framework/Versions/1.0/share/licenses.",
+    "extract": {
+      "subpath": "frameworks",
+      "into": "frameworks"
+    },
+    "note": "FreeType, GnuTLS, SDL 2, libinotify, FFmpeg 7 and 9, and the x86_64 GStreamer runtime. Sources and notices at https://github.com/MacPeat/peat-runtimes/tree/shared-runtime-x86_64-v1/shared-runtime."
+  },
   "9fa15479e7ff": {
     "kind": "frameworks",
     "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/Template-1.0.11.tar.xz",

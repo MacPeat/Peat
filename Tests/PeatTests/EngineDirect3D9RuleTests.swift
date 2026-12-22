@@ -65,7 +65,7 @@ final class EngineDirect3D9RuleTests: XCTestCase {
         }
         let catalog = try BundledData.shared
         XCTAssertEqual(catalog.defaultEngine.direct3D9, "wined3d")
-        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r32" })
+        let sikarugir = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r33" })
         XCTAssertNil(sikarugir.direct3D9, "Sikarugir keeps DXVK's d3d9")
     }
 }
