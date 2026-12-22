@@ -1,66 +1,19 @@
 name: Publish notarized release
-run-name: Peat ${{ inputs.mode }} · ${{ inputs.runner }}
 
 on:
   workflow_dispatch:
-    inputs:
-      mode:
-        description: 'Verify without release credentials or publish the Xcode version on main'
-        required: true
-        default: verify
-        type: choice
-        options:
-          - verify
-          - publish
-      runner:
-        description: 'For VirtualBuddy, start the run with Scripts/release-runner.sh'
-        type: choice
-        default: github-hosted
-        options:
-          - github-hosted
-          - virtualbuddy
 
 permissions:
   contents: read
 
 concurrency:
-  group: ${{ inputs.mode == 'verify' && 'peat-release-verify' || 'peat-release' }}
+  group: peat-release
   cancel-in-progress: false
 
 jobs:
-  # This job deliberately has no release environment or signing credentials.
-  verify:
-    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.mode == 'verify'
-    runs-on: ${{ inputs.runner == 'virtualbuddy' && format('peat-release-{0}-{1}', github.run_id, github.run_attempt) || 'xcode-27' }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          persist-credentials: false
-
-      - name: Check release tools
-        run: |
-          test "$(uname -m)" = arm64
-          sw_vers
-          xcodebuild -version
-          xcrun notarytool --version
-          xcrun --find stapler
-          gh --version
-
-      - name: Build and verify an ad hoc archive
-        run: |
-          version=$(Scripts/release-version.sh)
-          echo "Verifying Peat $version (build $GITHUB_RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
-          xcodebuild -project Peat.xcodeproj -scheme Peat -destination 'platform=macOS,arch=arm64' \
-            -derivedDataPath "$RUNNER_TEMP/DerivedData" -disableAutomaticPackageResolution -quiet \
-            -configuration Release -archivePath "$RUNNER_TEMP/Peat.xcarchive" \
-            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" archive
-          PEAT_APP="$RUNNER_TEMP/Peat.xcarchive/Products/Applications/Peat.app" Scripts/check-bundle.sh
-          git diff --exit-code -- Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
-
   publish:
-    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main' && inputs.mode == 'publish'
-    runs-on: ${{ inputs.runner == 'virtualbuddy' && format('peat-release-{0}-{1}', github.run_id, github.run_attempt) || 'xcode-27' }}
+    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main'
+    runs-on: xcode-27
     permissions:
       contents: write
     environment:
@@ -72,53 +25,33 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Read the Xcode release version
+      - name: Check main and read the Xcode release version
         id: project
-        run: |
-          version=$(Scripts/release-version.sh)
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
-          echo "Peat $version (build $GITHUB_RUN_NUMBER)" >> "$GITHUB_STEP_SUMMARY"
+        run: Scripts/release-step.sh prepare
 
       - name: Archive and sign Peat
         env:
           DEVELOPER_ID_P12: ${{ secrets.DEVELOPER_ID_P12 }}
           P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
           WINELOADER_PROFILE: ${{ secrets.WINELOADER_PROFILE }}
-        run: Scripts/release.sh archive
+        run: Scripts/release-step.sh archive
 
       - name: Check the exported app and pinned packages
-        run: |
-          PEAT_APP="$RUNNER_TEMP/PeatRelease/export/Peat.app" Scripts/check-bundle.sh
-          git diff --exit-code -- Peat.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
+        run: Scripts/release-step.sh check
 
       - name: Notarize, staple and verify the release ZIP
         env:
           NOTARY_KEY: ${{ secrets.NOTARY_KEY }}
           NOTARY_KEY_ID: ${{ secrets.NOTARY_KEY_ID }}
           NOTARY_ISSUER_ID: ${{ secrets.NOTARY_ISSUER_ID }}
-        run: Scripts/release.sh notarize
+        run: Scripts/release-step.sh notarize
 
       - name: Sign the final ZIP and verify the Sparkle appcast
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
-        run: Scripts/release.sh appcast
+        run: Scripts/release-step.sh appcast
 
       - name: Publish the verified build on GitHub
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          # A maintainer may have created the tag while Apple was processing the app.
-          tag=$(git ls-remote --refs --tags origin "refs/tags/v$VERSION")
-          if [[ -n "$tag" ]]; then echo "::error::Tag v$VERSION already exists."; exit 1; fi
-          cd "$RUNNER_TEMP/PeatRelease"
-          zip="Peat-$VERSION.zip"
-          shasum -a 256 -c "$zip.sha256"
-          notes="$GITHUB_WORKSPACE/docs/release-notes/$VERSION.md"
-          notes_args=(--generate-notes)
-          if [[ -s "$notes" ]]; then
-            notes_args=(--notes-file "$notes")
-          fi
-          gh release create "v$VERSION" "$zip" "$zip.sha256" appcast.xml \
-            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "Peat $VERSION" "${notes_args[@]}"
+        run: Scripts/release-step.sh publish

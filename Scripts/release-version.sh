@@ -1,5 +1,5 @@
 #!/bin/bash
-# Read the shared Xcode version. VirtualBuddy pipes the selected main commit's file through "-".
+# Read the marketing version shared by the app and WineLoader in Xcode.
 set -euo pipefail
 
 config="${1:-$(dirname "$0")/../Config/Base.xcconfig}"

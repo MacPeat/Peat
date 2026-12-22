@@ -64,7 +64,7 @@ PEAT_APP="$PWD/DerivedData/Peat.xcarchive/Products/Applications/Peat.app" Script
 
 The archive contains one application. Local builds use **Sign to Run Locally**. They have no team ID, so hardened library validation would prevent loading Sparkle. These archives are for development only.
 
-For a local Developer ID archive, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. Local builds omit the restricted entitlement. Check the actual signatures and entitlements in the archive and use Xcode Organizer for Developer ID distribution and notarization. Local builds never submit or publish anything.
+For a manual Developer ID archive in Xcode, copy `Config/Signing.xcconfig.example` to the ignored `Config/Signing.xcconfig`, configure your team and the matching WineLoader profile, and keep hardened runtime enabled. The native arm64 engine requires Apple's cross-architecture entitlement on that helper. The archive command above does not submit or publish anything.
 
 Release builds use Sparkle. Peat Dev disables the updater. [Peat/Info.plist](Peat/Info.plist) contains the public key and the stable feed URL. Sparkle asks about automatic updates on the second launch. Users can change their choice in **Settings → General → Peat updates**.
 
@@ -74,11 +74,23 @@ Xcode uses the [shared package lockfile in CI](https://developer.apple.com/docum
 
 1. Set `MARKETING_VERSION` in [Config/Base.xcconfig](Config/Base.xcconfig) to the next `major.minor.patch` version. In Xcode, edit **Config → Base.xcconfig** so Peat Dev, Peat and WineLoader all inherit the change. Run `Scripts/release-version.sh` to print the version.
 2. Merge that change and any `docs/release-notes/<version>.md` into `main`. Leave `v<version>` free for the workflow to create.
-3. Open [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml), choose **Run workflow** on `main` and select a mode. The default `verify` checks an archive without release credentials. Select `publish` to sign, notarize and publish the version from the selected commit. For a local runner, see [VirtualBuddy](docs/release-runner.md).
+3. Open [Publish notarized release](https://github.com/MacPeat/Peat/actions/workflows/release.yml) and choose **Run workflow** on `main`. This publishes the release on a [GitHub-hosted Xcode 27 runner](https://docs.github.com/en/actions/reference/runners/github-hosted-runners). No version input is needed.
 
-Start a new workflow run for each release. Actions sets `CURRENT_PROJECT_VERSION` to `GITHUB_RUN_NUMBER` for Sparkle's increasing build number. Local Xcode builds keep their development build number.
+The equivalent Terminal command is `gh workflow run release.yml --repo MacPeat/Peat --ref main`.
 
-### One-time setup
+Both paths require the current GitHub `main` commit, an unused tag and a version newer than the latest Sparkle update. The local backup uses the last published build number plus one. Actions uses its run number or that same minimum, whichever is higher. Xcode’s `MARKETING_VERSION` remains the user-facing version.
+
+### Local backup
+
+Run `Scripts/release.sh verify` for a clean, ad hoc archive and bundle check. It builds the current commit in a temporary directory, ignores uncommitted changes and uses no release credentials. Running the script without arguments also selects `verify`.
+
+If GitHub's Mac runners are unavailable, cancel any pending release for this version first. On an Apple silicon Mac with Xcode 27, install the matching Developer ID Application identity and WineLoader provisioning profile in Xcode. Sign in to GitHub CLI with publish access. The login Keychain must contain the existing `MacPeat` Sparkle key. If multiple WineLoader profiles are installed, set `PEAT_WINELOADER_UUID` to select one.
+
+Apple’s [notarization profile](https://developer.apple.com/documentation/security/customizing-the-notarization-workflow) is a named Keychain entry for `notarytool`. The first interactive local publish offers to create it. To set it up in advance, run `xcrun notarytool store-credentials MacPeat` in Terminal and follow Apple’s prompts. Use an App Store Connect API key or your Apple ID, team ID and an app-specific password. To reuse a saved profile, set `PEAT_NOTARY_PROFILE` to its name. GitHub Actions uses its own secrets.
+
+From an up-to-date `main` checkout, run `Scripts/release.sh publish` to **sign, notarize and publish**. This command uses your Mac directly. It shares the release checks and uploads below with GitHub Actions. macOS may ask for Keychain access when Sparkle signs and verifies the update.
+
+### GitHub setup
 
 In [Settings → Environments → release](https://github.com/MacPeat/Peat/settings/environments), allow deployments only from the `main` branch. Add these **environment secrets**. Use the same Apple Developer team throughout.
 
@@ -125,6 +137,4 @@ Xcode archives and exports the signed app. The workflow verifies the helper sign
 
 [Sparkle](https://sparkle-project.org/documentation/publishing/) signs the final ZIP and the stable feed. The workflow checks both signatures, the download URL, the version and the build number before publishing `Peat-<version>.zip`, `Peat-<version>.zip.sha256` and `appcast.xml` together on [GitHub Releases](https://github.com/MacPeat/Peat/releases). Keep `appcast.xml` on every release marked **Latest**. Edits after generation invalidate the feed signature.
 
-Write player-facing notes in `docs/release-notes/<version>.md` before running the workflow. GitHub displays the notes and Sparkle embeds them in the signed feed. If the file is absent or empty, GitHub generates notes for the release page only.
-
-To publish on GitHub's runner from Terminal, run `gh workflow run release.yml --repo MacPeat/Peat --ref main -f mode=publish`. Use `-f mode=verify` to check the archive without publishing.
+Write player-facing notes in `docs/release-notes/<version>.md` before publishing. GitHub displays the notes and Sparkle embeds them in the signed feed. If the file is absent or empty, GitHub generates notes for the release page only.
