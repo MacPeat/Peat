@@ -15,6 +15,7 @@ Swift targets build in Swift 6 language mode with complete concurrency checking.
 - `Config` holds shared Debug and Release settings. Peat Dev and Peat have separate identifiers, preferences, data directories, URL handlers and CLI links.
 - `WineLoader` and `Vendor/cabextract` build as native helper targets. Xcode embeds them in `Contents/Helpers`. See [helper provenance](Vendor/README.md).
 - [peat-compatibility](https://github.com/MacPeat/peat-compatibility) owns game results and recipes. [peat-runtimes](https://github.com/MacPeat/peat-runtimes) owns runtime and Windows helper builds.
+- Keep player instructions in [peat-website](https://github.com/MacPeat/peat-website/tree/main/content). When a feature changes how people use Peat, link the guide update from the app pull request. The READMEs link to the guides and GitHub Releases. Build instructions, specifications and [import verification](docs/crossover-import.md) live here.
 
 ## Try a data change
 
