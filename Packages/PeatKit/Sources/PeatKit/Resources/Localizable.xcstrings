@@ -2785,24 +2785,6 @@
         }
       }
     },
-    "Keep the %@ recipe you applied under Game settings" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Conserver la recette %@ appliquée dans les réglages du jeu"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "保留你在游戏设置中应用的 %@ 配方"
-          }
-        }
-      }
-    },
     "Known issues" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3559,6 +3541,204 @@
         }
       }
     },
+    "Recipe applied" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recette appliquée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配方已应用"
+          }
+        }
+      }
+    },
+    "Optional recipe. Play skips it unless you apply it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette recette est facultative. Pour l’utiliser, appliquez-la avant de jouer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此配方可选。若要使用，请在开始游戏前手动应用。"
+          }
+        }
+      }
+    },
+    "Play applies this recipe automatically." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette s’applique automatiquement quand vous cliquez sur « Jouer »."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“开始游戏”时会自动应用此配方。"
+          }
+        }
+      }
+    },
+    "Play starts recipe setup first." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquez sur « Jouer » pour lancer d’abord l’installation de la recette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "点击“开始游戏”后会先安装配方所需的组件。"
+          }
+        }
+      }
+    },
+    "Play will apply the recipe once the game is ready." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une fois le jeu prêt, cliquez sur « Jouer » pour appliquer la recette."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏就绪后，点击“开始游戏”即可应用配方。"
+          }
+        }
+      }
+    },
+    "Playing the Windows version will apply the recipe." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette s’appliquera au lancement de la version Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动 Windows 版游戏时会应用此配方。"
+          }
+        }
+      }
+    },
+    "The recipe will use %@ for this game only" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La recette utilisera %@ uniquement pour ce jeu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此配方将仅对此游戏使用 %@"
+          }
+        }
+      }
+    },
+    "Use the %@ recipe you applied" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la recette %@ que vous avez appliquée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用你已应用的 %@ 配方"
+          }
+        }
+      }
+    },
+    "Skip the optional %@ recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer la recette facultative %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳过可选的 %@ 配方"
+          }
+        }
+      }
+    },
+    "Use the saved value of %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser la valeur enregistrée de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用已保存的 %@ 值"
+          }
+        }
+      }
+    },
+    "Applying the %@ recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Application de la recette %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在应用 %@ 配方"
+          }
+        }
+      }
+    },
     "Recipe actions" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4203,24 +4383,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "测试控制器…"
-          }
-        }
-      }
-    },
-    "The %@ recipe is optional. You can apply it in Game settings." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La recette %@ est facultative. Vous pouvez l’appliquer dans les réglages du jeu."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 配方是可选的。你可以在游戏设置中应用它。"
           }
         }
       }
@@ -22657,38 +22819,38 @@
         }
       }
     },
-    "When you play the Windows version, Peat will" : {
+    "When you play the Windows version" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous jouez à la version Windows, Peat va"
+            "value" : "Quand vous jouez à la version Windows"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你运行 Windows 版本时，Peat 将会"
+            "value" : "当你运行 Windows 版本时"
           }
         }
       }
     },
-    "When you press Play, Peat will" : {
+    "When you press Play" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quand vous appuierez sur Jouer, Peat va"
+            "value" : "Quand vous appuyez sur Jouer"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "当你点击“开始游戏”时，Peat 将会"
+            "value" : "当你点击“开始游戏”时"
           }
         }
       }

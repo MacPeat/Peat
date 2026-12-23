@@ -842,24 +842,26 @@ final class AppState {
                 let driverSettings = recipe.changesDriverSettings
                     || recipe.missingRequiredTweaks(applied: bottle.settings.recipes, resolve: { Self.recipe($0) })
                         .contains(where: \.changesDriverSettings)
-                Task { @MainActor in
+                // Play owns this setup. Don't start a client with the old renderer
+                // if the recipe failed, or accept a second Play while it saves.
+                runBusy(L10n.format("Applying the %@ recipe", recipe.title), done: .handedOff,
+                        afterSuccess: { [weak self] in
+                    guard let self, let fresh = self.bottles.first(where: { $0.name == bottleName }) else { return }
+                    self.launch(item, in: fresh, renderer: renderer)
+                }) { [self] in
                     var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
-                    if let notes = try? await runner.apply(recipe, resolve: { Self.recipe($0) }) {
-                        logLines.append("applied the \(recipe.title) recipe")
-                        for n in notes { logLines.append("note: \(n)") }
-                    }
+                    let notes = try await runner.apply(recipe, resolve: { Self.recipe($0) })
+                    logLines.append("applied the \(recipe.title) recipe")
+                    for n in notes { logLines.append("note: \(n)") }
                     if driverSettings {
                         await restartForDriverSettings(engine: engine, bottle: runner.bottle)
-                    } else if recipe.changesLaunchEnvironment {
+                    } else if item.source == .steam, recipe.changesLaunchEnvironment {
                         // A running Steam keeps the environment it started with; the game we are
                         // about to launch through it would never see the recipe's settings. Only
                         // the client stops: other programs in the environment keep running.
                         try? await WineRunner(paths: paths, engine: engine, bottle: bottle).stopSteam()
                         logLines.append("stopped the Steam client so the new settings apply to this launch")
                     }
-                    refresh()
-                    let fresh = bottles.first { $0.name == bottleName } ?? runner.bottle
-                    launch(item, in: fresh, renderer: renderer)
                 }
                 return
             }

@@ -15,6 +15,48 @@ private struct GameSettingRow<Content: View>: View {
     }
 }
 
+private extension GamePageCopy.WillDo {
+    var symbol: String {
+        if isNote { return "info.circle" }
+        if done { return "checkmark" }
+        return cost == nil ? "arrow.right" : "hourglass"
+    }
+}
+
+private struct GameRecipeAction<Primary: View>: View {
+    let status: GamePageCopy.RecipeStatus
+    let title: String
+    let disabled: Bool
+    let apply: () -> Void
+    let primary: Primary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            if status.showsApplyButton {
+                let button = Button(L("Apply Recipe"), systemImage: "list.bullet.rectangle", action: apply)
+                    .buttonStyle(PeatButtonStyle(prominent: false))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 5)
+                            .strokeBorder(PeatTheme.hairline)
+                            .allowsHitTesting(false)
+                    }
+                    .disabled(disabled)
+                    .help(L10n.format("Apply the %@ recipe now", title))
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 10) { primary; button }
+                    VStack(alignment: .leading, spacing: 10) { primary; button }
+                }
+            } else {
+                primary
+            }
+            Label(status.text, systemImage: status == .applied ? "checkmark.circle" : "list.bullet.rectangle")
+                .font(.callout)
+                .foregroundStyle(status == .applied ? PeatTheme.success : Color.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
 /// Media and store copy alongside the existing launch plan; game settings stay inline below.
 struct GameDetailView: View {
     @Environment(AppState.self) private var state
@@ -900,28 +942,16 @@ struct GameDetailView: View {
             .frame(minWidth: 140, minHeight: 24).padding(.vertical, 8)
     }
 
-    /// Keep a pending recipe next to the action it configures. A narrow details
-    /// column or a longer translation can put it immediately below that action.
     @ViewBuilder private func withRecipe<Primary: View>(@ViewBuilder _ action: () -> Primary) -> some View {
-        let primary = action()
-        if item.installed, let bottle, let recipe = applicableRecipe, !recipeApplied {
-            let apply = Button(L("Apply Recipe"), systemImage: "list.bullet.rectangle") {
-                state.applyRecipe(recipe.id, to: bottle)
-            }
-            .buttonStyle(PeatButtonStyle(prominent: false))
-            .overlay {
-                RoundedRectangle(cornerRadius: 5)
-                    .strokeBorder(PeatTheme.hairline)
-                    .allowsHitTesting(false)
-            }
-            .disabled(state.busy || state.isRunningNow(item))
-            .help(L10n.format("Apply the %@ recipe now", recipe.title))
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 10) { primary; apply }
-                VStack(alignment: .leading, spacing: 10) { primary; apply }
-            }
+        if item.installed, let bottle, let recipe = applicableRecipe {
+            let status = GamePageCopy.RecipeStatus(recipe, applied: recipeApplied,
+                                                   needsAttention: item.installationIssue != nil,
+                                                   prefersMac: state.prefersMacBuild(item))
+            GameRecipeAction(status: status, title: recipe.title,
+                             disabled: state.busy || state.isRunningNow(item),
+                             apply: { state.applyRecipe(recipe.id, to: bottle) }, primary: action())
         } else {
-            primary
+            action()
         }
     }
 
@@ -1067,13 +1097,14 @@ struct GameDetailView: View {
     private var launchNotes: some View {
         VStack(alignment: .leading, spacing: 8) {
             // Next to Play on Mac, "Play" alone would read as the Mac build's.
-            PeatTheme.eyebrow(state.prefersMacBuild(item) ? L("When you play the Windows version, Peat will") : L("When you press Play, Peat will"))
+            PeatTheme.eyebrow(state.prefersMacBuild(item) ? L("When you play the Windows version") : L("When you press Play"))
             ForEach(Array(willDo.enumerated()), id: \.offset) { _, line in
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
-                    Image(systemName: line.done ? "checkmark" : (line.cost == nil ? "checkmark" : "hourglass"))
+                    Image(systemName: line.symbol)
                         .font(.caption.weight(.bold))
-                        .foregroundStyle(line.cost == nil || line.done ? PeatTheme.success : PeatTheme.accent)
+                        .foregroundStyle(line.done ? PeatTheme.success : Color.secondary)
                         .frame(width: 14)
+                        .accessibilityHidden(true)
                     Text(line.text).font(.callout).lineSpacing(2).foregroundStyle(PeatTheme.ivory)
                     if let cost = line.cost {
                         Text(cost).font(.caption.monospacedDigit()).foregroundStyle(.secondary)

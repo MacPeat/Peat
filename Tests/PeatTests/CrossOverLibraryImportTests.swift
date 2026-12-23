@@ -112,6 +112,39 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertFalse(selection.canImport(all.selecting([])))
     }
 
+    func testFirstRecipeUpdatesWindowsWithoutStartingLogonProgramsEvenOnRetry() async throws {
+        let original = try makeBottle("Diablo IV")
+        try review().apply(mode: .copy)
+        let copy = try store.get("Diablo IV")
+        let catalog = try BundledData.shared
+        let recipe = try XCTUnwrap(catalog.recipes["diablo-iv"])
+        let engine = InstalledEngine(manifest: catalog.defaultEngine, root: root.appending(path: "engine"))
+        // Simulate a missing 32-bit prefix on the first attempt. Both boots
+        // precede the game settings and must skip Windows logon programs.
+        try write(#"""
+        #!/bin/sh
+        if [ "$1" = wineboot ]; then
+            echo "$*" >> "$WINEPREFIX/boots"
+            if [ "$2" = -fu ]; then
+                touch "$WINEPREFIX/drive_c/windows/syswow64/kernel32.dll"
+            fi
+        fi
+        exit 0
+        """#, to: engine.wineBinary)
+        try fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: engine.wineBinary.path)
+        var runner = RecipeRunner(paths: peat, engine: engine, bottle: copy)
+        _ = try await runner.apply(recipe, resolve: { catalog.recipes[$0] })
+        let boots = try String(contentsOf: copy.url.appending(path: "boots"), encoding: .utf8)
+        XCTAssertEqual(boots.components(separatedBy: "\n").filter { !$0.isEmpty }, ["wineboot -u -r", "wineboot -fu -r"])
+        XCTAssertFalse(copy.needsImportSetup)
+        XCTAssertFalse(fm.fileExists(atPath: original.appending(path: "boots").path))
+        let saved = try store.get("Diablo IV").settings
+        XCTAssertEqual(saved.recipes, [recipe.id])
+        XCTAssertEqual(saved.renderer, copy.settings.renderer)
+        XCTAssertEqual(saved.gameRenderers[recipe.id], .d3dmetal)
+        XCTAssertEqual(saved.environment(forGame: recipe.id)["HB_FIBER_MIRROR"], "0")
+    }
+
     func testImportedBattleNetGetsLaunchDefaultsWithoutRunningTheInstaller() throws {
         let original = try makeBottle("Diablo IV")
         let program = "Program Files (x86)/Battle.net/Battle.net Launcher.exe"

@@ -572,7 +572,10 @@ public struct WineRunner: Sendable {
         try bottle.checkLinkAccess()
         let aside = try Self.setAsideForeignMscoree(engine: engine, bottle: bottle)
         defer { if aside { Self.restoreMscoree(bottle: bottle) } }
-        return try await run(["wineboot", force ? "-fu" : "-u"], renderer: .wined3d, label: "wineboot",
+        // Keep prefix updates and RunOnce installers, but skip Windows logon
+        // programs. An imported Battle.net Run key otherwise starts the client
+        // under WineD3D before the game's renderer and browser settings apply.
+        return try await run(["wineboot", force ? "-fu" : "-u", "-r"], renderer: .wined3d, label: "wineboot",
                              restoreMscoreeFirst: false)
     }
 

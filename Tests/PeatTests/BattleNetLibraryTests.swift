@@ -373,6 +373,24 @@ final class BattleNetLibraryTests: XCTestCase {
         XCTAssertFalse(BattleNetPlay.needsRestart(live: ["PATH": "different"], wanted: [:], settings: settings))
     }
 
+    func testWarmClientMustMatchRendererAndLauncherFlagsEvenBeforeAnyGameRecipe() throws {
+        let b = try bottle()
+        let flags = BattleNetLibrary.launchEnvironment(in: b, extra: [:])
+        let wanted = flags.merging(["WINEDLLPATH_PREPEND": "/d3dmetal/wine"]) { _, value in value }
+        func needsRestart(_ live: [String: String]) -> Bool {
+            BattleNetPlay.needsRestart(live: live, wanted: wanted, settings: b.settings)
+        }
+        XCTAssertFalse(needsRestart(wanted))
+        XCTAssertTrue(needsRestart(flags), "A WineD3D client started at logon lacks the renderer overlay")
+        for (key, value) in ["WINEDLLPATH_PREPEND": "/dxmt/wine", "GRAPHICS_BACKEND": "dxmt",
+                             "WINE_SIMULATE_WRITECOPY": "0", "WINE_LARGE_ADDRESS_AWARE": "0"] {
+            var live = wanted
+            live[key] = value
+            XCTAssertTrue(needsRestart(live), key)
+        }
+        XCTAssertFalse(needsRestart(wanted.merging(["PATH": "/unrelated"]) { _, value in value }))
+    }
+
     func testPlayReadsOnlyTheCurrentClientAndWaitsForBothUpdateSignals() throws {
         let b = try bottle()
         try folder("Games/Diablo IV", in: b)

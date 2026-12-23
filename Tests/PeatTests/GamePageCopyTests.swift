@@ -62,16 +62,48 @@ final class GamePageCopyTests: EnglishCopyTestCase {
         let items = GamePageCopy.willDo(e, recipe: recipe, applied: false, bottleRenderer: .dxvk, osMajor: 26)
         XCTAssertEqual(items.map(\.text), [
             "Use DXVK (Vulkan on Metal), the way it was verified",
-            "The Modern Direct3D 9 recipe is optional. You can apply it in Game settings.",
+            "Skip the optional Modern Direct3D 9 recipe",
         ])
         let done = GamePageCopy.willDo(e, recipe: recipe, applied: true, bottleRenderer: .dxvk, osMajor: 26)
-        XCTAssertEqual(done[1].text, "Keep the Modern Direct3D 9 recipe you applied under Game settings")
+        XCTAssertEqual(done[1].text, "Use the Modern Direct3D 9 recipe you applied")
         XCTAssertTrue(done[1].done)
         let json = #"{"id":"x","kind":"game","title":"t","optIn":true,"steps":[{"type":"note","text":"n"}]}"#
         let decoded = try JSONDecoder.peat.decode(Recipe.self, from: Data(json.utf8))
         XCTAssertTrue(decoded.isOptIn)
         let plain = try JSONDecoder.peat.decode(Recipe.self, from: Data(#"{"id":"y","kind":"game","title":"t","steps":[{"type":"note","text":"n"}]}"#.utf8))
         XCTAssertFalse(plain.isOptIn, "absent means Play applies it, as every recipe before")
+    }
+
+    func testOnlyPendingOptInRecipesHaveAnApplyButton() throws {
+        typealias Status = GamePageCopy.RecipeStatus
+        let diablo = try XCTUnwrap(BundledData.shared.recipes["diablo-iv"])
+        XCTAssertEqual(Status(diablo, applied: false), .onPlay)
+        XCTAssertEqual(Status(diablo, applied: true), .applied)
+        XCTAssertEqual(Status(diablo, applied: false, needsAttention: true), .waitingForGame)
+        XCTAssertEqual(Status(diablo, applied: false, prefersMac: true), .windowsOnly)
+        var setup = Recipe(id: "x", kind: .game, title: "Test", steps: [.winetricks(verbs: ["vcrun2022"], slow: nil)])
+        XCTAssertEqual(Status(setup, applied: false), .setupFirst)
+        for status in [Status.onPlay, .applied, .waitingForGame, .windowsOnly, .setupFirst] {
+            XCTAssertFalse(status.showsApplyButton)
+        }
+        setup.optIn = true
+        XCTAssertTrue(Status(setup, applied: false).showsApplyButton)
+        XCTAssertFalse(Status(setup, applied: true).showsApplyButton)
+    }
+
+    func testDiabloLaunchPlanDistinguishesPendingSettingsFromAppliedOnesAndNotes() throws {
+        let recipe = try XCTUnwrap(BundledData.shared.recipes["diablo-iv"])
+        func plan(_ applied: Bool) -> [GamePageCopy.WillDo] {
+            GamePageCopy.willDo(nil, recipe: recipe, applied: applied, bottleRenderer: .dxmt,
+                                recipeRenderer: recipe.gameRenderer)
+        }
+        let pending = plan(false), applied = plan(true)
+        XCTAssertFalse(pending.contains(where: \.done))
+        XCTAssertTrue(pending.contains { $0.text.contains("HB_FIBER_MIRROR") })
+        XCTAssertEqual(pending.first?.text, "The recipe will use Apple's DirectX 12 support for this game only")
+        XCTAssertEqual(applied.first?.done, true)
+        XCTAssertTrue(applied.contains { $0.text == "Use the saved value of HB_FIBER_MIRROR" && $0.done })
+        XCTAssertTrue(applied.contains { $0.isNote && !$0.done })
     }
 
     func testGameRecipeModeIsDistinctFromThePlayersChoice() throws {
@@ -109,8 +141,18 @@ final class GamePageCopyTests: EnglishCopyTestCase {
 }
 
 extension GamePageCopyTests {
+    func testD3DMetalPromptRespectsGameRecipeEvenWithoutARowRenderer() throws {
+        let diablo = try entry(#"{"id":"diablo-iv","title":"Diablo IV","status":"community","renderer":null}"#)
+        let recipe = try XCTUnwrap(BundledData.shared.recipes[diablo.id])
+        XCTAssertNil(GamePageCopy.otherWorkingRenderer(diablo))
+        XCTAssertFalse(GamePageCopy.canOfferDefaultRenderer(diablo, recipeRenderer: recipe.gameRenderer))
+        XCTAssertTrue(GamePageCopy.canOfferDefaultRenderer(diablo, recipeRenderer: nil),
+                      "A D3DMetal preference for the whole environment still allows a fallback")
+    }
+
     func testD3DMetalAskConsequenceComesFromTheRow() throws {
         let only = try entry(#"{"id":"x","title":"X","steam_appid":1,"status":"verified-local","renderer":"d3dmetal"}"#)
+        XCTAssertFalse(GamePageCopy.canOfferDefaultRenderer(only, recipeRenderer: nil))
         XCTAssertTrue(GamePageCopy.d3dMetalAsk(title: "X", entry: only).contains("no other graphics mode"))
         XCTAssertNil(GamePageCopy.otherWorkingRenderer(only))
         let alt = try entry(#"{"id":"x","title":"X","steam_appid":1,"status":"verified-local","renderer":"d3dmetal","rendererResults":{"dxvk":{"verdict":"works","detail":"slower"}}}"#)

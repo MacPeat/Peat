@@ -417,7 +417,7 @@ struct Bottle: AsyncParsableCommand {
     }
 
     struct Repair: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Re-run the Windows first boot (wineboot -u) to refresh a bottle.")
+        static let configuration = CommandConfiguration(abstract: "Refresh a bottle with wineboot -u -r without starting Windows login programs.")
         @Argument var name: String
         func run() async throws {
             let b = try BottleStore().get(name)

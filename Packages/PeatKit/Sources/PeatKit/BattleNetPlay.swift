@@ -30,7 +30,7 @@ public struct BattleNetPlay: Sendable {
         }[bottle.url] ?? []
         // IPC forwards a command, never the game recipe. Reusing an old client can
         // launch Diablo IV without its thread-priority fix and stall other Mac apps.
-        if !sawClient, !opened, !bottle.settings.gameEnvironment.isEmpty {
+        if !sawClient, !opened {
             // The Agent can outlive the client and receive its Execute request.
             let agents = ProcessTable.matchingProcesses(in: [bottle.url], including: Self.isAgent)[bottle.url] ?? []
             if !clients.isEmpty || !agents.isEmpty {
@@ -62,8 +62,14 @@ public struct BattleNetPlay: Sendable {
     }
 
     static func needsRestart(live: [String: String], wanted: [String: String], settings: BottleSettings) -> Bool {
+        // A client from Windows logon or a previous renderer can have the
+        // same game variables but lack the DLLs or Battle.net's Wine flags.
+        if live["WINEDLLPATH_PREPEND"] != wanted["WINEDLLPATH_PREPEND"]
+            || live["GRAPHICS_BACKEND"] != wanted["GRAPHICS_BACKEND"] { return true }
+        if let defaults = GameLauncher.battleNet.recipePin?.environment,
+           defaults.keys.contains(where: { live[$0] != wanted[$0] }) { return true }
         // Include variables from the previous game so they cannot leak to the next one.
-        settings.gameEnvironment.values.contains { game in
+        return settings.gameEnvironment.values.contains { game in
             game.keys.contains { live[$0] != wanted[$0] }
         }
     }

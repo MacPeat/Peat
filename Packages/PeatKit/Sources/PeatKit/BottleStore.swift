@@ -96,7 +96,7 @@ public struct BottleStore: Sendable {
         return nil
     }
 
-    /// Creates the directory + bottle.json, then runs `wineboot -u` to populate the prefix.
+    /// Creates the directory + bottle.json, then runs `wineboot -u -r` to populate the prefix.
     /// `renderer` nil starts the environment on the engine's default mode (Renderer.defaultMode).
     public func create(name rawName: String, engine: InstalledEngine, renderer: Renderer? = nil,
                        rendererPackageID: String? = nil, pinEngineVersion: Bool = false,
@@ -159,7 +159,7 @@ public struct BottleStore: Sendable {
             Self.appendLines(Self.setupDiagnostics(bottle: url, engine: engine, home: paths.home, missing: missing), to: result.log)
             _ = try? discard(url, name: name)
             if !missing.isEmpty { throw PeatError.engineDamaged(engine: engine.id, files: missing) }
-            throw PeatError.processFailed(command: "wineboot -u", status: result.exitStatus, output: "see \(result.log.path)")
+            throw PeatError.processFailed(command: "wineboot -u -r", status: result.exitStatus, output: "see \(result.log.path)")
         }
         if Task.isCancelled {
             _ = try? runner.kill()
@@ -261,7 +261,7 @@ public struct BottleStore: Sendable {
         }
         let r = try await runner.wineboot()
         guard r.exitStatus == 0 else {
-            throw PeatError.processFailed(command: "wineboot -u", status: r.exitStatus, output: "see \(r.log.path)")
+            throw PeatError.processFailed(command: "wineboot -u -r", status: r.exitStatus, output: "see \(r.log.path)")
         }
         try await ensureWoW64(runner: runner, bottle: bottle, log: r.log)
         try? await runner.setGpuIdentity()

@@ -88,12 +88,45 @@ public enum GamePageCopy {
         return L10n.translate("Steam also has a Mac version of this game, but it is 32-bit and macOS has not run those since Catalina, so Peat installs the Windows version.")
     }
 
-    /// One line of "when you press Play, Peat will".
+    /// Only opt-in recipes need a separate action. Play handles both quick
+    /// configuration and recipes that require an installation step.
+    public enum RecipeStatus: Sendable {
+        case applied, optional, onPlay, setupFirst, waitingForGame, windowsOnly
+
+        public init(_ recipe: Recipe, applied: Bool, needsAttention: Bool = false, prefersMac: Bool = false) {
+            if applied { self = .applied }
+            else if recipe.isOptIn { self = .optional }
+            else if needsAttention { self = .waitingForGame }
+            else if prefersMac { self = .windowsOnly }
+            else { self = recipe.isAutoApplicable ? .onPlay : .setupFirst }
+        }
+
+        public var showsApplyButton: Bool { self == .optional }
+
+        public var text: String {
+            switch self {
+            case .applied: L10n.translate("Recipe applied")
+            case .optional: L10n.translate("Optional recipe. Play skips it unless you apply it.")
+            case .onPlay: L10n.translate("Play applies this recipe automatically.")
+            case .setupFirst: L10n.translate("Play starts recipe setup first.")
+            case .waitingForGame: L10n.translate("Play will apply the recipe once the game is ready.")
+            case .windowsOnly: L10n.translate("Playing the Windows version will apply the recipe.")
+            }
+        }
+    }
+
+    /// One line of the launch plan. Notes describe the recipe, never a completed action.
     public struct WillDo: Equatable {
         public var text: String
         public var cost: String?
         public var done: Bool
-        public init(text: String, cost: String? = nil, done: Bool = false) { self.text = text; self.cost = cost; self.done = done }
+        public var isNote: Bool
+        public init(text: String, cost: String? = nil, done: Bool = false, isNote: Bool = false) {
+            self.text = text
+            self.cost = cost
+            self.done = done
+            self.isNote = isNote
+        }
     }
 
     /// What Play applies, in order, from the row and the recipe. `applied` means the recipe
@@ -113,7 +146,10 @@ public enum GamePageCopy {
         } else if let gameOverride {
             items.append(WillDo(text: L10n.format("Use %@ for this game (set by you); the environment stays on %@", String(describing: plainName(gameOverride)), String(describing: plainName(bottleRenderer)))))
         } else if let recipeRenderer {
-            items.append(WillDo(text: L10n.format("This game's recipe uses %@. The environment stays on %@", plainName(recipeRenderer), plainName(bottleRenderer))))
+            let text = applied
+                ? L10n.format("This game's recipe uses %@. The environment stays on %@", plainName(recipeRenderer), plainName(bottleRenderer))
+                : L10n.format("The recipe will use %@ for this game only", plainName(recipeRenderer))
+            items.append(WillDo(text: text, done: applied))
         } else if givesWay {
             // The launch switches (Renderer.direct3D12TakeOver); the plan must not promise the
             // environment's mode for a game that cannot run in it.
@@ -140,9 +176,8 @@ public enum GamePageCopy {
             // Play does not touch an opt-in recipe; the page says so rather than listing steps
             // Play will not take.
             items.append(WillDo(text: applied
-                                ? L10n.format("Keep the %@ recipe you applied under Game settings", String(describing: recipe.title))
-                                : L10n.format("The %@ recipe is optional. You can apply it in Game settings.", String(describing: recipe.title)),
-                                done: applied))
+                                ? L10n.format("Use the %@ recipe you applied", recipe.title)
+                                : L10n.format("Skip the optional %@ recipe", recipe.title), done: applied))
         } else if let recipe {
             // A route's list of switches says nothing to a reader as 28 lines (Forza Horizon 6's emulator switches).
             let variables = recipe.steps.filter { if case .environment = $0 { return true } else { return false } }.count
@@ -152,7 +187,13 @@ public enum GamePageCopy {
             for step in recipe.steps {
                 if variables > 6, case .environment = step { continue }
                 guard let text = describe(step) else { continue }
-                items.append(WillDo(text: text, cost: applied ? nil : step.slowHint, done: applied))
+                if case .note = step {
+                    items.append(WillDo(text: text, isNote: true))
+                } else if case let .environment(name, _) = step, applied {
+                    items.append(WillDo(text: L10n.format("Use the saved value of %@", name), done: true))
+                } else {
+                    items.append(WillDo(text: text, cost: applied ? nil : step.slowHint, done: applied))
+                }
             }
         }
         return items
@@ -249,6 +290,12 @@ public enum GamePageCopy {
 }
 
 extension GamePageCopy {
+    /// The environment default is an escape hatch for an environment or pin
+    /// preference. A game requesting D3DMetal needs a known working alternative.
+    public static func canOfferDefaultRenderer(_ entry: GameDBEntry?, recipeRenderer: Renderer?) -> Bool {
+        recipeRenderer != .d3dmetal && entry?.effectiveRenderer() != .d3dmetal
+    }
+
     /// The consequence sentence of the D3DMetal ask, from the row: "will not start" only when
     /// no other renderer is recorded as working, "runs faster with it" when one is.
     public static func d3dMetalAsk(title: String, entry: GameDBEntry?, recipeRenderer: Renderer? = nil) -> String {
