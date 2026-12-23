@@ -63,9 +63,9 @@ final class HighballLibraryImportTests: XCTestCase {
         XCTAssertEqual(item.engine.id, "x64-crossover26.3-r39", "A fresh import replaces a retired download within the same family")
         XCTAssertEqual(review.downloads.map(\.id), [item.engine.id])
         try XCTSkipUnless(item.canClone, "Needs a local APFS volume")
-        try review.apply(mode: .copy)
+        try review.apply()
         let copy = try BottleStore(paths: peat).get(item.name)
-        XCTAssertFalse(copy.isLinkedToHighball)
+        XCTAssertEqual(copy.url.path, peat.bottle(item.name).path)
         XCTAssertEqual(copy.settings.engineID, item.engine.id)
         XCTAssertFalse(copy.settings.engineVersionPinned)
         XCTAssertTrue(copy.settings.advertiseAVX)
@@ -85,37 +85,37 @@ final class HighballLibraryImportTests: XCTestCase {
         XCTAssertEqual(try HighballLibrary(home: highball.home, destination: peat).alreadyImported, ["Games"])
     }
 
-    func testLinkSharesWindowsButSettingsAndRemovalStayLocal() throws {
+    func testCopyAndDuplicateKeepWindowsFilesAndAbsolutePinsLocal() throws {
         var source = try makeBottle(in: highball)
         source.settings.engineID = "x64-crossover26.3-aoe4-gptk4-r8"
+        let program = "Program Files (x86)/Steam/steam.exe"
+        source.settings.pins[0].path = source.driveC.appending(path: program).path
         try source.save()
         let original = try Data(contentsOf: source.settingsURL)
         let review = try HighballLibrary(home: highball.home, destination: peat)
         XCTAssertEqual(review.environments.first?.engine.id, try BundledData.shared.defaultEngine.id)
         XCTAssertFalse(FileManager.default.fileExists(atPath: peat.home.path))
-        try review.apply(mode: .link)
+        try review.apply()
         let store = BottleStore(paths: peat)
-        var link = try store.get("Games")
-        XCTAssertTrue(link.isLinkedToHighball)
-        XCTAssertEqual(SteamLibrary.games(in: link).map(\.appid), [1466860])
-        try write("from Peat", to: link.url.appending(path: "system.reg"))
-        XCTAssertEqual(try Data(contentsOf: source.url.appending(path: "system.reg")), Data("from Peat".utf8))
+        var copy = try store.get("Games")
+        XCTAssertEqual(copy.settings.pins.first?.path, copy.driveC.appending(path: program).path)
+        try write("from Peat", to: copy.url.appending(path: "system.reg"))
+        XCTAssertEqual(try String(contentsOf: source.url.appending(path: "system.reg"), encoding: .utf8), "registry")
         try write("from Highball", to: source.driveC.appending(path: "new.txt"))
-        XCTAssertEqual(try Data(contentsOf: link.driveC.appending(path: "new.txt")), Data("from Highball".utf8))
-        link.settings.advertiseAVX = false
-        try link.save()
-        XCTAssertFalse(try store.get("Games").settings.advertiseAVX)
-        XCTAssertEqual(try Data(contentsOf: source.settingsURL), original)
-        XCTAssertTrue(try HighballLibrary(home: highball.home, destination: peat).environments.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: copy.driveC.appending(path: "new.txt").path))
+        copy.settings.advertiseAVX = false
+        try copy.save()
         let duplicate = try store.duplicate("Games")
-        XCTAssertFalse(duplicate.isLinkedToHighball)
+        XCTAssertNil(duplicate.settings.highball)
         XCTAssertFalse(duplicate.settings.advertiseAVX)
+        XCTAssertEqual(duplicate.settings.pins.first?.path, duplicate.driveC.appending(path: program).path)
         XCTAssertTrue(try store.delete("Games").isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: try XCTUnwrap(duplicate.settings.pins.first?.path)))
         XCTAssertEqual(try Data(contentsOf: source.settingsURL), original)
-        XCTAssertEqual(try Data(contentsOf: source.driveC.appending(path: "new.txt")), Data("from Highball".utf8))
+        XCTAssertEqual(try String(contentsOf: source.driveC.appending(path: "new.txt"), encoding: .utf8), "from Highball")
     }
 
-    func testEpicInstallFollowsLinkedDriveAndKeepsStoreAccountsSeparate() throws {
+    func testEpicInstallFollowsCopiedDriveAndKeepsStoreAccountsSeparate() throws {
         let source = try makeBottle("Hogwarts Legacy", in: highball)
         let install = source.driveC.appending(path: "Games/HogwartsLegacy")
         try write("game", to: install.appending(path: "game.exe"))
@@ -127,11 +127,11 @@ final class HighballLibraryImportTests: XCTestCase {
         let epic = EpicStore(paths: peat)
         try write(#"{"other":{"install_path":"/tmp/unchanged"}}"#, to: epic.configDir.appending(path: "installed.json"))
         let review = try HighballLibrary(home: highball.home, destination: peat)
-        try review.apply(mode: .link)
-        let link = try BottleStore(paths: peat).get(source.name)
-        XCTAssertEqual(epic.installRecords()?["game"], link.driveC.appending(path: "Games/HogwartsLegacy").path)
+        try review.apply()
+        let copy = try BottleStore(paths: peat).get(source.name)
+        XCTAssertEqual(epic.installRecords()?["game"], copy.driveC.appending(path: "Games/HogwartsLegacy").path)
         XCTAssertEqual(epic.installRecords()?["other"], "/tmp/unchanged")
-        XCTAssertEqual(epic.highballInstalls(in: [link]).first?.game.app_title, "Hogwarts Legacy")
+        XCTAssertEqual(epic.highballInstalls(in: [copy]).first?.game.app_title, "Hogwarts Legacy")
         XCTAssertNotNil(epic.installedManifest("game"))
         XCTAssertFalse(epic.isAuthenticated)
         XCTAssertEqual(EpicStore(paths: highball).installRecords()?["game"], install.path)
@@ -145,7 +145,7 @@ final class HighballLibraryImportTests: XCTestCase {
         let review = try HighballLibrary(home: highball.home, destination: peat)
         let existing = try makeBottle("Last", in: peat)
         let original = try Data(contentsOf: existing.settingsURL)
-        XCTAssertThrowsError(try review.apply(mode: .link))
+        XCTAssertThrowsError(try review.apply())
         XCTAssertEqual(try BottleStore(paths: peat).list().map(\.name), ["Last"])
         XCTAssertEqual(try Data(contentsOf: existing.settingsURL), original)
     }
@@ -167,17 +167,15 @@ final class HighballLibraryImportTests: XCTestCase {
         history.setHidden(true, for: "steam:2")
         let library = try LibraryImport(source: .highball, home: highball.home, destination: peat, forceFullCopy: true)
         var choice = LibraryImport.Selection(library)
-        XCTAssertEqual(choice.mode, .copy)
         choice.ids = [first.name]
         choice.trusted = true
         let selected = library.selecting(choice.ids)
         XCTAssertEqual(selected.environments.first?.sharedFolders, [#"Z:\Volumes\Extra\SteamLibrary"#])
         XCTAssertTrue(choice.canImport(selected))
         XCTAssertLessThan(try XCTUnwrap(selected.fullCopyBytes), try XCTUnwrap(library.fullCopyBytes))
-        try selected.apply(mode: choice.mode)
+        try selected.apply()
         let copy = try BottleStore(paths: peat).get(first.name)
-        XCTAssertFalse(copy.isLinked)
-        XCTAssertEqual(copy.settings.highball?.mode, .copy)
+        XCTAssertEqual(copy.settings.highball?.path, first.url.resolvingSymlinksInPath().path)
         XCTAssertNil(copy.settings.environment["WINEPREFIX"])
         XCTAssertNil(copy.settings.pins.first?.environment["WINEPREFIX"])
         XCTAssertEqual(copy.settings.gameEnvironment["steam:1"], ["GAME": "kept"])
@@ -190,28 +188,12 @@ final class HighballLibraryImportTests: XCTestCase {
         XCTAssertFalse(merged.hiddenIDs().contains("steam:2"))
     }
 
-    func testLegacyLinkWithoutIdentityStillLoadsAndCanBeRemoved() throws {
-        let original = try makeBottle(in: highball)
-        let root = peat.bottle(original.name)
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        let canonical = original.url.resolvingSymlinksInPath().path
-        var settings = original.settings
-        settings.highball = .init(path: canonical, mode: .link)
-        try Bottle(url: root, settings: settings).save()
-        try FileManager.default.createSymbolicLink(atPath: root.appending(path: ".highball-prefix").path, withDestinationPath: canonical)
-        let store = BottleStore(paths: peat)
-        XCTAssertTrue(try store.get(original.name).isLinkedToHighball)
-        try store.removeLink(original.name, source: .highball)
-        XCTAssertEqual(try Bottle.load(original.url).name, original.name)
-    }
-
     func testChangedHighballSettingsRequireASecondReview() throws {
         var original = try makeBottle(in: highball)
         let snapshot = try HighballLibrary(home: highball.home, destination: peat)
         original.settings.dllOverrides = "new-setting"
         try original.save()
-        XCTAssertThrowsError(try snapshot.apply(mode: .copy))
-        XCTAssertThrowsError(try snapshot.apply(mode: .link))
+        XCTAssertThrowsError(try snapshot.apply())
         XCTAssertFalse(FileManager.default.fileExists(atPath: peat.home.path))
     }
 }

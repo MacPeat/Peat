@@ -59,6 +59,12 @@ public enum HomeMove {
     static func move(from source: URL, to target: URL, clone: Bool,
                      progress: (_ entry: String, _ copied: Int64, _ items: Int) -> Void) throws {
         let fm = FileManager.default
+        let bottles = PeatPaths(home: source).bottles
+        if fm.fileExists(atPath: bottles.path) {
+            for directory in try BottleStore.entries(of: bottles) {
+                try MetalVRLock.session(in: directory).requireStopped()
+            }
+        }
         try fm.createDirectory(at: target, withIntermediateDirectories: true)
         // Plant the marker before the bulk copy so Spotlight does not start on a 90 GB tree mid-move.
         // A share that vetoes the name is fine: ensure() retries after relaunch, and a missing

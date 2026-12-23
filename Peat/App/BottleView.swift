@@ -579,31 +579,19 @@ private struct DeleteEnvironmentDialog: ViewModifier {
     @State private var savesSize: String?
 
     func body(content: Content) -> some View {
-        let source = state.bottles.first { $0.name == name }?.settings.linkedSource
-            ?? state.damagedBottles.first { $0.name == name }?.linkedSource
-        let linked = source != nil
-        let title = linked ? L("Remove the link to %@?") : L("Delete the %@ environment?")
         content
-            .confirmationDialog(String(format: title, name ?? ""),
+            .confirmationDialog(String(format: L("Delete the %@ environment?"), name ?? ""),
                                 isPresented: $isPresented, titleVisibility: .visible) {
-                if linked {
-                    Button(L("Remove Link"), role: .destructive) { delete(keepSaves: false) }
-                } else {
-                    Button(L("Keep saves")) { delete(keepSaves: true) }.keyboardShortcut(.defaultAction)
-                    Button(L("Delete everything"), role: .destructive) { delete(keepSaves: false) }
-                }
+                Button(L("Keep saves")) { delete(keepSaves: true) }.keyboardShortcut(.defaultAction)
+                Button(L("Delete everything"), role: .destructive) { delete(keepSaves: false) }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                if let source {
-                    Text(String(format: L("Peat will remove its link and local settings. %@ keeps the Windows environment, games and saves."), source.rawValue))
-                } else {
-                    Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Peat's save-backups folder."), $0) }
-                         ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Peat's save-backups folder."))
-                }
+                Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Peat's save-backups folder."), $0) }
+                     ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Peat's save-backups folder."))
             }
             .task(id: isPresented ? name : nil) {
                 savesSize = nil
-                guard isPresented, !linked, let name else { return }
+                guard isPresented, let name else { return }
                 let environment = state.paths.bottle(name)
                 let bytes = await Task.detached { EnvironmentSaves.bytes(environment: environment) }.value
                 savesSize = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)

@@ -8,10 +8,10 @@ public enum RuntimeFamily: String, Codable, Sendable {
 /// Stable names in bottle settings and game overrides. These identify graphics
 /// modes. The runtime adapter decides how a particular mode is activated.
 public enum GraphicsMode: String, Codable, CaseIterable, Sendable {
-    case wined3d, dxmt, mullion, d3dmetal, dxvk, vkd3d, winemetalgl
+    case wined3d, dxmt, mullion, metalvr, d3dmetal, dxvk, vkd3d, winemetalgl
 
     public var servesDirect3D12: Bool {
-        self == .d3dmetal || self == .vkd3d || self == .mullion
+        self == .d3dmetal || self == .vkd3d || self == .mullion || self == .metalvr
     }
 }
 
@@ -51,7 +51,7 @@ public struct RuntimeAdapter: Sendable {
         case .metalSharp:
             // MetalSharp calls its Mullion lane "dxmt" in GRAPHICS_BACKEND.
             switch mode {
-            case .mullion: return .builtIn(backend: "dxmt")
+            case .mullion, .metalvr: return .builtIn(backend: "dxmt")
             case .wined3d: return .builtIn(backend: "wine")
             case .dxvk, .vkd3d, .d3dmetal: return .builtIn(backend: mode.rawValue)
             case .dxmt, .winemetalgl: return nil
@@ -59,6 +59,7 @@ public struct RuntimeAdapter: Sendable {
         case .highball, .wine:
             switch mode {
             case .wined3d: return .wine
+            case .metalvr: return nil
             case .mullion, .winemetalgl: return family == .wine ? .shared : nil
             default: return family == .highball ? .engineLocal : .shared
             }

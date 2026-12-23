@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-/// Filesystem rules shared by the read-only review, both transfer modes, and duplication.
+/// Filesystem rules shared by the read-only review and the staged copy.
 enum ImportPrefix {
     struct Identity: Codable, Hashable, Sendable {
         let volume: String?
@@ -30,6 +30,18 @@ enum ImportPrefix {
     static func isLink(_ url: URL) -> Bool { kind(url) == S_IFLNK }
     static func isFile(_ url: URL) -> Bool { kind(url) == S_IFREG }
     static func isDirectory(_ url: URL) -> Bool { kind(url) == S_IFDIR }
+
+    /// Some Wine builds use a different server socket directory. Check for
+    /// Windows processes as well as an ordinary Wine server before copying.
+    static func inUse(_ prefixes: [URL]) -> Bool {
+        if prefixes.contains(where: { ProcessTable.liveServer(forPrefix: $0) != nil }) { return true }
+        return !ProcessTable.matchingProcesses(in: prefixes) { argument in
+            guard let argument else { return false }
+            let name = (argument.lowercased() as NSString).lastPathComponent
+            return name.hasSuffix(".exe") || name == "wine" || name == "wine64" ||
+                name.contains("wineserver") || name.contains("wine-preloader")
+        }.isEmpty
+    }
 
     static func existingParent(of directory: URL) -> URL {
         var target = directory
@@ -132,8 +144,7 @@ enum ImportPrefix {
             return CrossOverLibrary.windowsEntries.map { prefix.appending(path: $0) }
         case .highball:
             return try BottleStore.entries(of: prefix).filter {
-                !HomeMove.isEphemeral($0.lastPathComponent) &&
-                    ![".highball-prefix", ".crossover-prefix", Bottle.setupMarkerName].contains($0.lastPathComponent)
+                !HomeMove.isEphemeral($0.lastPathComponent) && $0.lastPathComponent != Bottle.setupMarkerName
             }
         }
     }

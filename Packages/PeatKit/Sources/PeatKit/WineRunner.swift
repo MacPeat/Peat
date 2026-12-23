@@ -40,20 +40,10 @@ public struct WineRunner: Sendable {
     public let bottle: Bottle
     var preparingWindows = false
 
-    static var linkedSetupRequired: PeatError {
-        .failed(L10n.translate("Open this linked environment in Peat to confirm Windows setup or make an independent copy."))
-    }
-
-    /// Also used by the CLI and recipes. Never let a first launch bypass
-    /// review of writes to an installation owned by another app.
+    /// The CLI and recipes also need Windows setup on first use of a copy.
     public func prepareForLaunch() async throws {
-        try bottle.checkLinkAccess()
-        guard !preparingWindows else { return }
-        if bottle.isLinked {
-            if bottle.needsImportSetup || BottleStore.needsPreflightRepair(bottle) { throw Self.linkedSetupRequired }
-        } else if bottle.needsImportSetup {
-            try await BottleStore.refreshPrefix(runner: self, bottle: bottle)
-        }
+        guard !preparingWindows, bottle.needsImportSetup else { return }
+        try await BottleStore.refreshPrefix(runner: self, bottle: bottle)
     }
 
     public init(paths: PeatPaths = PeatPaths(), engine: InstalledEngine, bottle: Bottle) {
@@ -131,7 +121,9 @@ public struct WineRunner: Sendable {
 
     /// The header lines for those switches, in name order, short values only.
     static func headerSwitchLines(_ env: [String: String]) -> String {
-        env.keys.sorted().filter { key in headerSwitchNames.contains(key) || headerSwitchPrefixes.contains { key.hasPrefix($0) } }
+        env.keys.sorted().filter { key in
+            key != "DXMT_RUNTIME_DIR" && (headerSwitchNames.contains(key) || headerSwitchPrefixes.contains { key.hasPrefix($0) })
+        }
             .compactMap { key in env[key].flatMap { $0.count <= 200 ? "# \(key)=\($0)\n" : nil } }
             .joined()
     }
@@ -194,6 +186,7 @@ public struct WineRunner: Sendable {
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> LaunchResult {
         await PrefixStops.waitUntilStopped(bottle.url)
+        try requireMetalVRServer(for: renderer)
         try await prepareForLaunch()
         try paths.ensure()
         // A boot that died halfway would leave the bottle's real .NET shim set aside (see
@@ -244,6 +237,8 @@ public struct WineRunner: Sendable {
             !$0.key.hasPrefix("LSFGM_") && $0.key != "DISABLE_LSFGM"
         }
         var processEnvironment = inherited.merging(env) { $1 }
+        // Use the registered OpenXR runtime even for loaders that honor a host override.
+        if resolved.renderer == .metalvr { processEnvironment["XR_RUNTIME_JSON"] = nil }
         processEnvironment[SteamRestart.customEnvironmentKeysMarker] = nil
         if let program = args.first, program.lowercased() == "steam.exe" || Self.isSteamExecutable(program) {
             processEnvironment[SteamRestart.customEnvironmentKeysMarker] = SteamRestart.encodeCustomEnvironmentKeys(
@@ -363,6 +358,7 @@ public struct WineRunner: Sendable {
     public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         // A stop still running in this prefix would end this launch with it (see PrefixStops).
         await PrefixStops.waitUntilStopped(bottle.url)
+        try requireMetalVRServer(for: renderer)
         try await prepareForLaunch()
         let extraEnvironment = BattleNetLibrary.startsClient(executable, arguments: arguments, in: bottle)
             ? BattleNetLibrary.launchEnvironment(in: bottle, extra: extraEnvironment) : extraEnvironment
@@ -469,7 +465,7 @@ public struct WineRunner: Sendable {
         // this engine cannot run it, the environment's mode applies (and degrades in turn if it
         // must), with a note, rather than a launch that dies before Wine (#61).
         var renderer = pin.renderer
-        if let wanted = renderer, let why = wanted.unavailableReason(in: engine) {
+        if let wanted = renderer, wanted != .metalvr, let why = wanted.unavailableReason(in: engine) {
             onOutput?("note: \(pin.name) asks for \(Renderer.displayName(wanted)), but \(why) Using the environment's mode.")
             renderer = nil
         }
@@ -568,8 +564,6 @@ public struct WineRunner: Sendable {
     }
 
     public func wineboot(force: Bool = false) async throws -> LaunchResult {
-        if bottle.isLinked && !preparingWindows { throw Self.linkedSetupRequired }
-        try bottle.checkLinkAccess()
         let aside = try Self.setAsideForeignMscoree(engine: engine, bottle: bottle)
         defer { if aside { Self.restoreMscoree(bottle: bottle) } }
         // Keep prefix updates and RunOnce installers, but skip Windows logon
@@ -624,7 +618,6 @@ public struct WineRunner: Sendable {
     }
 
     public func kill() throws -> [pid_t] {
-        try bottle.checkLinkAccess()
         PrefixStops.begin(bottle.url)
         defer { PrefixStops.end(bottle.url) }
         let env = try bottle.environment(engine: engine, renderer: .wined3d)
@@ -788,7 +781,7 @@ public struct WineRunner: Sendable {
     /// rewrites every other setting as it stood then, so a second sync in the same launch would
     /// revert the marker the first one just wrote.
     private func markSynced(_ apply: (inout BottleSettings) -> Void) {
-        guard var fresh = try? Bottle.load(bottle.directory) else { return }
+        guard var fresh = try? Bottle.load(bottle.url) else { return }
         apply(&fresh.settings)
         try? fresh.save()
     }

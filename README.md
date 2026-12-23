@@ -28,7 +28,8 @@ Peat is free and open source.
 Peat requires an **Apple silicon Mac running macOS 27 or later**.
 
 [Installation and updates](https://macpeat.github.io/peat-website/docs/install/) ·
-[Import a CrossOver or Highball library](https://macpeat.github.io/peat-website/vs/)
+[Import a CrossOver or Highball library](https://macpeat.github.io/peat-website/vs/) ·
+[Play OpenXR games with MetalVR](docs/metalvr.md)
 
 <details>
 <summary>Build Peat from source with Xcode 27 or later</summary>

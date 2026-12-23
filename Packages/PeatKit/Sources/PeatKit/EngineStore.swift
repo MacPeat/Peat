@@ -623,6 +623,7 @@ public struct InstalledEngine: Sendable {
     /// Whether the engine carries a renderer at all, licence aside: D3DMetal ships inside the
     /// runtime template and `rendererDir` hides it until the licence is accepted.
     public func ships(_ name: String) -> Bool {
+        if name == Renderer.metalvr.rawValue { return metalVR != nil }
         if manifest.family == .metalSharp {
             guard let mode = Renderer(rawValue: name) else { return false }
             return manifest.adapter.source(for: mode) != nil

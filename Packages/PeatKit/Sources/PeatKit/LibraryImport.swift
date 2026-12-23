@@ -16,7 +16,6 @@ public struct LibraryImport: Sendable {
         }
     }
 
-    public enum Mode: String, Codable, Sendable { case copy, link }
     public enum CopyMethod: Equatable, Sendable {
         case clone
         case full(bytes: Int64)
@@ -35,15 +34,7 @@ public struct LibraryImport: Sendable {
 
     public struct Origin: Codable, Sendable, Equatable {
         public let path: String
-        public let mode: Mode
-        // Existing Highball links have only path and mode.
-        let identity: ImportPrefix.Identity?
-
-        init(path: String, mode: Mode, identity: ImportPrefix.Identity? = nil) {
-            self.path = path
-            self.mode = mode
-            self.identity = identity
-        }
+        let identity: ImportPrefix.Identity
     }
 
     public struct Environment: Identifiable, Sendable {
@@ -64,28 +55,19 @@ public struct LibraryImport: Sendable {
         fileprivate let highballData: Data?
     }
 
-    /// The two confirmations have different meanings. Neither survives a
-    /// change in the set of environments, import mode or reviewed location.
+    /// Trust applies only to the reviewed folders and selected environments.
     public struct Selection: Sendable {
         private let reviewID: UUID?
-        public var ids: Set<String> { didSet { if ids != oldValue { resetConsent() } } }
-        public var mode: Mode = .copy { didSet { if mode != oldValue { resetConsent() } } }
+        public var ids: Set<String> { didSet { if ids != oldValue { trusted = false } } }
         public var trusted = false
-        public var acknowledgedLink = false
 
         public init(_ review: LibraryImport? = nil) {
             reviewID = review?.reviewID
             ids = Set(review?.environments.map(\.id) ?? [])
         }
 
-        private mutating func resetConsent() {
-            trusted = false
-            acknowledgedLink = false
-        }
-
         public func canImport(_ review: LibraryImport) -> Bool {
-            reviewID == review.reviewID && !ids.isEmpty && trusted
-                && (mode == .link ? acknowledgedLink : review.copyIssue == nil)
+            reviewID == review.reviewID && !ids.isEmpty && trusted && review.copyIssue == nil
                 && ids == Set(review.environments.map(\.id))
         }
     }
@@ -250,16 +232,15 @@ public struct LibraryImport: Sendable {
         return proposed
     }
 
-    /// Also recognize a moved original, so a disconnected link can be
-    /// reconnected without creating a second reference to the same prefix.
+    /// Recognize a previously copied environment even if the original moved.
     private struct ImportedSources {
         let paths: Set<String>
         let identities: Set<ImportPrefix.Identity>
 
         init(_ entries: [URL]) {
-            let origins = entries.compactMap { try? Bottle.readSettings(in: $0).importOrigin }
+            let origins = entries.compactMap { try? Bottle.load($0).settings.importOrigin }
             paths = Set(origins.map(\.path) + entries.map { $0.resolvingSymlinksInPath().path })
-            identities = Set(origins.compactMap(\.identity))
+            identities = Set(origins.map(\.identity))
         }
 
         func contains(_ prefix: URL, _ identity: ImportPrefix.Identity) -> Bool {
@@ -267,27 +248,25 @@ public struct LibraryImport: Sendable {
         }
     }
 
-    static func availableSpace(at target: URL) -> Int64? {
+    private static func availableSpace(at target: URL) -> Int64? {
         let attributes = try? FileManager.default.attributesOfFileSystem(forPath: target.path)
         return (attributes?[.systemFreeSize] as? NSNumber)?.int64Value
     }
 
-    public func checkReady(mode: Mode) throws {
+    public func checkReady() throws {
         guard !environments.isEmpty else { throw PeatError.failed(L10n.translate("Select a Windows environment.")) }
         try ImportPrefix.checkLocation(home, destination: destination)
         try checkIdle()
-        if mode == .copy {
-            let target = ImportPrefix.existingParent(of: destination.bottles)
-            if let issue = copyIssue ?? spaceIssue(free: Self.availableSpace(at: target)) { throw PeatError.failed(issue) }
-            for item in environments {
-                try Task.checkCancellation()
-                switch item.copyMethod {
-                case .clone:
-                    guard HomeMove.sameLocalVolume(item.prefix, target) else { throw ReviewRequired.cloneUnavailable }
-                case .full(let bytes):
-                    guard try ImportPrefix.copySize(item.prefix, source: source) == bytes else { throw ReviewRequired.sizeChanged }
-                case nil: throw ImportPrefix.changed
-                }
+        let target = ImportPrefix.existingParent(of: destination.bottles)
+        if let issue = copyIssue ?? spaceIssue(free: Self.availableSpace(at: target)) { throw PeatError.failed(issue) }
+        for item in environments {
+            try Task.checkCancellation()
+            switch item.copyMethod {
+            case .clone:
+                guard HomeMove.sameLocalVolume(item.prefix, target) else { throw ReviewRequired.cloneUnavailable }
+            case .full(let bytes):
+                guard try ImportPrefix.copySize(item.prefix, source: source) == bytes else { throw ReviewRequired.sizeChanged }
+            case nil: throw ImportPrefix.changed
             }
         }
         try validateSources()
@@ -306,7 +285,7 @@ public struct LibraryImport: Sendable {
         for item in environments {
             try Task.checkCancellation()
             try ImportPrefix.checkLocation(item.prefix, destination: destination)
-            guard item.source.directory.resolvingSymlinksInPath().path == item.prefix.path,
+            guard item.source.url.resolvingSymlinksInPath().path == item.prefix.path,
                   try ImportPrefix.Identity(item.prefix) == item.identity,
                   !imported.contains(item.prefix, item.identity),
                   !ImportPrefix.exists(destination.bottle(item.name)) else { throw ImportPrefix.changed }
@@ -324,9 +303,9 @@ public struct LibraryImport: Sendable {
     }
 
     /// The caller installs only the selected catalog downloads. Stage all
-    /// environments before publishing any, with settings in Peat in either mode.
-    public func apply(mode: Mode, progress: (Int64) -> Void = { _ in }) throws {
-        try checkReady(mode: mode)
+    /// copies and their settings before publishing any.
+    public func apply(progress: (Int64) -> Void = { _ in }) throws {
+        try checkReady()
         let fm = FileManager.default
         let paths = destination
         let catalog = try BundledData.shared
@@ -339,24 +318,15 @@ public struct LibraryImport: Sendable {
             try Task.checkCancellation()
             let folder = stage.appending(path: item.name, directoryHint: .isDirectory)
             let final = paths.bottle(item.name)
-            switch mode {
-            case .copy:
-                guard let method = item.copyMethod else { throw ImportPrefix.changed }
-                try ImportPrefix.copy(item.prefix, to: folder, source: source, method: method, progress: progress)
-            case .link:
-                try fm.createDirectory(at: folder, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
-                try fm.createSymbolicLink(atPath: Bottle.link(in: folder, source: source).path, withDestinationPath: item.prefix.path)
-            }
+            guard let method = item.copyMethod else { throw ImportPrefix.changed }
+            try ImportPrefix.copy(item.prefix, to: folder, source: source, method: method, progress: progress)
             var settings = item.source.settings
-            // These are assigned by Peat at launch. Never carry an absolute
-            // prefix from Highball into a pin or an independent duplicate.
-            for key in ["WINEPREFIX", "PEAT_LINK_OWNER"] {
-                settings.environment[key] = nil
-                for id in settings.gameEnvironment.keys { settings.gameEnvironment[id]?[key] = nil }
-                for i in settings.pins.indices { settings.pins[i].environment[key] = nil }
-            }
+            // Peat assigns the local prefix at launch. Discard absolute overrides from Highball.
+            settings.environment["WINEPREFIX"] = nil
+            for id in settings.gameEnvironment.keys { settings.gameEnvironment[id]?["WINEPREFIX"] = nil }
+            for i in settings.pins.indices { settings.pins[i].environment["WINEPREFIX"] = nil }
             settings.name = item.name
-            let origin = Origin(path: item.prefix.path, mode: mode, identity: item.identity)
+            let origin = Origin(path: item.prefix.path, identity: item.identity)
             switch source {
             case .crossOver: settings.crossOver = origin
             case .highball: settings.highball = origin
@@ -370,8 +340,7 @@ public struct LibraryImport: Sendable {
             }) {
                 settings.engineVersionPinned = true
             }
-            let prefix = mode == .link ? Bottle.link(in: final, source: source) : final
-            Self.rebasePins(&settings, from: [item.source.url, item.prefix], to: prefix)
+            Self.rebasePins(&settings, from: [item.source.url, item.prefix], to: final)
             let bottle = Bottle(url: folder, settings: settings)
             try bottle.save()
             if item.needsSetup { try bottle.markImportSetupPending() }
@@ -410,7 +379,7 @@ public struct LibraryImport: Sendable {
         let highball = PeatPaths(home: home)
         let epic = EpicStore(paths: paths)
         try EpicStore.withInstalledLock(epic.configDir) {
-            var metadata = try epic.highballRecords(from: highball, environments: environments, mode: mode)
+            var metadata = try epic.highballRecords(from: highball, environments: environments)
             let names = Dictionary(uniqueKeysWithValues: environments.map { ($0.id, $0.name) })
             if let history = try LibraryStore(paths: paths).importedHistory(from: highball, names: names) {
                 metadata.append(history)

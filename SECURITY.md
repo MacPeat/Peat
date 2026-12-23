@@ -25,9 +25,9 @@ The **Allow custom engine manifests** switch in **Settings → Engines** covers 
 
 ## Highball libraries
 
-Only import a library you trust. Both modes include Windows programs, launch arguments, environment variables, registry entries and saved launcher sign-ins. Peat reads the source to prepare the review, installs missing Wine builds from Peat’s catalog and keeps its store account files separate. The importer leaves Highball’s Mac tools, engines and app tokens in place.
+Only import a library you trust. A copy can include Windows programs, launch arguments, environment variables, registry entries and saved launcher sign-ins. Peat reads the source to prepare the review, installs missing Wine builds from Peat’s catalog and keeps its store account files separate. The importer leaves Highball’s Mac tools, engines and app tokens in place.
 
-An APFS copy isolates changes inside the copied Windows environment. Existing links to external drives and Mac folders still point to those files. A live link shares the entire Windows prefix, including changes to sessions, updates and uninstalls. Quit the other app before using a linked environment.
+Quit the source app and its Windows programs before importing. Peat copies each Windows drive and registry into its own environment. Existing links to external drives and Mac folders still point to those files, so changes there can affect both apps.
 
 ## Builds and updates
 

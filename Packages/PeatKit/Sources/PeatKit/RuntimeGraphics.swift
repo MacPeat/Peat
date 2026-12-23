@@ -78,7 +78,7 @@ extension InstalledEngine {
         return canRun(next) ? next : Renderer.fallback(for: current, in: self)
     }
 
-    static let backendOrder: [Renderer] = [.dxmt, .mullion, .dxvk, .vkd3d, .d3dmetal, .winemetalgl, .wined3d]
+    static let backendOrder: [Renderer] = [.dxmt, .mullion, .metalvr, .dxvk, .vkd3d, .d3dmetal, .winemetalgl, .wined3d]
 
     /// Launch and repair decisions only consider backends that are present.
     public var graphicsModes: [Renderer] {
@@ -145,6 +145,8 @@ extension EngineManifest {
         let resolver = resolver(packages: packages)
         return InstalledEngine.backendOrder.compactMap { mode in
             guard let source = adapter.source(for: mode) else { return nil }
+            // VR needs both halves of an installed runtime and an explicit headset session.
+            if mode == .metalvr, engine?.metalVR == nil { return nil }
             let gate = Self.gatedRenderers[mode.rawValue]
             let needsLicense = gate.map { !(engine?.hasAccepted($0) ?? store.hasAccepted($0)) } ?? false
             if source == .shared {

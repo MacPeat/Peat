@@ -80,33 +80,21 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: first.appending(path: "bottle.json").path))
     }
 
-    func testDefaultAndAcknowledgmentResetForEveryModeOrSelectionChange() throws {
+    func testTrustAppliesOnlyToTheReviewedSelection() throws {
         try makeBottle()
         try makeBottle("Second")
         let all = try review(full: true)
         XCTAssertEqual(LibraryImport.Source.allCases.first, .crossOver)
         var selection = LibraryImport.Selection(all)
-        XCTAssertEqual(selection.mode, .copy)
         XCTAssertFalse(selection.canImport(all))
         selection.trusted = true
         XCTAssertTrue(selection.canImport(all))
         XCTAssertFalse(try selection.canImport(review(full: true)), "Consent is scoped to one review, even with identical names.")
-        selection.mode = .link
-        XCTAssertFalse(selection.trusted)
-        selection.trusted = true
-        XCTAssertFalse(selection.canImport(all))
-        selection.acknowledgedLink = true
-        XCTAssertTrue(selection.canImport(all))
         selection.ids.remove("Second")
         XCTAssertFalse(selection.trusted)
-        XCTAssertFalse(selection.acknowledgedLink)
-        selection.acknowledgedLink = true
         selection.trusted = true
         XCTAssertFalse(selection.canImport(all))
         XCTAssertTrue(selection.canImport(all.selecting(selection.ids)))
-        selection.mode = .copy
-        XCTAssertFalse(selection.trusted)
-        XCTAssertFalse(selection.acknowledgedLink)
         selection.ids = []
         selection.trusted = true
         XCTAssertFalse(selection.canImport(all.selecting([])))
@@ -114,7 +102,7 @@ final class CrossOverLibraryImportTests: XCTestCase {
 
     func testFirstRecipeUpdatesWindowsWithoutStartingLogonProgramsEvenOnRetry() async throws {
         let original = try makeBottle("Diablo IV")
-        try review().apply(mode: .copy)
+        try review().apply()
         let copy = try store.get("Diablo IV")
         let catalog = try BundledData.shared
         let recipe = try XCTUnwrap(catalog.recipes["diablo-iv"])
@@ -149,7 +137,7 @@ final class CrossOverLibraryImportTests: XCTestCase {
         let original = try makeBottle("Diablo IV")
         let program = "Program Files (x86)/Battle.net/Battle.net Launcher.exe"
         try write(image(0x014c), to: original.appending(path: "drive_c/" + program))
-        try review().apply(mode: .copy)
+        try review().apply()
         var copy = try store.get("Diablo IV")
         let pin = try XCTUnwrap(GameLauncher.battleNet.installedPin(in: copy))
         XCTAssertEqual(pin.environment["WINE_SIMULATE_WRITECOPY"], "1")
@@ -174,12 +162,12 @@ final class CrossOverLibraryImportTests: XCTestCase {
         let chosen = try review().selecting(["Games"])
         let item = try XCTUnwrap(chosen.environments.first)
         XCTAssertEqual(item.name, "Games (CrossOver)")
-        try chosen.apply(mode: .copy)
+        try chosen.apply()
         let copy = try store.get(item.name)
-        XCTAssertFalse(copy.isLinked)
+        XCTAssertEqual(copy.url.path, peat.bottle(item.name).path)
         XCTAssertTrue(copy.needsImportSetup)
         XCTAssertNil(copy.settings.highball)
-        XCTAssertEqual(copy.settings.crossOver?.mode, .copy)
+        XCTAssertEqual(copy.settings.crossOver?.path, original.resolvingSymlinksInPath().path)
         XCTAssertTrue(copy.settings.environment.isEmpty)
         XCTAssertFalse(copy.settings.rendererExplicit)
         XCTAssertEqual(try review().alreadyImported, ["Games"])
@@ -199,18 +187,19 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertNotNil(GameLauncher.steam.installedPin(in: copy))
     }
 
-    func testProfileAliasPreservesExistingUsersAndIsDeferredForLiveLinks() throws {
+    func testProfileAliasPreservesExistingUsersAndOnlyChangesTheCopy() throws {
         let original = try makeBottle()
         let users = original.appending(path: "drive_c/users")
         try write("personal", to: users.appending(path: "local/existing.txt"))
-        try review().apply(mode: .link)
-        let link = try store.get("Games")
+        try review().apply()
+        let copy = try store.get("Games")
+        let copiedUsers = copy.driveC.appending(path: "users")
+        try CrossOverLibrary.prepareProfile(in: copy.url, login: "local")
+        XCTAssertEqual(try String(contentsOf: copiedUsers.appending(path: "local/existing.txt"), encoding: .utf8), "personal")
+        try CrossOverLibrary.prepareProfile(in: copy.url, login: "player")
+        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: copiedUsers.appending(path: "player").path), "crossover")
+        XCTAssertEqual(try String(contentsOf: copiedUsers.appending(path: "player/AppData/Local/game/save.dat"), encoding: .utf8), "original")
         XCTAssertEqual(try fm.contentsOfDirectory(atPath: users.path).sorted(), ["crossover", "local"])
-        try CrossOverLibrary.prepareProfile(in: link.url, login: "local")
-        XCTAssertEqual(try String(contentsOf: users.appending(path: "local/existing.txt"), encoding: .utf8), "personal")
-        try CrossOverLibrary.prepareProfile(in: link.url, login: "player")
-        XCTAssertEqual(try fm.destinationOfSymbolicLink(atPath: users.appending(path: "player").path), "crossover")
-        XCTAssertEqual(try String(contentsOf: users.appending(path: "player/AppData/Local/game/save.dat"), encoding: .utf8), "original")
     }
 
     func testFullCopyHasAnEstimateAndRejectsAnUnreviewedSizeChange() throws {
@@ -222,13 +211,13 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertNotNil(first.spaceIssue(free: 0))
         XCTAssertNil(first.spaceIssue(free: first.fullCopyBytes))
         try write("a different length", to: original.appending(path: save))
-        XCTAssertThrowsError(try first.apply(mode: .copy)) { error in
+        XCTAssertThrowsError(try first.apply()) { error in
             XCTAssertEqual(error as? LibraryImport.ReviewRequired, .sizeChanged)
         }
         XCTAssertFalse(fm.fileExists(atPath: peat.bottle("Games").path))
         let next = try review(full: true)
         var total: Int64 = 0
-        try next.apply(mode: .copy) { total += $0 }
+        try next.apply { total += $0 }
         XCTAssertEqual(total, next.fullCopyBytes)
         let copy = try store.get("Games")
         XCTAssertEqual(try String(contentsOf: copy.url.appending(path: save), encoding: .utf8), "a different length")
@@ -245,58 +234,66 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertEqual(data.withUnsafeBytes {
             setxattr(stub.path, WineReparsePoint.attribute, $0.baseAddress, data.count, 0, XATTR_NOFOLLOW)
         }, 0)
-        try review(full: true).apply(mode: .copy)
+        try review(full: true).apply()
         let copy = try store.get("Games")
         XCTAssertEqual(WineReparsePoint.read(at: copy.driveC.appending(path: "current?"))?.target, "version-1")
     }
 
-    func testLiveLinkSharesDataKeepsSettingsLocalAndDuplicatesSafely() throws {
+    func testMovingTheSourceDoesNotBreakTheCopyOrOfferItTwice() throws {
         let original = try makeBottle()
-        let config = try Data(contentsOf: original.appending(path: "cxbottle.conf"))
-        try review().apply(mode: .link)
-        var link = try store.get("Games")
-        XCTAssertEqual(link.settings.linkedSource, .crossOver)
-        XCTAssertFalse(link.isLinkedToHighball)
-        XCTAssertTrue(link.needsImportSetup)
-        XCTAssertFalse(fm.fileExists(atPath: original.appending(path: Bottle.setupMarkerName).path))
-        link.settings.advertiseAVX = true
-        try link.save()
-        XCTAssertTrue(try store.get("Games").settings.advertiseAVX)
-        XCTAssertFalse(fm.fileExists(atPath: original.appending(path: "bottle.json").path))
-        try write("shared", to: link.url.appending(path: save))
-        XCTAssertEqual(try String(contentsOf: original.appending(path: save), encoding: .utf8), "shared")
-        let copy = try store.duplicate("Games")
-        XCTAssertFalse(copy.isLinked)
-        XCTAssertNil(copy.settings.crossOver)
-        XCTAssertTrue(copy.needsImportSetup)
-        try write("independent", to: copy.url.appending(path: save))
-        XCTAssertEqual(try String(contentsOf: copy.driveC.appending(path: "alias"), encoding: .utf8), "independent")
-        XCTAssertThrowsError(try store.removeLink(copy.name, source: .crossOver))
-        try store.removeLink("Games", source: .crossOver)
-        XCTAssertEqual(try Data(contentsOf: original.appending(path: "cxbottle.conf")), config)
-        XCTAssertEqual(try String(contentsOf: original.appending(path: save), encoding: .utf8), "shared")
-        XCTAssertEqual(try store.list().map(\.name), [copy.name])
-    }
-
-    func testOfflineLinkRejectsReplacementAndCanReconnectOrDetach() throws {
-        let original = try makeBottle()
-        try review().apply(mode: .link)
-        let linked = try store.get("Games")
+        try review().apply()
         let moved = root.appending(path: "Same bottle")
         try fm.moveItem(at: original, to: moved)
         XCTAssertEqual(try review(moved).alreadyImported, ["Same bottle"])
+        let copy = try store.get("Games")
+        XCTAssertTrue(copy.needsImportSetup)
+        XCTAssertFalse(fm.fileExists(atPath: moved.appending(path: Bottle.setupMarkerName).path))
+        try write("Peat", to: copy.url.appending(path: save))
+        let duplicate = try store.duplicate("Games")
+        XCTAssertNil(duplicate.settings.crossOver)
+        XCTAssertTrue(duplicate.needsImportSetup)
+        XCTAssertTrue(try store.delete("Games").isEmpty)
+        XCTAssertEqual(try String(contentsOf: duplicate.driveC.appending(path: "alias"), encoding: .utf8), "Peat")
+        XCTAssertEqual(try String(contentsOf: moved.appending(path: save), encoding: .utf8), "original")
+        XCTAssertEqual(try review(moved).environments.map(\.id), ["Same bottle"])
+    }
+
+    func testPreviousLiveLinkAllowsReimportWithoutChangingOriginalSaves() throws {
+        let original = try makeBottle()
+        let linked = peat.bottle("Games")
+        // Peat 0.5.0 kept settings locally and linked the whole Windows prefix.
+        let settings = try BottleSettings(name: "Games", engineID: BundledData.shared.defaultEngine.id)
+        var json = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder.peat.encode(settings)) as? [String: Any])
+        let identity = try JSONEncoder.peat.encode(ImportPrefix.Identity(original))
+        json["crossOver"] = ["path": original.path, "mode": "link", "identity": try JSONSerialization.jsonObject(with: identity)]
+        try write(JSONSerialization.data(withJSONObject: json), to: linked.appending(path: "bottle.json"))
+        try fm.createSymbolicLink(at: linked.appending(path: ".crossover-prefix"), withDestinationURL: original)
+
         XCTAssertTrue(try store.list().isEmpty)
-        XCTAssertEqual(try store.damaged().first?.linkedSource, .crossOver)
-        try makeBottle()
+        XCTAssertEqual(try store.damaged().map(\.name), ["Games"])
+        let replacement = try review()
+        XCTAssertEqual(replacement.environments.map(\.name), ["Games (CrossOver)"])
+        try replacement.apply()
+        let copy = try store.get("Games (CrossOver)")
+        try write("Peat save", to: copy.url.appending(path: save))
+        XCTAssertTrue(try store.delete("Games").isEmpty)
+        XCTAssertEqual(try String(contentsOf: original.appending(path: save), encoding: .utf8), "original")
+        XCTAssertEqual(try String(contentsOf: copy.url.appending(path: save), encoding: .utf8), "Peat save")
+    }
+
+    func testAnImportRequiresItsOwnWindowsDrive() throws {
+        let original = try makeBottle()
+        try review().apply()
+        let copy = try store.get("Games")
+        try fm.moveItem(at: copy.driveC, to: root.appending(path: "offline"))
         XCTAssertThrowsError(try store.get("Games"))
-        XCTAssertThrowsError(try linked.checkLinkAccess())
-        XCTAssertThrowsError(try store.reconnect("Games", to: original))
-        try store.reconnect("Games", to: moved)
-        XCTAssertEqual(try store.get("Games").url.resolvingSymlinksInPath().path, moved.resolvingSymlinksInPath().path)
-        try fm.moveItem(at: moved, to: root.appending(path: "offline"))
-        try store.removeLink("Games", source: .crossOver)
-        XCTAssertTrue(try store.damaged().isEmpty)
-        XCTAssertTrue(fm.fileExists(atPath: original.appending(path: save).path))
+        XCTAssertTrue(try store.list().isEmpty)
+        XCTAssertEqual(try review().environments.map(\.id), ["Games"])
+        try fm.createSymbolicLink(at: copy.driveC, withDestinationURL: original.appending(path: "drive_c"))
+        XCTAssertThrowsError(try store.get("Games"))
+        XCTAssertEqual(try store.damaged().map(\.name), ["Games"])
+        XCTAssertTrue(try store.delete("Games").isEmpty)
+        XCTAssertEqual(try String(contentsOf: original.appending(path: save), encoding: .utf8), "original")
     }
 
     func testInvalidTemplatesRedirectsAndUntrustedSettingsAreSkipped() throws {
@@ -319,7 +316,7 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertTrue(all.environments.isEmpty)
         XCTAssertEqual(all.unavailable.count, 7)
         XCTAssertEqual(all.reasons.count, 7)
-        XCTAssertThrowsError(try all.apply(mode: .link))
+        XCTAssertThrowsError(try all.apply())
         XCTAssertFalse(fm.fileExists(atPath: peat.home.path))
     }
 
@@ -335,34 +332,15 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertFalse(fm.fileExists(atPath: first.appending(path: "new").path))
         try fm.moveItem(at: first, to: root.appending(path: "moved"))
         try makeBottle()
-        for mode in [LibraryImport.Mode.link, .copy] {
-            XCTAssertThrowsError(try checked.apply(mode: mode))
-            XCTAssertTrue(try store.list().isEmpty)
-        }
-    }
-
-    func testPendingLinkedLaunchAndRepairNeedExplicitAppConsent() async throws {
-        try makeBottle()
-        try review().apply(mode: .link)
-        let link = try store.get("Games")
-        let engine = try InstalledEngine(manifest: BundledData.shared.defaultEngine, root: root.appending(path: "missing"))
-        let runner = WineRunner(paths: peat, engine: engine, bottle: link)
-        do {
-            try await runner.prepareForLaunch()
-            XCTFail("No background setup of links")
-        } catch { XCTAssertEqual(String(describing: error), WineRunner.linkedSetupRequired.description) }
-        do {
-            try await BottleStore.refreshPrefix(runner: runner, bottle: link)
-            XCTFail("A CLI repair must not update shared files")
-        } catch { XCTAssertEqual(String(describing: error), WineRunner.linkedSetupRequired.description) }
-        XCTAssertTrue(link.needsImportSetup)
+        XCTAssertThrowsError(try checked.apply())
+        XCTAssertTrue(try store.list().isEmpty)
     }
 
     func testCancellationDuringCopyDiscardsStagingAndKeepsSource() async throws {
         let original = try makeBottle()
         let selection = try review(full: true)
         let operation = Task.detached {
-            try selection.apply(mode: .copy) { _ in
+            try selection.apply { _ in
                 withUnsafeCurrentTask { $0?.cancel() }
             }
         }
@@ -380,7 +358,7 @@ final class CrossOverLibraryImportTests: XCTestCase {
         let incoming = try review(full: true)
         let conflict = peat.bottle("B").appending(path: "existing")
         var collided = false
-        XCTAssertThrowsError(try incoming.apply(mode: .copy) { _ in
+        XCTAssertThrowsError(try incoming.apply { _ in
             if !collided {
                 collided = true
                 try? self.write("existing", to: conflict)
@@ -391,12 +369,10 @@ final class CrossOverLibraryImportTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: conflict, encoding: .utf8), "existing")
     }
 
-    func testRunningSourceBlocksImportLinkedUseAndLinkRemoval() throws {
+    func testOnlySelectedRunningSourcesBlockImport() throws {
         let original = try makeBottle()
         try makeBottle("Second")
         let all = try review()
-        try all.selecting(["Games"]).apply(mode: .link)
-        let link = try store.get("Games")
         let program = root.appending(path: "fixture.exe")
         try fm.copyItem(at: URL(fileURLWithPath: "/bin/sleep"), to: program)
         let p = Process()
@@ -405,29 +381,9 @@ final class CrossOverLibraryImportTests: XCTestCase {
         p.environment = ["WINEPREFIX": original.path]
         try p.run()
         defer { if p.isRunning { p.terminate() }; p.waitUntilExit() }
-        XCTAssertThrowsError(try link.checkLinkAccess())
-        XCTAssertThrowsError(try store.removeLink(link.name, source: .crossOver))
-        let elsewhere = PeatPaths(home: root.appending(path: "Second Peat"))
-        let incoming = try LibraryImport(source: .crossOver, home: original, destination: elsewhere)
-        XCTAssertThrowsError(try incoming.apply(mode: .copy))
-        XCTAssertThrowsError(try incoming.apply(mode: .link))
-        XCTAssertNoThrow(try all.selecting(["Second"]).checkReady(mode: .copy))
-    }
-
-    func testMakingAnIndependentCopyRechecksTheReviewedSize() throws {
-        let original = try makeBottle()
-        try review().apply(mode: .link)
-        let link = try store.get("Games")
-        let first = try store.linkedCopyMethod(for: link, forceFull: true)
-        try write("larger save after review", to: original.appending(path: save))
-        XCTAssertThrowsError(try store.duplicate(link.name, reviewedLinkCopy: first)) { error in
-            XCTAssertEqual(error as? LibraryImport.ReviewRequired, .sizeChanged)
-        }
-        let second = try store.linkedCopyMethod(for: link, forceFull: true)
-        let independent = try store.duplicate(link.name, reviewedLinkCopy: second)
-        XCTAssertFalse(independent.isLinked)
-        XCTAssertTrue(independent.needsImportSetup)
-        try write("new save", to: independent.url.appending(path: save))
-        XCTAssertEqual(try String(contentsOf: original.appending(path: save), encoding: .utf8), "larger save after review")
+        XCTAssertThrowsError(try all.apply())
+        XCTAssertThrowsError(try all.selecting(["Games"]).checkReady())
+        XCTAssertNoThrow(try all.selecting(["Second"]).checkReady())
+        XCTAssertTrue(try store.list().isEmpty)
     }
 }

@@ -6,6 +6,8 @@ A recipe is one JSON object. The [v1 schema](../schemas/recipe-v1.schema.json) d
 
 The recipe’s `gameRenderer` names a renderer, such as `d3dmetal`. Peat resolves its version against the selected engine. **Game settings → Renderer → Choose version…** overrides the version for that game. Choosing **Recipe** clears the override and restores the recipe’s renderer with the environment’s version. MetalSharp and legacy Highball engines supply their own renderer versions.
 
+For a 64-bit OpenXR game, `"gameRenderer": "metalvr"` selects [Mullion + MetalVR](metalvr.md) on a compatible MetalSharp Wine engine. The player starts the headset server separately. Applying the recipe never pairs a headset.
+
 A recipe can request an engine build. A later revision of the same line can satisfy that request if it provides the required components. For example, the Age of Empires IV recipe names CrossOver r36, and r38 supplies its graphics components through shared packages.
 
 ## Try a local recipe

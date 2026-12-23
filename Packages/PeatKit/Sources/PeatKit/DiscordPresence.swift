@@ -79,7 +79,7 @@ public final class DiscordPresence: Sendable {
     /// must not cold-start a wineserver with different sync flags from the game it serves.
     public func ensureBridge(engine: InstalledEngine, bottle: Bottle, environment: [String: String], helperURL: URL? = nil) {
         guard mayShare(), socketPaths().contains(where: { FileManager.default.fileExists(atPath: $0) }) else { return }
-        guard !bottle.needsImportSetup, (try? bottle.checkLinkAccess()) != nil else { return }
+        guard !bottle.needsImportSetup else { return }
         guard FileManager.default.fileExists(atPath: bottle.driveC.appending(path: "windows").path) else { return }
         guard let helper = helperURL ?? Bundle.main.url(forResource: "highball-discord-bridge", withExtension: "exe"),
               FileManager.default.fileExists(atPath: helper.path) else { return }

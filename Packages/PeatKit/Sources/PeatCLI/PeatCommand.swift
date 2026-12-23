@@ -10,7 +10,7 @@ private struct Root: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: CommandLine.arguments.first.map { ($0 as NSString).lastPathComponent } == "peat-dev" ? "peat-dev" : "peat",
         abstract: "Peat — run Windows games on Apple Silicon. Free, open, engine-agnostic.",
-        subcommands: [Config.self, Engine.self, RendererCommand.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
+        subcommands: [Config.self, Engine.self, RendererCommand.self, MetalVRCommand.self, Bottle.self, Run.self, LibraryCommand.self, Play.self, QuitCommand.self, PinCommand.self, Recipe.self, Tricks.self, Env.self, Epic.self, GOG.self, Report.self, BugReportCommand.self, Verify.self],
         defaultSubcommand: nil
     )
 }
@@ -193,8 +193,8 @@ struct RendererCommand: AsyncParsableCommand {
                     fail("unknown engine '\(engine)'")
                 }
                 if profile.family == .metalSharp {
-                    for mode in PeatKit.Renderer.allCases where profile.adapter.source(for: mode) != nil {
-                        print("\(mode.rawValue)\t\(profile.graphicsName(mode))\tbuilt into \(profile.displayName)")
+                    for option in profile.graphicsChoices(in: store, installed: local) {
+                        print("\(option.mode.rawValue)\t\(option.name)\tbuilt into \(profile.displayName)")
                     }
                     return
                 }
@@ -292,7 +292,7 @@ struct Bottle: AsyncParsableCommand {
     struct Create: AsyncParsableCommand {
         @Argument var name: String
         @Option(help: "Engine ID. Prefer the catalog default when installed.") var engine: String?
-        @Option(help: "Renderer: wined3d|dxmt|mullion|d3dmetal|dxvk|vkd3d|winemetalgl (explicit choice; recipes won't override it)") var renderer: PeatKit.Renderer?
+        @Option(help: "Choose a renderer explicitly. Recipes won't override it.") var renderer: PeatKit.Renderer?
         @Option(help: "Apply this recipe after creation (id or path).") var recipe: String?
 
         func run() async throws {
@@ -317,7 +317,7 @@ struct Bottle: AsyncParsableCommand {
             let store = BottleStore()
             // Stop the bottle first, like every other subcommand that touches a prefix. The
             // kill resolves the prefix by path, so it has to happen before the move.
-            if let b = try? store.get(name), !b.isLinked, let eng = try? EngineStore().engine(b.settings.engineID) {
+            if let b = try? store.get(name), let eng = try? EngineStore().engine(b.settings.engineID) {
                 _ = try? WineRunner(engine: eng, bottle: b).kill()
             }
             let leftovers = try store.delete(name)
@@ -335,10 +335,9 @@ struct Bottle: AsyncParsableCommand {
         func run() async throws {
             let bs = BottleStore()
             var b = try bs.get(name)
-            try b.checkLinkAccess()
             switch setting {
             case "engine":
-                guard !b.isLinked else { fail("Change the engine for a live link in Peat to review changes to shared Windows files.") }
+                try b.requireMetalVRStopped()
                 // Point the bottle at another installed engine. Run `bottle repair` afterwards only
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
@@ -406,11 +405,9 @@ struct Bottle: AsyncParsableCommand {
         func run() async throws {
             let bs = BottleStore()
             let b = try bs.get(name)
-            if !b.isLinked {
-                let eng = try EngineStore().engine(b.settings.engineID)
-                _ = try? WineRunner(engine: eng, bottle: b).kill()
-                try? await Task.sleep(for: .seconds(1))
-            }
+            let eng = try EngineStore().engine(b.settings.engineID)
+            _ = try? WineRunner(engine: eng, bottle: b).kill()
+            try? await Task.sleep(for: .seconds(1))
             let copy = try bs.duplicate(name, as: newName)
             print("duplicated '\(name)' → '\(copy.name)'")
         }
@@ -421,7 +418,6 @@ struct Bottle: AsyncParsableCommand {
         @Argument var name: String
         func run() async throws {
             let b = try BottleStore().get(name)
-            guard !b.isLinked else { fail("Repair a live link in Peat to review changes to shared Windows files.") }
             let eng = try EngineStore().engine(b.settings.engineID)
             let runner = WineRunner(engine: eng, bottle: b)
             _ = try? runner.kill()
@@ -620,6 +616,7 @@ struct Run: AsyncParsableCommand {
             itemID: steamAppID.map { "steam:\($0)" } ?? game?.id,
             entry: entry ?? game.flatMap { cliGameDB.entry(for: $0) }, fallback: game == nil ? nil : pin?.renderer)
         let eng = runner.engine
+        try runner.requireMetalVRServer(for: renderer)
         await BottleStore.preflight(runner: runner, bottle: runner.bottle) { print($0) }
         if !scoped.isEmpty { print("with the game's own variables: " + scoped.keys.sorted().joined(separator: ", ")) }
         if steamAppID != nil {
@@ -811,7 +808,7 @@ struct Verify: AsyncParsableCommand {
     static let configuration = CommandConfiguration(abstract: "Automated compatibility runs: launch installed Steam games under one or more renderers, detect crashes and black screens, and record provenance-complete verdicts. Keep the display awake.")
     @Argument var bottle: String
     @Option(parsing: .upToNextOption, help: "Steam appids to test (default: every installed, ready game).") var games: [Int] = []
-    @Option(parsing: .upToNextOption, help: "Renderers to test (default: dxvk dxmt d3dmetal if available).") var renderers: [PeatKit.Renderer] = []
+    @Option(parsing: .upToNextOption, help: "Test available accelerated renderers by default. Request metalvr explicitly with a running server.") var renderers: [PeatKit.Renderer] = []
     @Option(help: "Observation seconds per run.") var seconds: Int = 90
     @Flag(help: "Also test titles with known anti-cheat (skipped by default: automated runs of AC games are needless account risk).") var includeAnticheat = false
 
@@ -832,7 +829,7 @@ struct Verify: AsyncParsableCommand {
         if library.isEmpty { fail("no installed games matched") }
         var rs = renderers
         if rs.isEmpty {
-            rs = eng.graphicsModes.filter { $0 != .wined3d && eng.canRun($0) }
+            rs = eng.graphicsModes.filter { $0 != .wined3d && $0 != .metalvr && eng.canRun($0) }
         }
         print("verifying \(library.count) game(s) × \(rs.map(\.rawValue).joined(separator: ",")) — \(seconds)s each; display must stay awake")
         let verifier = Verifier(engine: eng, bottle: b)

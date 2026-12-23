@@ -8,11 +8,19 @@ extension Renderer {
     /// Environment contributed by this renderer, given the engine that hosts it.
     public func environment(engine: InstalledEngine) throws -> [String: String] {
         if case .builtIn(let backend) = engine.manifest.adapter.source(for: self) {
-            if let reason = unavailableReason(in: engine) { throw PeatError.missing(reason) }
-            return ["GRAPHICS_BACKEND": backend]
+            var environment = ["GRAPHICS_BACKEND": backend]
+            if self == .metalvr {
+                guard let runtime = engine.metalVR else { throw PeatError.missing(MetalVRRuntime.requirement) }
+                environment.merge(runtime.environment) { $1 }
+            } else if let reason = unavailableReason(in: engine) {
+                throw PeatError.missing(reason)
+            }
+            return environment
         }
         var env: [String: String] = [:]
         switch self {
+        case .metalvr:
+            throw PeatError.missing(MetalVRRuntime.requirement)
         case .mullion, .winemetalgl:
             guard let dir = engine.rendererDir(rawValue) else {
                 throw PeatError.missing(unavailableReason(in: engine) ?? rawValue)
@@ -174,6 +182,7 @@ extension Renderer {
     public static func suggestion(after current: Renderer, d3dmetalAvailable: Bool = true, vkd3dAvailable: Bool = false) -> Renderer {
         let next: Renderer
         switch current {
+        case .metalvr: next = .mullion
         case .dxmt, .mullion: next = .d3dmetal
         // After Apple's DirectX 12 fails, the other DirectX 12 route comes before giving up on
         // 12 altogether (#63: a title that D3DMetal crashes may run through vkd3d-proton).
@@ -217,6 +226,7 @@ extension Renderer {
         case .needsLicence:
             return "\(name) is in engine \(engine.id), but Apple's licence has not been accepted for that engine. Accept it in the environment's settings (Graphics → Review licence…), or choose another graphics mode."
         case .notShipped:
+            if self == .metalvr { return MetalVRRuntime.requirement }
             if engine.manifest.family == .wine {
                 return "\(name) is unavailable. Download a compatible renderer in Settings → Engines or choose another renderer."
             }
@@ -246,6 +256,7 @@ extension Renderer {
         case .winemetalgl: return "WineMetalGL"
         case .dxmt: return "DXMT"
         case .mullion: return "Mullion"
+        case .metalvr: return "Mullion + MetalVR"
         case .d3dmetal: return "D3DMetal"
         case .dxvk: return "DXVK"
         case .vkd3d: return "vkd3d-proton"
@@ -413,14 +424,10 @@ public struct BottleSettings: Codable, Sendable {
     public internal(set) var needsSave = false
     public var name: String
     public var engineID: String
-    /// Also records the origin of independent copies so a second import is idempotent.
+    /// Record the source of a copy so a second import is idempotent.
     public internal(set) var highball: LibraryImport.Origin?
     public internal(set) var crossOver: LibraryImport.Origin?
     var importOrigin: LibraryImport.Origin? { crossOver ?? highball }
-    public var linkedSource: LibraryImport.Source? {
-        guard importOrigin?.mode == .link else { return nil }
-        return crossOver == nil ? .highball : .crossOver
-    }
     /// Older environments remain eligible for compatible updates until explicitly pinned.
     public var engineVersionPinned = false
     public var renderer: Renderer = .dxmt
@@ -637,14 +644,7 @@ public struct BottleSettings: Codable, Sendable {
 }
 
 public struct Bottle: Sendable {
-    /// Settings always live in Peat. Only the Wine prefix can be shared.
-    let directory: URL
-    public var isLinked: Bool { settings.linkedSource != nil }
-    public var isLinkedToHighball: Bool { settings.linkedSource == .highball }
-    public var url: URL { settings.linkedSource.map { Self.link(in: directory, source: $0) } ?? directory }
-    static func link(in directory: URL, source: LibraryImport.Source = .highball) -> URL {
-        directory.appending(path: source == .highball ? ".highball-prefix" : ".crossover-prefix", directoryHint: .isDirectory)
-    }
+    public let url: URL
     public var settings: BottleSettings
 
     // Per-launch only. Saving settings during prefix setup must never persist a game's version.
@@ -675,10 +675,19 @@ public struct Bottle: Sendable {
 
     public var name: String { settings.name }
     public var driveC: URL { url.appending(path: "drive_c", directoryHint: .isDirectory) }
-    public var settingsURL: URL { directory.appending(path: "bottle.json") }
+    public var settingsURL: URL { url.appending(path: "bottle.json") }
+
+    // Keep setup state separate so a stale settings save cannot clear a failed attempt.
+    static let setupMarkerName = ".peat-import-setup"
+    var setupMarker: URL { url.appending(path: Self.setupMarkerName) }
+    public var needsImportSetup: Bool { ImportPrefix.exists(setupMarker) }
+
+    func markImportSetupPending() throws {
+        try Data().write(to: setupMarker, options: .withoutOverwriting)
+    }
 
     public init(url: URL, settings: BottleSettings) {
-        self.directory = url
+        self.url = url
         self.settings = settings
     }
 
@@ -687,7 +696,7 @@ public struct Bottle: Sendable {
         return FileManager.default.fileExists(atPath: modern.path) ? modern : url.appending(path: "gin.json")
     }
 
-    /// Version pins still belong to an environment while its linked prefix is offline.
+    /// Renderer pins remain relevant even when an environment cannot be launched.
     static func readSettings(in url: URL) throws -> BottleSettings {
         let data = try Data(contentsOf: readableSettingsURL(in: url))
         return try JSONDecoder.peat.decode(BottleSettings.self, from: data)
@@ -695,13 +704,15 @@ public struct Bottle: Sendable {
 
     public static func load(_ url: URL) throws -> Bottle {
         let bottle = Bottle(url: url, settings: try readSettings(in: url))
-        try bottle.validateLink()
+        if bottle.settings.importOrigin != nil, !ImportPrefix.isDirectory(bottle.driveC) {
+            throw ImportPrefix.redirected
+        }
         return bottle
     }
 
     public func save() throws {
         var data = try JSONEncoder.peat.encode(settings)
-        let source = Self.readableSettingsURL(in: directory)
+        let source = Self.readableSettingsURL(in: url)
         if FileManager.default.fileExists(atPath: source.path) {
             guard let previous = try JSONSerialization.jsonObject(with: Data(contentsOf: source)) as? [String: Any] else {
                 throw PeatError.invalid("Expected a JSON object in \(source.lastPathComponent)")
@@ -804,12 +815,12 @@ public struct Bottle: Sendable {
     /// Sorted by name so two bottles holding the DLL always resolve to the same one, whatever
     /// order the filesystem reports.
     private func siblingLosslessScalingDLL() -> URL? {
-        let parent = directory.deletingLastPathComponent()
+        let parent = url.deletingLastPathComponent()
         let others = (try? FileManager.default.contentsOfDirectory(
             at: parent, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])) ?? []
         for other in others.sorted(by: { $0.lastPathComponent < $1.lastPathComponent })
-        where other.standardizedFileURL != directory.standardizedFileURL {
-            let driveC = (try? Bottle.load(other))?.driveC ?? other.appending(path: "drive_c")
+        where other.standardizedFileURL != url.standardizedFileURL {
+            let driveC = other.appending(path: "drive_c")
             guard let root = SteamLibrary.steamRoot(driveC: driveC) else { continue }
             let dll = Self.losslessScalingDLL(inLibrary: root)
             if frameGenFile(dll) { return dll }
@@ -1015,7 +1026,7 @@ public struct Bottle: Sendable {
             let inserted = (env["DYLD_INSERT_LIBRARIES"] ?? "").split(separator: ":").map(String.init)
             env["DYLD_INSERT_LIBRARIES"] = ([dylib] + inserted.filter { $0 != dylib }).joined(separator: ":")
             switch r {
-            case .dxmt, .mullion, .d3dmetal:
+            case .dxmt, .mullion, .metalvr, .d3dmetal:
                 env["LSFGM_METAL"] = "1"
                 env.removeValue(forKey: "LSFGM_OPENGL")
             case .wined3d, .winemetalgl:
@@ -1086,12 +1097,19 @@ public struct Bottle: Sendable {
                 .replacingOccurrences(of: "${environment}", with: url.path)
                 .replacingOccurrences(of: "${frameworks}", with: engine.frameworksDir.path))
         }
+        if effective == .metalvr {
+            // A game override must not redirect either the runtime or its
+            // registration to another headset, Wine engine or prefix.
+            env.merge(rendererEnvironment) { $1 }
+            env["WINEPREFIX"] = url.path
+            env["XR_RUNTIME_JSON"] = nil
+            // Some games switch to a flat window after a single unsuccessful
+            // xrGetSystem call. Give a streaming client time to connect.
+            if env["METALVR_HEADSET_WAIT"] == nil { env["METALVR_HEADSET_WAIT"] = "15" }
+        }
         // The reviewed path is authoritative, even if a game supplies a
         // different prefix or the folder name contains a recipe placeholder.
-        if settings.importOrigin != nil {
-            env["WINEPREFIX"] = url.path
-            env["PEAT_LINK_OWNER"] = isLinked ? directory.path : nil
-        }
+        if settings.importOrigin != nil { env["WINEPREFIX"] = url.path }
         return env
     }
 

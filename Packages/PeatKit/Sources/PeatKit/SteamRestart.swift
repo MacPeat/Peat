@@ -86,6 +86,7 @@ public enum SteamRestart {
     }
 
     public static func rendererName(ofLive env: [String: String]) -> String {
+        if env["GRAPHICS_BACKEND"] == "dxmt", env["MULLION_METALVR"] == "1" { return Renderer.metalvr.rawValue }
         if let backend = env["GRAPHICS_BACKEND"], let mode = RuntimeAdapter.backendMode(backend) { return mode.rawValue }
         let dirs = (env["WINEDLLPATH_PREPEND"] ?? "").split(separator: ":").compactMap { entry -> String? in
             let parts = entry.split(separator: "/")
@@ -102,7 +103,10 @@ public enum SteamRestart {
     public static func reason(live: [String: String], wanted: [String: String], wantedRenderer: String, custom: [String] = []) -> String? {
         var reasons: [String] = []
         if live["WINEDLLPATH_PREPEND"] != wanted["WINEDLLPATH_PREPEND"]
-            || live["GRAPHICS_BACKEND"] != wanted["GRAPHICS_BACKEND"] {
+            || live["GRAPHICS_BACKEND"] != wanted["GRAPHICS_BACKEND"]
+            || live["MULLION_METALVR"] != wanted["MULLION_METALVR"]
+            || (wanted["MULLION_METALVR"] == "1" &&
+                ["METALVR_PORT", "DXMT_RUNTIME_DIR", "DXMT_WINEMETAL_UNIXLIB"].contains { live[$0] != wanted[$0] }) {
             reasons.append("it runs with a different renderer than \(wantedRenderer)")
         }
         let liveSync = SyncMode(environment: live), wantedSync = SyncMode(environment: wanted)
@@ -196,6 +200,7 @@ extension WineRunner {
     /// case comes back as `.kept` so the caller can say so; silently launching under the client's
     /// stack cost highball-db#48 six rounds, the game ran on DXMT while every log said D3DMetal.
     public func restartSteamIfMismatched(renderer: Renderer?, extraEnvironment: [String: String] = [:], mayRestart: Bool = true) async throws -> SteamRestart.Outcome {
+        try requireMetalVRServer(for: renderer)
         guard let live = runningSteamEnvironment() else { return .noClient }
         let wanted = try bottle.environment(engine: engine, renderer: renderer, extra: extraEnvironment)
         // Every game's scoped variables count, not only this game's: a client started for the
@@ -203,7 +208,15 @@ extension WineRunner {
         guard let why = SteamRestart.reason(live: live, wanted: wanted,
                                             wantedRenderer: (renderer ?? bottle.settings.renderer).rawValue,
                                             custom: bottle.settings.customEnvironmentKeys + Array(extraEnvironment.keys)) else { return .serves }
-        if !mayRestart || steamGameIsRunning() { return .kept(why, live: SteamRestart.rendererName(ofLive: live)) }
+        if !mayRestart || steamGameIsRunning() {
+            if (renderer ?? bottle.settings.renderer) == .metalvr {
+                throw PeatError.failed(L10n.translate("Close the running Steam game before switching to MetalVR."))
+            }
+            if SteamRestart.rendererName(ofLive: live) == Renderer.metalvr.rawValue {
+                throw PeatError.failed(L10n.translate("Close the running Steam game before switching away from MetalVR."))
+            }
+            return .kept(why, live: SteamRestart.rendererName(ofLive: live))
+        }
         try await stopSteam()
         return .restarted(why)
     }
@@ -217,13 +230,11 @@ extension WineRunner {
     /// client, web helper and all, only to close it again, 15 to 45 seconds on every first Play
     /// with a fix that changes the launch environment (measured on an M4, 2026-10-06).
     public func stopSteam() async throws {
-        try bottle.checkLinkAccess()
         guard steamIsRunning() else { return }
         let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
         _ = try? await run([steam.path, "-shutdown"], renderer: nil, label: "steam-shutdown")
         for _ in 0..<300 where runningSteamEnvironment() != nil { try await Task.sleep(for: .milliseconds(100)) }
         guard runningSteamEnvironment() != nil else { return }
-        try bottle.checkLinkAccess()
         let clientPIDs = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
             guard let first = ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.first else { return false }
             return SteamRestart.isClientProcess(argv0: first)

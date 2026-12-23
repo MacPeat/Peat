@@ -18,6 +18,9 @@ public struct RendererManifest: Codable, Identifiable, Sendable {
     /// Check the document independently of the current Peat home. A renderer
     /// can be installed before any of the Wine builds it supports.
     public func validate() throws {
+        guard renderer != .metalvr else {
+            throw PeatError.invalid("MetalVR requires the OpenXR runtime and server bundled with MetalSharp Wine.")
+        }
         guard EngineManifest.isManifestName(id), id.utf8.count <= 128,
               !["standard", "licenses", "imported"].contains(id.lowercased()) else {
             throw PeatError.failed("Choose a unique renderer ID using letters, numbers, periods, underscores or hyphens.")

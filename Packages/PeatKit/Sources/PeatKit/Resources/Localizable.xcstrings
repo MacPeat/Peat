@@ -211,6 +211,24 @@
         }
       }
     },
+    "A MetalVR server is already running." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un serveur MetalVR est déjà en cours d’exécution."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MetalVR 服务器已在运行。"
+          }
+        }
+      }
+    },
     "A manifest can contain Wine engines, renderers, or both. Only import native code from developers you trust." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -225,6 +243,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清单可以包含 Wine 引擎、渲染器，或同时包含两者。请仅导入可信开发者提供的原生代码。"
+          }
+        }
+      }
+    },
+    "ALVR headset name" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nom du casque ALVR"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ALVR 头显名称"
           }
         }
       }
@@ -895,20 +931,38 @@
         }
       }
     },
-    "Close the Windows programs in this environment before removing the link." : {
+    "Close the running Steam game before switching away from MetalVR." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Fermez les programmes Windows de cet environnement avant de supprimer le lien."
+            "value" : "Fermez le jeu Steam en cours avant de quitter le mode MetalVR."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先关闭此环境中的 Windows 程序，再移除链接。"
+            "value" : "切换到其他渲染器前，请先关闭正在运行的 Steam 游戏。"
+          }
+        }
+      }
+    },
+    "Close the running Steam game before switching to MetalVR." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez le jeu Steam en cours avant de passer à MetalVR."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先关闭正在运行的 Steam 游戏，再切换到 MetalVR。"
           }
         }
       }
@@ -963,6 +1017,114 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "账户只需连接一次。安装 Windows 游戏时再选择环境。"
+          }
+        }
+      }
+    },
+    "In use by %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé par %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 正在使用"
+          }
+        }
+      }
+    },
+    "Headset setup guide" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Guide de configuration du casque"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头显设置指南"
+          }
+        }
+      }
+    },
+    "Headset" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casque"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "头显"
+          }
+        }
+      }
+    },
+    "Enter the name shown in the ALVR client. Only trust your own headset. It can view game windows and send input during this session." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le nom affiché dans le client ALVR. N’autorisez que votre propre casque. Pendant cette session, il pourra afficher les fenêtres des jeux et envoyer des commandes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 ALVR 客户端中显示的名称。请只信任你自己的头显。本次会话期间，头显可以查看游戏窗口并发送输入。"
+          }
+        }
+      }
+    },
+    "Enter the headset name shown in the ALVR client." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez le nom du casque affiché dans le client ALVR."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 ALVR 客户端中显示的头显名称。"
+          }
+        }
+      }
+    },
+    "Connect the headset to your Mac and follow the hardware setup guide before starting the server." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez le casque à votre Mac et suivez le guide de configuration du matériel avant de démarrer le serveur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请将头显连接到 Mac，并按照硬件设置指南完成设置后再启动服务器。"
           }
         }
       }
@@ -1071,42 +1233,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建 APFS 副本"
-          }
-        }
-      }
-    },
-    "Create Live Links" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer les liens directs"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建实时链接"
-          }
-        }
-      }
-    },
-    "Creating live links" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Création des liens directs"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在创建实时链接"
           }
         }
       }
@@ -1525,42 +1651,6 @@
         }
       }
     },
-    "Change the Windows files shared with %@?" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Modifier les fichiers Windows partagés avec %@ ?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "要更改与 %@ 共享的 Windows 文件吗？"
-          }
-        }
-      }
-    },
-    "Changes affect both apps" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les modifications affectent les deux apps"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改会影响两个应用"
-          }
-        }
-      }
-    },
     "Choose a complete CrossOver bottle with its own Windows drive." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1615,78 +1705,6 @@
         }
       }
     },
-    "Choose the original %@ environment for “%@”." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez l’environnement %@ d’origine pour « %@ »."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请选择“%2$@”原来的 %1$@ 环境。"
-          }
-        }
-      }
-    },
-    "Close all Windows programs in this environment before copying it." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermez tous les programmes Windows de cet environnement avant de le copier."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制此环境前，请先关闭其中的所有 Windows 程序。"
-          }
-        }
-      }
-    },
-    "Close the Windows programs in %@ before using this environment in Peat." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Fermez les programmes Windows dans %@ avant d’utiliser cet environnement dans Peat."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 Peat 中使用此环境前，请先关闭 %@ 中的 Windows 程序。"
-          }
-        }
-      }
-    },
-    "Continue with Live Link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Continuer avec le lien direct"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "继续使用实时链接"
-          }
-        }
-      }
-    },
     "Copy %@" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1701,24 +1719,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制 %@"
-          }
-        }
-      }
-    },
-    "Copy (default)" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie (par défaut)"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "复制（默认）"
           }
         }
       }
@@ -1755,42 +1755,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建 APFS 副本"
-          }
-        }
-      }
-    },
-    "Create Live Link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Créer un lien direct"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建实时链接"
-          }
-        }
-      }
-    },
-    "I understand that changes in Peat can affect %@." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Je comprends que les modifications dans Peat peuvent affecter %@."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "我了解在 Peat 中的更改可能会影响 %@。"
           }
         }
       }
@@ -1885,38 +1849,56 @@
         }
       }
     },
-    "Linked to %@" : {
+    "MetalVR stopped unexpectedly. Check the headset connection and close any other VR server. See %@ for details." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Lié à %@"
+            "value" : "MetalVR s’est arrêté de manière inattendue. Vérifiez la connexion du casque et fermez les autres serveurs de réalité virtuelle. Consultez %@ pour en savoir plus."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已链接到 %@"
+            "value" : "MetalVR 意外停止。请检查头显连接并关闭其他 VR 服务器。详情请查看 %@。"
           }
         }
       }
     },
-    "Make a Copy" : {
+    "MetalVR needs a MetalSharp Wine installation with Mullion, the OpenXR runtime and the headset server." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Créer une copie"
+            "value" : "MetalVR nécessite une installation de MetalSharp Wine avec Mullion, le moteur d’exécution OpenXR et le serveur du casque."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "创建副本"
+            "value" : "MetalVR 需要安装包含 Mullion、OpenXR 运行时和头显服务器的 MetalSharp Wine。"
+          }
+        }
+      }
+    },
+    "MetalSharp Wine 17 tracks rotation only on Vive and Index headsets. See the headset setup guide for details." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur les casques Vive et Index, MetalSharp Wine 17 ne suit que les rotations. Consultez le guide de configuration du casque pour en savoir plus."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对于 Vive 和 Index 头显，MetalSharp Wine 17 仅支持旋转追踪。详情请参阅头显设置指南。"
           }
         }
       }
@@ -2011,42 +1993,6 @@
         }
       }
     },
-    "Open this linked environment in Peat to confirm Windows setup or make an independent copy." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrez cet environnement lié dans Peat pour confirmer la configuration de Windows ou créer une copie indépendante."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 Peat 中打开此链接环境，确认配置 Windows 或创建独立副本。"
-          }
-        }
-      }
-    },
-    "Peat and %@ share the Windows drive and registry. Game updates, uninstalls, saves and sign-ins affect both apps. Using a different Wine build in Peat can rewrite shared system files. Keep the original folder and use one app at a time." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peat et %@ partagent le lecteur Windows et le registre. Les mises à jour, désinstallations, sauvegardes et connexions concernent les deux apps. Changer de version de Wine dans Peat peut modifier les fichiers système partagés. Gardez le dossier d’origine et utilisez une seule app à la fois."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peat 与 %@ 共享 Windows 驱动器和注册表。游戏更新、卸载、存档和登录状态会影响两个应用。在 Peat 中使用其他 Wine 版本可能会改写共享的系统文件。请保留原始文件夹，每次只使用一个应用。"
-          }
-        }
-      }
-    },
     "Peat could not check the available disk space." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2083,6 +2029,24 @@
         }
       }
     },
+    "Peat could not read the OpenXR registry settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat n’a pas pu lire les paramètres OpenXR dans le registre."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 无法读取注册表中的 OpenXR 设置。"
+          }
+        }
+      }
+    },
     "Peat couldn’t create an APFS copy. Review the space needed for a full copy." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2101,20 +2065,20 @@
         }
       }
     },
-    "Peat will remove its link and local settings. %@ keeps the Windows environment, games and saves." : {
+    "Quest or Steam Frame (ALVR)" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peat supprimera le lien et ses réglages locaux. %@ conservera l’environnement Windows, les jeux et les sauvegardes."
+            "value" : "Quest ou Steam Frame (ALVR)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Peat 将移除链接和本地设置。%@ 会保留 Windows 环境、游戏和存档。"
+            "value" : "Quest 或 Steam Frame（ALVR）"
           }
         }
       }
@@ -2173,92 +2137,38 @@
         }
       }
     },
-    "Quit Windows programs in both apps first. Peat will make an independent copy. Mac folders and external game libraries stay shared." : {
+    "Quitting Peat also stops the MetalVR server." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quittez d’abord les programmes Windows des deux apps. Peat créera une copie indépendante. Les dossiers Mac et les bibliothèques de jeux externes resteront partagés."
+            "value" : "Quitter Peat arrête également le serveur MetalVR."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先退出两个应用中的 Windows 程序。Peat 将创建独立副本。Mac 文件夹与外部游戏库仍然共享。"
+            "value" : "退出 Peat 也会停止 MetalVR 服务器。"
           }
         }
       }
     },
-    "Reconnect" : {
+    "Running in another window" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Reconnecter"
+            "value" : "En cours dans une autre fenêtre"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重新连接"
-          }
-        }
-      }
-    },
-    "Reconnecting “%@”" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnexion de « %@ »"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在重新连接“%@”"
-          }
-        }
-      }
-    },
-    "Reconnect…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Reconnecter…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重新连接…"
-          }
-        }
-      }
-    },
-    "Removing %@ link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suppression du lien vers %@"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在移除 %@ 链接"
+            "value" : "正在另一个窗口中运行"
           }
         }
       }
@@ -2277,24 +2187,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择 Windows 环境。"
-          }
-        }
-      }
-    },
-    "Select the original Windows environment. Import a different one as a new environment." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sélectionnez l’environnement Windows d’origine. Pour en utiliser un autre, importez-le séparément."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请选择原来的 Windows 环境。如需使用其他环境，请将其作为新环境导入。"
           }
         }
       }
@@ -2335,6 +2227,204 @@
         }
       }
     },
+    "Start the headset server and play “%@”. MetalVR handles OpenXR for the entire “%@” environment until you stop the server." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrez le serveur du casque et jouez à « %@ ». MetalVR gère OpenXR dans tout l’environnement « %@ » jusqu’à l’arrêt du serveur."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动头显服务器并运行“%@”。在你停止服务器之前，MetalVR 会接管整个“%@”环境的 OpenXR。"
+          }
+        }
+      }
+    },
+    "Start & Play" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer et jouer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动并开始游戏"
+          }
+        }
+      }
+    },
+    "Tests OpenXR without a physical headset. No video is sent to another device." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permet de tester OpenXR sans casque physique. Aucune vidéo n’est envoyée à un autre appareil."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无需实体头显即可测试 OpenXR。视频不会发送到其他设备。"
+          }
+        }
+      }
+    },
+    "Stopping…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêt en cours…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止…"
+          }
+        }
+      }
+    },
+    "Stop the MetalVR server before changing this environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêtez le serveur MetalVR avant de modifier cet environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先停止 MetalVR 服务器，再更改此环境。"
+          }
+        }
+      }
+    },
+    "Stop Server" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arrêter le serveur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止服务器"
+          }
+        }
+      }
+    },
+    "Start the MetalVR server for %@ in Settings → Environments before playing, or choose another renderer." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avant de jouer, démarrez le serveur MetalVR pour %@ dans Réglages → Environnements ou choisissez un autre moteur de rendu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始游戏前，请在“设置 → 环境”中为 %@ 启动 MetalVR 服务器，或选择其他渲染器。"
+          }
+        }
+      }
+    },
+    "Start Server…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le serveur…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动服务器…"
+          }
+        }
+      }
+    },
+    "Start Server" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Démarrer le serveur"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动服务器"
+          }
+        }
+      }
+    },
+    "Simulated headset" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Casque simulé"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "模拟头显"
+          }
+        }
+      }
+    },
+    "Show Log" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le journal"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示日志"
+          }
+        }
+      }
+    },
     "The copy needs %@. Only %@ is available." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2371,56 +2461,38 @@
         }
       }
     },
-    "The linked %@ environment is unavailable. Reconnect it in Settings → Environments." : {
+    "The environment changed while MetalVR was running. Check its OpenXR settings." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’environnement lié à %@ est indisponible. Reconnectez-le dans Réglages → Environnements."
+            "value" : "L’environnement a changé pendant l’exécution de MetalVR. Vérifiez ses paramètres OpenXR."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "链接的 %@ 环境不可用。请在“设置 → 环境”中重新连接。"
+            "value" : "MetalVR 运行期间环境已更改。请检查环境的 OpenXR 设置。"
           }
         }
       }
     },
-    "The original %@ environment is unavailable." : {
+    "The engine changed. Open MetalVR again." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "L’environnement %@ d’origine est indisponible."
+            "value" : "Le moteur a changé. Rouvrez MetalVR."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "原来的 %@ 环境不可用。"
-          }
-        }
-      }
-    },
-    "There is not enough space to copy this environment." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L’espace disponible est insuffisant pour copier cet environnement."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘空间不足，无法复制此环境。"
+            "value" : "引擎已更改。请重新打开 MetalVR。"
           }
         }
       }
@@ -2439,6 +2511,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此容器必须同时包含 64 位和 32 位 Windows 系统文件。"
+          }
+        }
+      }
+    },
+    "This environment already uses another OpenXR runtime. Choose a separate environment for MetalVR." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet environnement utilise déjà un autre moteur d’exécution OpenXR. Choisissez un autre environnement pour MetalVR."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境已使用其他 OpenXR 运行时。请为 MetalVR 选择单独的环境。"
           }
         }
       }
@@ -2479,38 +2569,20 @@
         }
       }
     },
-    "Windows programs, updates, uninstalls and sign-ins are shared with %@." : {
+    "While the server runs, MetalVR handles OpenXR for the entire “%@” environment. Choose Mullion + MetalVR for the game and start it in OpenXR mode." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les programmes Windows, les mises à jour, les désinstallations et les connexions sont partagés avec %@."
+            "value" : "Tant que le serveur fonctionne, MetalVR gère OpenXR dans tout l’environnement « %@ ». Choisissez Mullion + MetalVR pour le jeu et lancez-le en mode OpenXR."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Windows 程序、更新、卸载操作及登录状态均与 %@ 共享。"
-          }
-        }
-      }
-    },
-    "Windows setup can rewrite system files and registry settings in “%@”. This can affect how programs run in %@. Make a copy to keep those changes in Peat." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "La configuration de Windows peut modifier les fichiers système et le registre de « %@ ». Cela peut affecter le fonctionnement des programmes dans %@. Créez une copie pour limiter ces modifications à Peat."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "配置 Windows 可能会改写“%@”中的系统文件和注册表设置，从而影响程序在 %@ 中的运行。创建副本可将这些更改限制在 Peat 中。"
+            "value" : "服务器运行期间，MetalVR 会接管整个“%@”环境的 OpenXR。请为游戏选择 Mullion + MetalVR，然后以 OpenXR 模式启动游戏。"
           }
         }
       }
@@ -2547,42 +2619,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完整复制大约需要 %@。Mac 文件夹与外部游戏库仍然共享。"
-          }
-        }
-      }
-    },
-    "This engine switch now requires Windows setup. Review the switch again before changing shared files." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ce changement de moteur nécessite désormais une configuration de Windows. Vérifiez à nouveau le changement avant de modifier les fichiers partagés."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此次切换引擎现在需要配置 Windows。更改共享文件前，请重新检查此次切换。"
-          }
-        }
-      }
-    },
-    "Import as" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode d’importation"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入方式"
           }
         }
       }
@@ -2835,24 +2871,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请为每个兼容的 Wine 归档文件填写完整的小写 SHA-256 校验值，且不要重复。"
-          }
-        }
-      }
-    },
-    "Live Link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lien direct"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "实时链接"
           }
         }
       }
@@ -3829,42 +3847,6 @@
         }
       }
     },
-    "Remove Link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le lien"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除链接"
-          }
-        }
-      }
-    },
-    "Remove Link…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le lien…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除链接…"
-          }
-        }
-      }
-    },
     "Remove Local Copy" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3915,24 +3897,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除本地配方？"
-          }
-        }
-      }
-    },
-    "Remove the link to %@?" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Supprimer le lien vers %@ ?"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移除指向 %@ 的链接？"
           }
         }
       }
@@ -11965,20 +11929,20 @@
         }
       }
     },
-    "Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL." : {
+    "Includes Mullion, MetalVR, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inclut Mullion, MetalVulkan, DXVK, D3DMetal 4 et WineMetalGL."
+            "value" : "Inclut Mullion, MetalVR, MetalVulkan, DXVK, D3DMetal 4 et WineMetalGL."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内置 Mullion、MetalVulkan、DXVK、D3DMetal 4 和 WineMetalGL。"
+            "value" : "内置 Mullion、MetalVR、MetalVulkan、DXVK、D3DMetal 4 和 WineMetalGL。"
           }
         }
       }
@@ -22109,6 +22073,12 @@
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@ pour ce jeu selon votre choix. L’environnement conserve %@"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22175,6 +22145,12 @@
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser %@, votre choix pour cet environnement"
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",

@@ -24,7 +24,8 @@ Peat 是一款免费开源的原生 Mac 应用，让你在同一个游戏库里�
 Peat 需要搭载 **Apple 芯片**、运行 **macOS 27 或更高版本**的 Mac。
 
 [安装与更新](https://macpeat.github.io/peat-website/docs/guide-zh-cn/#install) ·
-[导入 CrossOver 或 Highball 游戏库](https://macpeat.github.io/peat-website/docs/guide-zh-cn/#import)
+[导入 CrossOver 或 Highball 游戏库](https://macpeat.github.io/peat-website/docs/guide-zh-cn/#import) ·
+[使用 MetalVR 运行 OpenXR 游戏](docs/metalvr.md)
 
 <details>
 <summary>使用 Xcode 27 或更高版本从源码构建 Peat</summary>

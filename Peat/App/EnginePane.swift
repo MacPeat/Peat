@@ -105,7 +105,7 @@ private struct WineEngineRow: View {
         }
         switch manifest.family {
         case .wine: return L("Uses shared renderers. Requires Rosetta.")
-        case .metalSharp: return L("Includes Mullion, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
+        case .metalSharp: return L("Includes Mullion, MetalVR, MetalVulkan, DXVK, D3DMetal 4 and WineMetalGL.")
         case .highball: return L("Renderer versions come with this engine.")
         }
     }

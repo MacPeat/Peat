@@ -42,6 +42,8 @@ public struct Verifier {
     /// `gameEnvironment` is what the game's recipe scoped to it (highball#198), so a verdict is
     /// taken with the variables Play would give the game, not the bottle-wide ones alone.
     public func run(game: SteamGame, renderer: Renderer, runSeconds: Int = 90, gameEnvironment: [String: String] = [:], log: (@Sendable (String) -> Void)? = nil) async throws -> VerifyOutcome {
+        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+        try runner.requireMetalVRServer(for: renderer)
         // Wine processes show Windows-style command lines (backslashes); cover both separators.
         let markers = ["steamapps/common/\(game.installdir)/", "steamapps\\common\\\(game.installdir)\\"]
         func gameAlive() -> Bool {
@@ -56,10 +58,9 @@ public struct Verifier {
         defer { caffeinate.terminate() }
 
         // Cold start so the renderer/sync environment actually applies.
-        _ = try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
+        _ = try? runner.kill()
         try? await Task.sleep(for: .seconds(8))
 
-        let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
         let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
         log?("[\(game.name)] launching via silent Steam (\(renderer.rawValue))…")
         // DXMT at info level writes its per-process log like DXVK does; those files, and when
@@ -85,7 +86,7 @@ public struct Verifier {
         }
         let survived = gameAlive()
         // Tear down.
-        _ = try? WineRunner(paths: paths, engine: engine, bottle: bottle).kill()
+        _ = try? runner.kill()
         launch.cancel()
         let served = Self.servedImplementation(logsDirectory: bottle.driveC.appending(path: "highball/logs"), since: runStart)
         // Every renderer but wined3d routes Direct3D 9 through the d9vk overlay, so "dxvk" under a

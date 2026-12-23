@@ -12,7 +12,7 @@ public enum CrossOverLibrary {
 
     /// Peat's Wine uses the Mac login name. Without this relative alias it
     /// creates a second profile and games lose sight of CrossOver's AppData.
-    /// Only write into a staged copy or during explicitly approved linked setup.
+    /// Create it in the staged copy so the source profile stays untouched.
     static func prepareProfile(in prefix: URL, login: String = NSUserName()) throws {
         let users = prefix.appending(path: "drive_c/users")
         let profile = users.appending(path: "crossover")

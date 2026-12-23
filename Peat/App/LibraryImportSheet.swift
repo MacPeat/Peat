@@ -56,7 +56,7 @@ struct LibraryImportSheet: View {
             if let review, let selected {
                 LibraryEnvironmentList(library: review, ids: $selection.ids)
                 if !review.environments.isEmpty {
-                    LibraryImportOptions(library: selected, selection: $selection)
+                    LibraryCopyReview(library: selected, trusted: $selection.trusted)
                 }
             } else if let error {
                 Label(error, systemImage: "exclamationmark.triangle")
@@ -110,13 +110,11 @@ struct LibraryImportSheet: View {
 
     private func actionTitle(for selected: LibraryImport?) -> String {
         guard let selected, !selected.environments.isEmpty else { return L("Import") }
-        let one = selected.environments.count == 1
-        if selection.mode == .link { return one ? L("Create Live Link") : L("Create Live Links") }
         if selected.copyIssue != nil { return L("Copy") }
         if let bytes = selected.fullCopyBytes {
             return String(format: L("Copy %@"), ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
         }
-        return one ? L("Create APFS Copy") : L("Create APFS Copies")
+        return selected.environments.count == 1 ? L("Create APFS Copy") : L("Create APFS Copies")
     }
 }
 
@@ -188,13 +186,11 @@ private struct LibraryEnvironmentRow: View {
     }
 }
 
-private struct LibraryImportOptions: View {
+private struct LibraryCopyReview: View {
     let library: LibraryImport
-    @Binding var selection: LibraryImport.Selection
+    @Binding var trusted: Bool
 
     var body: some View {
-        let app = library.source.rawValue
-        let link = selection.mode == .link
         VStack(alignment: .leading, spacing: 10) {
             let downloads = library.downloads.map(\.displayName) + library.rendererDownloads.map(\.displayName)
             if !downloads.isEmpty {
@@ -202,30 +198,12 @@ private struct LibraryImportOptions: View {
                 let summary = String(format: L("Peat will download %@ from its catalog."), downloads.formatted(.list(type: .and).locale(locale)))
                 Text(summary).foregroundStyle(.secondary).lineLimit(2).help(summary)
             }
-            Divider()
-            Picker(L("Import as"), selection: $selection.mode) {
-                Text(L("Copy (default)")).tag(LibraryImport.Mode.copy)
-                Text(L("Live Link")).tag(LibraryImport.Mode.link)
-            }
-            .pickerStyle(.radioGroup).horizontalRadioGroupLayout()
-            if link {
-                VStack(alignment: .leading, spacing: 7) {
-                    Label(L("Changes affect both apps"), systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(PeatTheme.warning).fontWeight(.semibold)
-                    Text(String(format: L("Peat and %@ share the Windows drive and registry. Game updates, uninstalls, saves and sign-ins affect both apps. Using a different Wine build in Peat can rewrite shared system files. Keep the original folder and use one app at a time."), app))
-                    Toggle(String(format: L("I understand that changes in Peat can affect %@."), app),
-                           isOn: $selection.acknowledgedLink).toggleStyle(.checkbox)
-                        .disabled(selection.ids.isEmpty)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(11)
-                .background(PeatTheme.warning.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
-            } else {
+            if !library.environments.isEmpty {
                 CopyDetails(library: library)
             }
-            Text(String(format: L("Quit %@ and its Windows programs before importing."), app)).foregroundStyle(.secondary)
-            Toggle(L("I trust this library and want to include its saved Windows sign-ins."), isOn: $selection.trusted)
-                .toggleStyle(.checkbox).disabled(selection.ids.isEmpty)
+            Text(String(format: L("Quit %@ and its Windows programs before importing."), library.source.rawValue)).foregroundStyle(.secondary)
+            Toggle(L("I trust this library and want to include its saved Windows sign-ins."), isOn: $trusted)
+                .toggleStyle(.checkbox).disabled(library.environments.isEmpty)
         }
         .font(.callout)
         .fixedSize(horizontal: false, vertical: true)

@@ -235,6 +235,7 @@ public enum GamePageCopy {
     public static func plainName(_ r: Renderer) -> String {
         switch r {
         case .mullion: return "Mullion"
+        case .metalvr: return Renderer.displayName(r)
         case .winemetalgl: return "WineMetalGL"
         case .dxmt: return L10n.translate("DXMT (DirectX 11 on Metal)")
         case .d3dmetal: return L10n.translate("Apple's DirectX 12 support")

@@ -1190,6 +1190,11 @@ struct GameDetailView: View {
             Text(L("Game settings")).peatHeading(PeatTheme.heading)
             if let bottle {
                 rendererSetting(for: bottle)
+                if entry?.nativeVulkan != true,
+                   (state.rendererOverride(for: item) ?? recipeRenderer ?? bottle.settings.renderer) == .metalvr,
+                   state.engine(for: bottle)?.metalVR != nil {
+                    GameSettingRow(title: "MetalVR") { MetalVRControls(bottle: bottle) }
+                }
                 GameSettingRow(title: L("Engine")) {
                     EnvironmentEnginePicker(bottle: bottle, isGame: true)
                 }

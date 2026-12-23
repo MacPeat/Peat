@@ -10,7 +10,7 @@ public struct BottleStore: Sendable {
         guard FileManager.default.fileExists(atPath: paths.bottles.path) else { return [] }
         return try Self.entries(of: paths.bottles)
             .compactMap { url -> Bottle? in
-                guard !url.lastPathComponent.hasPrefix(".duplicate-"), !url.lastPathComponent.hasPrefix(".import-") else { return nil }
+                guard !url.lastPathComponent.hasPrefix(".import-") else { return nil }
                 guard var b = try? Bottle.load(url) else { return nil }
                 // The folder is the bottle's identity (get/delete resolve by folder). A copied
                 // folder keeps the old internal name, which crashed the app and confused lookups
@@ -226,7 +226,7 @@ public struct BottleStore: Sendable {
     /// (with the mscoree set-aside and the 32-bit seeding refreshPrefix carries) instead of
     /// letting the launch fail and sending the user to find "Repair bottle".
     public static func preflight(runner: WineRunner, bottle: Bottle, log: (@Sendable (String) -> Void)? = nil) async {
-        guard !bottle.isLinked, !bottle.needsImportSetup, needsPreflightRepair(bottle) else { return }
+        guard !bottle.needsImportSetup, needsPreflightRepair(bottle) else { return }
         // A first boot under a running wineserver would fight it; a live bottle is left alone
         // and the next launch from a stopped state repairs it. A failed repair is logged, not
         // thrown: a 64-bit game that never needed the 32-bit half must still launch.
@@ -243,9 +243,7 @@ public struct BottleStore: Sendable {
     /// resets: the 32-bit half check (#37), the GPU identity, the service timeout and the
     /// keyboard mapping. Repair, an engine switch and the CLI's repair all go through here;
     /// bottle creation keeps its own sequence because it also discards a half-built bottle.
-    public static func refreshPrefix(runner: WineRunner, bottle: Bottle, allowLinkedChanges: Bool = false) async throws {
-        guard !bottle.isLinked || allowLinkedChanges else { throw WineRunner.linkedSetupRequired }
-        try bottle.checkLinkAccess()
+    public static func refreshPrefix(runner: WineRunner, bottle: Bottle) async throws {
         var runner = runner
         runner.preparingWindows = true
         // Keep two simultaneous first launches (including a CLI invocation)
@@ -256,9 +254,6 @@ public struct BottleStore: Sendable {
             throw PeatError.failed(L10n.translate("Windows setup is already running or its marker is inaccessible."))
         }
         defer { if lock >= 0 { close(lock) } }
-        if pending, bottle.settings.linkedSource == .crossOver {
-            try CrossOverLibrary.prepareProfile(in: bottle.url)
-        }
         let r = try await runner.wineboot()
         guard r.exitStatus == 0 else {
             throw PeatError.processFailed(command: "wineboot -u -r", status: r.exitStatus, output: "see \(r.log.path)")
@@ -330,9 +325,9 @@ public struct BottleStore: Sendable {
 
     /// Copies a bottle under a new name (default "<name> copy", uniquified). Callers should stop
     /// the bottle's wineserver first so the registry files on disk are flushed and consistent.
-    public func duplicate(_ name: String, as newName: String? = nil,
-                          reviewedLinkCopy: LibraryImport.CopyMethod? = nil) throws -> Bottle {
+    public func duplicate(_ name: String, as newName: String? = nil) throws -> Bottle {
         let source = try get(name)
+        try source.requireMetalVRStopped()
         let base = String(name.prefix(59)) + " copy"
         var target = newName ?? base
         if newName == nil {
@@ -346,12 +341,9 @@ public struct BottleStore: Sendable {
         if let problem = Self.nameProblem(target) { throw PeatError.invalid(problem) }
         let dest = paths.bottle(target)
         guard !ImportPrefix.exists(dest) else { throw PeatError.invalid("bottle '\(target)' already exists") }
-        if let library = source.settings.linkedSource {
-            return try duplicateLinked(source, as: target, source: library, reviewed: reviewedLinkCopy)
-        }
-        guard reviewedLinkCopy == nil else { throw ImportPrefix.changed }
         try FileManager.default.copyItem(at: source.url, to: dest)
         var copy = Bottle(url: dest, settings: source.settings)
+        LibraryImport.rebasePins(&copy.settings, from: [source.url], to: dest)
         copy.settings.highball = nil
         copy.settings.crossOver = nil
         copy.settings.name = target
@@ -378,9 +370,7 @@ public struct BottleStore: Sendable {
         let url = try Self.bottleURL(name, in: paths)
         var st = stat()
         guard lstat(url.path, &st) == 0 else { throw PeatError.missing("bottle '\(name)'") }
-        if let bottle = try? get(name), bottle.isLinked, ImportPrefix.inUse([bottle.url]) {
-            throw PeatError.failed(L10n.translate("Close the Windows programs in this environment before removing the link."))
-        }
+        try MetalVRLock.session(in: url).requireStopped()
         return try discard(url, name: name)
     }
 
@@ -478,14 +468,11 @@ public struct BottleStore: Sendable {
                 var st = stat()
                 guard lstat(url.path, &st) == 0 else { return nil }
                 if (try? Bottle.load(url)) != nil { return nil }
-                if st.st_mode & S_IFMT == S_IFDIR, let source = try? Bottle.readSettings(in: url).linkedSource {
-                    return DamagedBottle(name: name, url: url,
-                                         reason: L10n.format("The original %@ environment is unavailable.", source.rawValue),
-                                         linkedSource: source)
-                }
                 let reason: String
                 if (st.st_mode & S_IFMT) != S_IFDIR {
                     reason = "something that isn't a bottle is using this name"
+                } else if (try? Bottle.readSettings(in: url).importOrigin) != nil {
+                    reason = ImportPrefix.redirected.description
                 } else if FileManager.default.fileExists(atPath: url.appending(path: "drive_c/windows").path) {
                     // A real prefix that lost its settings, rather than the wreckage of a delete.
                     reason = "its bottle.json is missing or unreadable"
@@ -520,12 +507,9 @@ public struct DamagedBottle: Sendable, Identifiable, Hashable {
     public let url: URL
     public let reason: String
 
-    public let linkedSource: LibraryImport.Source?
-
-    public init(name: String, url: URL, reason: String, linkedSource: LibraryImport.Source? = nil) {
+    public init(name: String, url: URL, reason: String) {
         self.name = name
         self.url = url
         self.reason = reason
-        self.linkedSource = linkedSource
     }
 }

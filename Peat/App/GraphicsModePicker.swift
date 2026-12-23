@@ -37,21 +37,16 @@ struct GraphicsBackendPicker: View {
     var body: some View {
         if isGame {
             menu
-        } else {
-            LabeledContent {
+        } else if bottle != nil {
+            HStack(spacing: 10) {
+                SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d", showsChevron: false)
+                    .accessibilityHidden(true)
                 menu.frame(width: 190)
-            } label: {
-                if bottle != nil {
-                    HStack(spacing: 10) {
-                        Image(systemName: "square.3.layers.3d")
-                            .frame(width: 20).foregroundStyle(PeatTheme.accent).accessibilityHidden(true)
-                        Text(L("Renderer")).fontWeight(.medium)
-                    }
-                } else {
-                    Text(L("Renderer"))
-                }
             }
-            .frame(minHeight: bottle == nil ? nil : 52)
+        } else {
+            LabeledContent(L("Renderer")) {
+                menu.frame(width: 190)
+            }
         }
     }
 
@@ -150,6 +145,9 @@ struct GraphicsModePicker: View {
         } else {
             copy.settings.rendererExplicit = mode != nil
             if let mode { copy.settings.renderer = mode }
+            else if copy.settings.renderer == .metalvr, let engine = state.engine(for: live) {
+                copy.settings.renderer = Renderer.defaultMode(for: engine)
+            }
         }
         if let engine = state.engine(for: copy), !copy.supportsDLSS(engine: engine, renderer: copy.settings.renderer) {
             copy.settings.dlssEnabled = false
@@ -166,6 +164,13 @@ struct GraphicsModePicker: View {
                 .help(live.settings.rendererExplicit
                       ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
                       : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))
+            if engine.metalVR != nil {
+                Divider()
+                HStack(spacing: 10) {
+                    SettingsRowLabel(title: "MetalVR · OpenXR", symbol: "visionpro", showsChevron: false)
+                    MetalVRControls(bottle: live)
+                }
+            }
         } else {
             SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d",
                              value: L("Engine missing"), showsChevron: false)

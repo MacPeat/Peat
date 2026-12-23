@@ -100,7 +100,7 @@ final class RendererRemovalTests: XCTestCase {
         XCTAssertTrue(store.hasAccepted(license))
     }
 
-    func testRechecksEnvironmentAndGamePinsIncludingInactiveAndOfflineOnes() throws {
+    func testRechecksEnvironmentAndGamePinsIncludingInactiveAndDamagedCopies() throws {
         let old = "dxmt-a444716", current = "dxmt-331c552"
         let store = try fixture([old, current])
         var bottle = try environment(store, mode: .wined3d)
@@ -118,7 +118,10 @@ final class RendererRemovalTests: XCTestCase {
         try bottle.save()
         XCTAssertThrowsError(try store.remove(old))
         library.setRendererOverride(nil, for: "steam:1")
-        bottle.settings.highball = .init(path: "/missing", mode: .link)
+        // A copy with a missing drive still owns its renderer pins.
+        let source = store.paths.home.appending(path: "original")
+        try fm.createDirectory(at: source, withIntermediateDirectories: true)
+        bottle.settings.highball = .init(path: source.path, identity: try ImportPrefix.Identity(source))
         bottle.settings.rendererPackages["dxmt"] = old
         try bottle.save()
         XCTAssertTrue(try BottleStore(paths: store.paths).list().isEmpty)

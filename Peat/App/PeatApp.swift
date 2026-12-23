@@ -185,20 +185,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Wine processes survive the app (they're not children of its lifetime), so quitting while a
     /// game or Steam runs would strand them with no UI attached. Ask instead of leaking.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard let state = appState, state.wineProcessesRunning() else { return .terminateNow }
+        guard let state = appState else { return .terminateNow }
+        func finish(stopWindows: Bool) -> NSApplication.TerminateReply {
+            func stopPrograms() {
+                if stopWindows {
+                    state.killAllBottles()
+                    state.stopGOGComets()
+                }
+            }
+            guard let task = state.metalVRTask else {
+                stopPrograms()
+                return .terminateNow
+            }
+            if state.metalVRServer.phase == .idle { task.cancel() }
+            else { state.metalVRServer.stop() }
+            Task { @MainActor in
+                // Removing Peat's OpenXR registration still needs Wine.
+                await task.value
+                stopPrograms()
+                sender.reply(toApplicationShouldTerminate: true)
+            }
+            return .terminateLater
+        }
+        guard state.wineProcessesRunning() else { return finish(stopWindows: false) }
         let alert = NSAlert()
         alert.messageText = L("Windows programs are still running")
         alert.informativeText = L("Stop them and quit, or leave them running? A game left running keeps playing without Peat — quit it from inside the game when you're done.")
+        if state.metalVRTask != nil {
+            alert.informativeText += " " + L("Quitting Peat also stops the MetalVR server.")
+        }
         alert.addButton(withTitle: L("Stop Everything & Quit"))
         alert.addButton(withTitle: L("Leave Running & Quit"))
         alert.addButton(withTitle: L("Cancel"))
         switch alert.runModal() {
         case .alertFirstButtonReturn:
-            state.killAllBottles()
-            state.stopGOGComets()
-            return .terminateNow
+            return finish(stopWindows: true)
         case .alertSecondButtonReturn:
-            return .terminateNow
+            return finish(stopWindows: false)
         default:
             return .terminateCancel
         }
@@ -223,7 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// A Dock click brings the window back (applicationShouldHandleReopen). With nothing from
     /// Windows running, closing the last window quits as before.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        !(appState?.wineProcessesRunning() ?? false)
+        appState?.metalVRTask == nil && !(appState?.wineProcessesRunning() ?? false)
     }
 
     // SwiftUI handles launch and Dock clicks with no windows. If only Settings
@@ -301,6 +324,9 @@ struct ContentView: View {
         .macVersionAsks(state)
         .rendererTrialAsk(state)
         .modesetTrialAsk(state)
+        .sheet(item: $state.pendingMetalVR) { launch in
+            MetalVRSetup(bottle: launch.bottle, game: launch.game)
+        }
         .sheet(isPresented: $state.showEpicSignIn) { EpicSignInSheet() }
         .sheet(isPresented: $state.showGOGSignIn) { GOGSignInSheet() }
         .epicGameUpdateAsk(state)

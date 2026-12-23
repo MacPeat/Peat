@@ -1,6 +1,6 @@
 import Foundation
 
-/// Existing Highball clients keep their read-only review and apply API.
+/// Highball entry point for the shared library importer.
 public typealias HighballLibrary = LibraryImport
 
 extension LibraryImport {
@@ -67,8 +67,7 @@ extension EpicStore {
 
     /// Legendary indexes Windows installs outside their environment. Rebase only
     /// records owned by a reviewed drive, preserving every existing Peat install.
-    func highballRecords(from source: PeatPaths, environments: [HighballLibrary.Environment],
-                         mode: HighballLibrary.Mode) throws -> [ImportFile] {
+    func highballRecords(from source: PeatPaths, environments: [HighballLibrary.Environment]) throws -> [ImportFile] {
         let old = EpicStore(paths: source).configDir
         guard let incoming = try Self.readInstalledIfThere(old) else { return [] }
         let fm = FileManager.default
@@ -82,8 +81,7 @@ extension EpicStore {
                   let path = entry["install_path"] as? String, fm.fileExists(atPath: path),
                   let item = environments.first(where: { Self.isInstalled(path: path, inDriveC: $0.source.driveC) }),
                   let relative = HighballLibrary.relative(path, under: item.source.driveC) else { continue }
-            let target = paths.bottle(item.name)
-            let prefix = mode == .link ? Bottle.link(in: target) : target
+            let prefix = paths.bottle(item.name)
             entry["install_path"] = prefix.appending(path: "drive_c").appending(path: relative).path
             if let save = entry["save_path"] as? String,
                let suffix = HighballLibrary.relative(save, under: item.source.url) {

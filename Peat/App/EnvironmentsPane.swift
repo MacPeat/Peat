@@ -39,11 +39,7 @@ struct EnvironmentsPane: View {
                                 Text(damaged.reason).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            if damaged.linkedSource != nil {
-                                Button(L("Reconnect…")) { state.reconnect(damaged) }
-                                    .disabled(state.busy)
-                            }
-                            Button(damaged.linkedSource == nil ? L("Delete…") : L("Remove Link…"), role: .destructive) { pendingDelete = damaged.name }
+                            Button(L("Delete…"), role: .destructive) { pendingDelete = damaged.name }
                                 .disabled(state.busy || state.deletingBottles.contains(damaged.name))
                         }
                         .padding(12)
@@ -147,11 +143,6 @@ private struct EnvironmentIdentity: View {
                 } else {
                     Text(verbatim: bottle.name).font(.title3.bold()).lineLimit(1)
                 }
-                if let source = bottle.settings.linkedSource {
-                    Label(String(format: L("Linked to %@"), source.rawValue), systemImage: "link")
-                        .font(.caption).foregroundStyle(.secondary)
-                        .help(String(format: L("Windows programs, updates, uninstalls and sign-ins are shared with %@."), source.rawValue))
-                }
                 if bottle.name == state.defaultBottle?.name {
                     Text(L("Default")).font(.caption.weight(.semibold))
                         .foregroundStyle(PeatTheme.success)
@@ -207,11 +198,10 @@ private struct EnvironmentActions: View {
             Button(L("Stop All Processes…"), systemImage: "stop.circle") { pending = .stop }
                 .disabled(state.busy || missing)
             Divider()
-            Button(bottle.isLinked ? L("Remove Link…") : L("Delete Environment…"),
-                   systemImage: bottle.isLinked ? "link.badge.minus" : "trash", role: .destructive) {
+            Button(L("Delete Environment…"), systemImage: "trash", role: .destructive) {
                 pendingDelete = bottle.name
             }
-                .disabled(state.busy)
+            .disabled(state.busy)
         }
         .fixedSize()
         .accessibilityLabel(String(format: L("Actions for %@"), bottle.name))
@@ -225,11 +215,7 @@ private struct EnvironmentActions: View {
             }
             Button(L("Cancel"), role: .cancel) {}
         } message: { action in
-            if action == .duplicate, bottle.isLinked {
-                Text(L("Quit Windows programs in both apps first. Peat will make an independent copy. Mac folders and external game libraries stay shared."))
-            } else {
-                Text(action.message)
-            }
+            Text(action.message)
         }
     }
 }

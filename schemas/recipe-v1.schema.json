@@ -122,7 +122,7 @@
     "variable": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"},
     "mode": {
       "type": "string",
-      "enum": ["wined3d", "dxmt", "mullion", "d3dmetal", "dxvk", "vkd3d", "winemetalgl"]
+      "enum": ["wined3d", "dxmt", "mullion", "metalvr", "d3dmetal", "dxvk", "vkd3d", "winemetalgl"]
     },
     "sync": {"type": "string", "enum": ["none", "msync", "esync"]},
     "winver": {"type": "string", "enum": ["win7", "win8", "win81", "win10", "win11"]},
