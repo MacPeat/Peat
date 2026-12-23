@@ -11,6 +11,23 @@
 
 For game settings, recipes and play reports, see [Peat Compatibility](https://github.com/MacPeat/peat-compatibility). Build sources and patches live in [Peat Runtimes](https://github.com/MacPeat/peat-runtimes).
 
+## Reviewing published updates
+
+[Check catalog releases](../../.github/workflows/track-catalog.yml) runs every four hours. The [checker](../../.github/updates/check.py) reads published GitHub releases, verifies the size, SHA-256 and archive paths for new downloads and opens a draft PR for each update. Peat keeps its own copy of the catalog so app and CLI releases ship with the same tested package set.
+
+| Published by | What the PR proposes |
+| --- | --- |
+| [Peat Runtimes](https://github.com/MacPeat/peat-runtimes) | Standalone DXMT or DXVK with both Wine architectures, the shared Wine libraries, CrossOver, Sikarugir with matching fixes, x87sidecar, native Wine, native renderers and MoltenVK |
+| MetalSharp | Both signed Wine apps together, all five MetalVulkan archives together, or a WineMetalGL release |
+| Mullion | The standalone Wine overlay |
+| SELCORE | A D3DMetal redistributable for review. Verify Apple signatures, the license and the matching timestamp shim before adding a renderer entry. |
+
+Review the draft and run `swift test --package-path Packages/PeatCatalog`. Try the download on the supported engines. New standalone renderers start as optional versions. New engine profiles keep the existing family selection. Update the selection, built-in graphics labels and default together when promoting a tested build. Keep earlier records for existing installations.
+
+The workflow ignores development artifacts and prereleases, except for dedicated D3DMetal redistributable tags. It leaves existing PRs and maintainer edits alone. Closing a draft skips that revision. No release or merge happens automatically.
+
+For a preview, use **Run workflow** with the proposal option off. Locally, run `python3 -B .github/updates/check.py` from Peat’s root with GitHub CLI authenticated. Append the component and revision from the scan to reproduce a draft in a clean checkout. Run `python3 -B -m unittest discover -s .github/updates` for offline tests.
+
 ## Engine sources
 
 The catalog assembles [Wine](https://gitlab.winehq.org/wine/wine) builds and components from several projects. [Peat Runtimes](https://github.com/MacPeat/peat-runtimes) is a fork of Gauthier Piarrette’s [Highball Engine](https://github.com/gauthierpiarrette/highball-engine).

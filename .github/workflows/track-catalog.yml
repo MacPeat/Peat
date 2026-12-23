@@ -1,0 +1,26 @@
+name: Check catalog releases
+
+on:
+  schedule:
+    - cron: '27 */4 * * *'
+  workflow_dispatch:
+    inputs:
+      propose:
+        description: Open draft pull requests for new versions
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: catalog-releases
+  cancel-in-progress: false
+
+jobs:
+  updates:
+    if: github.repository == 'MacPeat/Peat' && github.ref == 'refs/heads/main'
+    uses: MacPeat/peat-runtimes/.github/workflows/propose-updates.yml@d6a07eace95ce748f6879b207c0ec61bd83da093
+    with:
+      propose: ${{ github.event_name == 'schedule' || inputs.propose }}
