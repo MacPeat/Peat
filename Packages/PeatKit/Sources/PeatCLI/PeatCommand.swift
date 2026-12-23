@@ -317,7 +317,7 @@ struct Bottle: AsyncParsableCommand {
             let store = BottleStore()
             // Stop the bottle first, like every other subcommand that touches a prefix. The
             // kill resolves the prefix by path, so it has to happen before the move.
-            if let b = try? store.get(name), let eng = try? EngineStore().engine(b.settings.engineID) {
+            if let b = try? store.get(name), !b.isLinked, let eng = try? EngineStore().engine(b.settings.engineID) {
                 _ = try? WineRunner(engine: eng, bottle: b).kill()
             }
             let leftovers = try store.delete(name)
@@ -335,8 +335,10 @@ struct Bottle: AsyncParsableCommand {
         func run() async throws {
             let bs = BottleStore()
             var b = try bs.get(name)
+            try b.checkLinkAccess()
             switch setting {
             case "engine":
+                guard !b.isLinked else { fail("Change the engine for a live link in Peat to review changes to shared Windows files.") }
                 // Point the bottle at another installed engine. Run `bottle repair` afterwards only
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
@@ -404,9 +406,11 @@ struct Bottle: AsyncParsableCommand {
         func run() async throws {
             let bs = BottleStore()
             let b = try bs.get(name)
-            let eng = try EngineStore().engine(b.settings.engineID)
-            _ = try? WineRunner(engine: eng, bottle: b).kill()
-            try? await Task.sleep(for: .seconds(1))
+            if !b.isLinked {
+                let eng = try EngineStore().engine(b.settings.engineID)
+                _ = try? WineRunner(engine: eng, bottle: b).kill()
+                try? await Task.sleep(for: .seconds(1))
+            }
             let copy = try bs.duplicate(name, as: newName)
             print("duplicated '\(name)' → '\(copy.name)'")
         }
@@ -417,6 +421,7 @@ struct Bottle: AsyncParsableCommand {
         @Argument var name: String
         func run() async throws {
             let b = try BottleStore().get(name)
+            guard !b.isLinked else { fail("Repair a live link in Peat to review changes to shared Windows files.") }
             let eng = try EngineStore().engine(b.settings.engineID)
             let runner = WineRunner(engine: eng, bottle: b)
             _ = try? runner.kill()
@@ -784,6 +789,7 @@ struct Tricks: AsyncParsableCommand {
         let b = try BottleStore().get(bottle)
         let eng = try EngineStore().engine(b.settings.engineID)
         guard let wt = eng.winetricks else { fail("winetricks not installed in engine \(eng.id)") }
+        try await WineRunner(engine: eng, bottle: b).prepareForLaunch()
         var env = WineRunner.joiningLiveServer(try b.environment(engine: eng, renderer: .wined3d), prefix: b.url)
         env["WINE"] = eng.wineBinary.path
         env["WINE_BIN"] = eng.wineBinary.path
@@ -1242,7 +1248,7 @@ struct LibraryCommand: AsyncParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "library",
         abstract: "List the library's games with the ids `peat play` takes.",
-        discussion: "One game per line, tab-separated: id, name, environment, and installation status. Pending Steam updates are marked in the status and as needsSteamUpdate in JSON.")
+        discussion: "Each line lists the ID, name, environment and installation status, separated by tabs. Games waiting on their launcher remain installed. JSON marks them with needsSteamUpdate or needsBattleNetAttention.")
     @Flag(help: "Only installed games, including those waiting for a Steam update.") var installed = false
     @Flag(help: "Print JSON instead of lines.") var json = false
 
@@ -1299,8 +1305,14 @@ struct Play: AsyncParsableCommand {
             guard let item = currentLibrary(paths: paths, epic: false).first(where: { $0.id == target.libraryID }) else {
                 fail("\(id) is not in this Peat's library. `peat library` lists the ids.")
             }
-            if item.needsSteamUpdate && !item.installedOnMac {
-                fail("\(id) is installed but needs an update. Open Steam in '\(item.bottleName ?? "Peat")' and finish the update under Downloads.")
+            if let issue = item.installationIssue, !item.installedOnMac {
+                let environment = item.bottleName ?? "Peat"
+                switch issue {
+                case .steamUpdate:
+                    fail("\(id) is installed but needs an update. Open Steam in '\(environment)' and finish the update under Downloads.")
+                case .battleNetAttention:
+                    fail("\(id) is installed. Open Battle.net in '\(environment)' to check for updates or repairs before playing.")
+                }
             }
             notInstalled = !item.installedAnywhere
         }

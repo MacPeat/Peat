@@ -594,6 +594,7 @@ public struct RecipeRunner: Sendable {
     private mutating func apply(_ recipe: Recipe, revision: String?,
                                 resolve: (@Sendable (String) -> Recipe?)?,
                                 log: (@Sendable (String) -> Void)?) async throws -> [String] {
+        try await WineRunner(paths: paths, engine: engine, bottle: bottle).prepareForLaunch()
         if let b = recipe.blocked {
             var msg = "'\(recipe.title)' is blocked on this engine: \(b.reason)"
             if let t = b.tracking { msg += " Tracked at \(t)" }
@@ -675,7 +676,10 @@ public struct RecipeRunner: Sendable {
                 let wineArgs = isMSI ? ["msiexec", "/i", file.path, "/qn"] + arguments : [file.path] + arguments
                 let before = Set(ProcessTable.processes(ofPrefix: bottle.url))
                 let wasIdle = ProcessTable.isIdle(prefix: bottle.url)
-                let result = try await runner.run(wineArgs, renderer: .wined3d, label: label, onOutput: log)
+                // Battle.net can open the same Chromium sign-in form during setup.
+                let extra = recipe.id == GameLauncher.battleNet.id && recipe.kind == .launcher
+                    ? BattleNetLibrary.launchEnvironment(in: bottle, extra: [:]) : [:]
+                let result = try await runner.run(wineArgs, renderer: .wined3d, extraEnvironment: extra, label: label, onOutput: log)
                 // An installer must not leave processes behind. Battle.net's setup leaves its
                 // Agent running and Rockstar's starts its service, both under the setup-time
                 // environment (no renderer overlay, the sync mode the first boot had), and the

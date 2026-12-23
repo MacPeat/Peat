@@ -112,6 +112,7 @@ public enum HomeMove {
         if rootValues.isDirectory != true { return (1, Int64(rootValues.fileSize ?? 0)) }
         guard let e = fm.enumerator(at: root, includingPropertiesForKeys: keys, options: []) else { return (0, 0) }
         for case let url as URL in e {
+            try Task.checkCancellation()
             if isEphemeral(url.lastPathComponent) { continue }
             let v = try url.resourceValues(forKeys: Set(keys))
             if v.isSymbolicLink == true { files += 1; continue }
@@ -157,8 +158,11 @@ public enum HomeMove {
         }
     }
 
-    private static func copyTree(from src: URL, to dst: URL, clone: Bool,
-                                 wrote: (Int64) -> Void, item: () -> Void) throws {
+    /// Copy one entry to a private, empty parent directory without removing the source.
+    /// The descriptor-relative walker uses the source entry's basename at both ends.
+    static func copyTree(from src: URL, to dst: URL, clone: Bool,
+                         wrote: (Int64) -> Void, item: () -> Void) throws {
+        guard src.lastPathComponent == dst.lastPathComponent else { throw fail(src.lastPathComponent, EINVAL) }
         raiseFileLimit()
         let name = src.lastPathComponent
         let srcParent = open(src.deletingLastPathComponent().path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
@@ -203,6 +207,7 @@ public enum HomeMove {
     private static func copyEntry(_ name: String, from srcParent: Int32, to dstParent: Int32,
                                   display: String, clone: Bool, wrote: (Int64) -> Void, item: () -> Void,
                                   stack: inout [DirLevel]) throws {
+        try Task.checkCancellation()
         guard isSafeName(name) else { throw fail(display, EINVAL) }
         if isEphemeral(name) { return }
         var st = stat()
@@ -245,6 +250,13 @@ public enum HomeMove {
             close(srcFd)
             throw fail(display)
         }
+        do {
+            try copyReparsePoint(name, from: srcFd, to: dstFd, display: display)
+        } catch {
+            close(srcFd)
+            close(dstFd)
+            throw error
+        }
         guard let kids = entries(of: srcFd) else {
             let code = errno
             close(srcFd)
@@ -280,6 +292,7 @@ public enum HomeMove {
 
         do {
             try writeCopy(from: srcFd, to: dstFd, display: display, wrote: wrote)
+            try copyReparsePoint(name, from: srcFd, to: dstFd, display: display)
         } catch {
             close(dstFd)
             _ = unlinkat(dstParent, name, 0)
@@ -287,6 +300,21 @@ public enum HomeMove {
         }
         _ = fchmod(dstFd, mode)
         close(dstFd)
+    }
+
+    /// Wine stores Windows junctions (including the EA launcher's current
+    /// version) as a name ending in "?" and a reparse attribute. A byte-only
+    /// copy leaves a broken, empty directory. Use the already-open entries.
+    private static func copyReparsePoint(_ name: String, from src: Int32, to dst: Int32, display: String) throws {
+        guard name.hasSuffix("?") else { return }
+        let key = WineReparsePoint.attribute
+        let size = fgetxattr(src, key, nil, 0, 0, 0)
+        if size < 0, errno == ENOATTR || errno == ENOTSUP { return }
+        guard size >= 0 else { throw fail(display) }
+        guard size <= 65_536 else { throw fail(display, E2BIG) }
+        var buffer = [UInt8](repeating: 0, count: size)
+        guard fgetxattr(src, key, &buffer, size, 0, 0) == size,
+              fsetxattr(dst, key, &buffer, size, 0, 0) == 0 else { throw fail(display) }
     }
 
     /// Plain POSIX copy. `fcopyfile` is not used: on smbfs it can take the server-side copy
@@ -297,6 +325,7 @@ public enum HomeMove {
         let buf = UnsafeMutablePointer<UInt8>.allocate(capacity: bufSize)
         defer { buf.deallocate() }
         while true {
+            try Task.checkCancellation()
             let n = read(srcFd, buf, bufSize)
             if n == 0 { return }
             if n < 0 {

@@ -38,6 +38,23 @@ public struct WineRunner: Sendable {
     public let paths: PeatPaths
     public let engine: InstalledEngine
     public let bottle: Bottle
+    var preparingWindows = false
+
+    static var linkedSetupRequired: PeatError {
+        .failed(L10n.translate("Open this linked environment in Peat to confirm Windows setup or make an independent copy."))
+    }
+
+    /// Also used by the CLI and recipes. Never let a first launch bypass
+    /// review of writes to an installation owned by another app.
+    public func prepareForLaunch() async throws {
+        try bottle.checkLinkAccess()
+        guard !preparingWindows else { return }
+        if bottle.isLinked {
+            if bottle.needsImportSetup || BottleStore.needsPreflightRepair(bottle) { throw Self.linkedSetupRequired }
+        } else if bottle.needsImportSetup {
+            try await BottleStore.refreshPrefix(runner: self, bottle: bottle)
+        }
+    }
 
     public init(paths: PeatPaths = PeatPaths(), engine: InstalledEngine, bottle: Bottle) {
         self.paths = paths
@@ -109,7 +126,8 @@ public struct WineRunner: Sendable {
     /// cannot separate "the config was never delivered" from "the config was delivered and did
     /// not help", which is exactly where issue #21 stalled for two rounds.
     static let headerSwitchPrefixes = ["DXMT_", "D3DM_", "SDL_", "MVK_", "HB_", "FEX_", "WINE_NO_DELAYED_FORK"]
-    static let headerSwitchNames: Set<String> = ["GALLIUM_DRIVER", "LIBGL_ALWAYS_SOFTWARE", "MESA_LOADER_DRIVER_OVERRIDE"]
+    static let headerSwitchNames: Set<String> = ["GALLIUM_DRIVER", "LIBGL_ALWAYS_SOFTWARE", "MESA_LOADER_DRIVER_OVERRIDE",
+                                                  "WINE_SIMULATE_WRITECOPY", "WINE_LARGE_ADDRESS_AWARE"]
 
     /// The header lines for those switches, in name order, short values only.
     static func headerSwitchLines(_ env: [String: String]) -> String {
@@ -176,6 +194,7 @@ public struct WineRunner: Sendable {
         onOutput: (@Sendable (String) -> Void)? = nil
     ) async throws -> LaunchResult {
         await PrefixStops.waitUntilStopped(bottle.url)
+        try await prepareForLaunch()
         try paths.ensure()
         // A boot that died halfway would leave the bottle's real .NET shim set aside (see
         // setAsideForeignMscoree); put it back before anything runs in this prefix. The boot
@@ -344,6 +363,11 @@ public struct WineRunner: Sendable {
     public func start(_ executable: URL, arguments: [String] = [], renderer: Renderer? = nil, extraEnvironment: [String: String] = [:], workingDirectory: URL? = nil, headerNote: String? = nil, program: String? = nil, onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
         // A stop still running in this prefix would end this launch with it (see PrefixStops).
         await PrefixStops.waitUntilStopped(bottle.url)
+        try await prepareForLaunch()
+        let extraEnvironment = BattleNetLibrary.startsClient(executable, arguments: arguments, in: bottle)
+            ? BattleNetLibrary.launchEnvironment(in: bottle, extra: extraEnvironment) : extraEnvironment
+        let arguments = BattleNetLibrary.directArguments(for: executable, arguments: arguments,
+                                                        engine: engine.manifest, renderer: renderer ?? bottle.settings.renderer)
         // First, while no server holds the hive: the syncs below start the environment's server.
         let linkedSteamView = (try? SteamRegistryView.repair(prefix: bottle.url)) == true
         let prefixVersion = Self.prefixWindowsVersion(prefix: bottle.url)
@@ -426,6 +450,7 @@ public struct WineRunner: Sendable {
     /// Runs the pinned program, honouring its own renderer/env/args.
     @discardableResult
     public func start(pin: Pin, extraEnvironment: [String: String] = [:], onOutput: (@Sendable (String) -> Void)? = nil) async throws -> LaunchResult {
+        try await prepareForLaunch()
         // A program behind a link a Windows installer made (the EA app) is found through Wine's
         // stub. A Mac symlink an older Peat made beside the stub goes first: Wine took it for a
         // folder and could not remove the link, which stopped the EA app's repair (highball-db#318).
@@ -543,6 +568,8 @@ public struct WineRunner: Sendable {
     }
 
     public func wineboot(force: Bool = false) async throws -> LaunchResult {
+        if bottle.isLinked && !preparingWindows { throw Self.linkedSetupRequired }
+        try bottle.checkLinkAccess()
         let aside = try Self.setAsideForeignMscoree(engine: engine, bottle: bottle)
         defer { if aside { Self.restoreMscoree(bottle: bottle) } }
         return try await run(["wineboot", force ? "-fu" : "-u"], renderer: .wined3d, label: "wineboot",
@@ -594,6 +621,7 @@ public struct WineRunner: Sendable {
     }
 
     public func kill() throws -> [pid_t] {
+        try bottle.checkLinkAccess()
         PrefixStops.begin(bottle.url)
         defer { PrefixStops.end(bottle.url) }
         let env = try bottle.environment(engine: engine, renderer: .wined3d)

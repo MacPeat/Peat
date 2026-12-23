@@ -149,4 +149,69 @@ final class HighballLibraryImportTests: XCTestCase {
         XCTAssertEqual(try BottleStore(paths: peat).list().map(\.name), ["Last"])
         XCTAssertEqual(try Data(contentsOf: existing.settingsURL), original)
     }
+
+    func testSelectedFullCopyExcludesOtherEnvironmentsAndTheirPreferences() throws {
+        var first = try makeBottle("First", in: highball)
+        first.settings.environment["WINEPREFIX"] = first.url.path
+        first.settings.pins[0].environment["WINEPREFIX"] = first.url.path
+        first.settings.gameEnvironment["steam:1"] = ["WINEPREFIX": first.url.path, "GAME": "kept"]
+        try first.save()
+        try write(#""path" "Z:\\Volumes\\Extra\\SteamLibrary""#,
+                  to: first.driveC.appending(path: "Program Files (x86)/Steam/config/libraryfolders.vdf"))
+        let second = try makeBottle("Second", in: highball)
+        let history = LibraryStore(paths: highball)
+        history.recordPlay(id: "steam:1", bottle: first.name)
+        history.recordPlay(id: "steam:2", bottle: second.name)
+        history.setRendererOverride(.dxmt, for: "steam:2")
+        history.setLaunchArguments(["-hidden"], for: "steam:2")
+        history.setHidden(true, for: "steam:2")
+        let library = try LibraryImport(source: .highball, home: highball.home, destination: peat, forceFullCopy: true)
+        var choice = LibraryImport.Selection(library)
+        XCTAssertEqual(choice.mode, .copy)
+        choice.ids = [first.name]
+        choice.trusted = true
+        let selected = library.selecting(choice.ids)
+        XCTAssertEqual(selected.environments.first?.sharedFolders, [#"Z:\Volumes\Extra\SteamLibrary"#])
+        XCTAssertTrue(choice.canImport(selected))
+        XCTAssertLessThan(try XCTUnwrap(selected.fullCopyBytes), try XCTUnwrap(library.fullCopyBytes))
+        try selected.apply(mode: choice.mode)
+        let copy = try BottleStore(paths: peat).get(first.name)
+        XCTAssertFalse(copy.isLinked)
+        XCTAssertEqual(copy.settings.highball?.mode, .copy)
+        XCTAssertNil(copy.settings.environment["WINEPREFIX"])
+        XCTAssertNil(copy.settings.pins.first?.environment["WINEPREFIX"])
+        XCTAssertEqual(copy.settings.gameEnvironment["steam:1"], ["GAME": "kept"])
+        XCTAssertFalse(FileManager.default.fileExists(atPath: peat.bottle(second.name).path))
+        let merged = LibraryStore(paths: peat)
+        XCTAssertEqual(merged.load()["steam:1"]?.bottle, first.name)
+        XCTAssertNil(merged.load()["steam:2"])
+        XCTAssertNil(merged.rendererOverrides()["steam:2"])
+        XCTAssertNil(merged.launchArguments()["steam:2"])
+        XCTAssertFalse(merged.hiddenIDs().contains("steam:2"))
+    }
+
+    func testLegacyLinkWithoutIdentityStillLoadsAndCanBeRemoved() throws {
+        let original = try makeBottle(in: highball)
+        let root = peat.bottle(original.name)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let canonical = original.url.resolvingSymlinksInPath().path
+        var settings = original.settings
+        settings.highball = .init(path: canonical, mode: .link)
+        try Bottle(url: root, settings: settings).save()
+        try FileManager.default.createSymbolicLink(atPath: root.appending(path: ".highball-prefix").path, withDestinationPath: canonical)
+        let store = BottleStore(paths: peat)
+        XCTAssertTrue(try store.get(original.name).isLinkedToHighball)
+        try store.removeLink(original.name, source: .highball)
+        XCTAssertEqual(try Bottle.load(original.url).name, original.name)
+    }
+
+    func testChangedHighballSettingsRequireASecondReview() throws {
+        var original = try makeBottle(in: highball)
+        let snapshot = try HighballLibrary(home: highball.home, destination: peat)
+        original.settings.dllOverrides = "new-setting"
+        try original.save()
+        XCTAssertThrowsError(try snapshot.apply(mode: .copy))
+        XCTAssertThrowsError(try snapshot.apply(mode: .link))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: peat.home.path))
+    }
 }

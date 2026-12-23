@@ -34,23 +34,53 @@ public enum GameLauncher: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
+    var recipePin: Pin? {
+        guard let recipe = try? BundledData.shared.recipes[id], recipe.kind == .launcher else { return nil }
+        for case var .pin(pin) in recipe.steps {
+            // PeatCompatibility 2.2.1 still ships a Wine 10 recommendation.
+            // Drop this bridge when the new Battle.net recipe is in Package.resolved.
+            if self == .battleNet, recipe.engine == "x64-sikarugir10.0_6-r5", pin.environment.isEmpty {
+                pin.environment = ["WINE_SIMULATE_WRITECOPY": "1", "WINE_LARGE_ADDRESS_AWARE": "1"]
+            }
+            return pin
+        }
+        return nil
+    }
+
     /// Imported environments may have the client but no recorded recipe.
     /// Prefer the saved arguments and never infer a client from a title prefix.
     public func installedPin(in bottle: Bottle) -> Pin? {
-        guard let recipe = try? BundledData.shared.recipes[id],
-              let standard = recipe.steps.compactMap({ step -> Pin? in
-                  if case .pin(let pin) = step { return pin }
-                  return nil
-              }).first else { return nil }
+        installedPin(in: bottle, insideDriveOnly: false)
+    }
+
+    /// Before the player trusts a new library, only inspect regular programs
+    /// inside its Windows drive, including pins read from Highball settings.
+    func installedPin(in bottle: Bottle, insideDriveOnly: Bool) -> Pin? {
+        guard var standard = recipePin else { return nil }
+        if self == .battleNet {
+            standard.environment = standard.environment.filter { bottle.settings.environment[$0.key] == nil }
+        }
         let filename = URL(fileURLWithPath: standard.path).lastPathComponent
         let saved = bottle.settings.pins.filter { pin in
             pin.path.caseInsensitiveCompare(standard.path) == .orderedSame ||
                 (pin.name == standard.name &&
                  (pin.path as NSString).lastPathComponent.caseInsensitiveCompare(filename) == .orderedSame)
         }
-        return (saved + [standard]).first {
-            PEExportName.isWindowsExecutable(at: $0.executableURL(driveC: bottle.driveC))
+        let installed = (saved + [standard]).first {
+            let url = $0.executableURL(driveC: bottle.driveC)
+            if insideDriveOnly {
+                guard ImportPrefix.isFile(url),
+                      url.resolvingSymlinksInPath().path.hasPrefix(bottle.driveC.resolvingSymlinksInPath().path + "/") else { return false }
+            }
+            return PEExportName.isWindowsExecutable(at: url)
         }
+        // A game needing attention may be the only way back to a client
+        // installed somewhere else. Consult the Agent only after import.
+        guard installed == nil, self == .battleNet, !insideDriveOnly,
+              let client = BattleNetLibrary.client(in: bottle),
+              PEExportName.isWindowsExecutable(at: client) else { return installed }
+        standard.path = Pin.storagePath(for: client, driveC: bottle.driveC)
+        return standard
     }
 }
 

@@ -39,7 +39,11 @@ struct EnvironmentsPane: View {
                                 Text(damaged.reason).font(.caption).foregroundStyle(.secondary)
                             }
                             Spacer()
-                            Button(L("Delete…"), role: .destructive) { pendingDelete = damaged.name }
+                            if damaged.linkedSource != nil {
+                                Button(L("Reconnect…")) { state.reconnect(damaged) }
+                                    .disabled(state.busy)
+                            }
+                            Button(damaged.linkedSource == nil ? L("Delete…") : L("Remove Link…"), role: .destructive) { pendingDelete = damaged.name }
                                 .disabled(state.busy || state.deletingBottles.contains(damaged.name))
                         }
                         .padding(12)
@@ -143,10 +147,10 @@ private struct EnvironmentIdentity: View {
                 } else {
                     Text(verbatim: bottle.name).font(.title3.bold()).lineLimit(1)
                 }
-                if bottle.isLinkedToHighball {
-                    Label(L("Linked to Highball"), systemImage: "link")
+                if let source = bottle.settings.linkedSource {
+                    Label(String(format: L("Linked to %@"), source.rawValue), systemImage: "link")
                         .font(.caption).foregroundStyle(.secondary)
-                        .help(L("Windows programs, updates, uninstalls and sign-ins are shared with Highball."))
+                        .help(String(format: L("Windows programs, updates, uninstalls and sign-ins are shared with %@."), source.rawValue))
                 }
                 if bottle.name == state.defaultBottle?.name {
                     Text(L("Default")).font(.caption.weight(.semibold))
@@ -203,8 +207,8 @@ private struct EnvironmentActions: View {
             Button(L("Stop All Processes…"), systemImage: "stop.circle") { pending = .stop }
                 .disabled(state.busy || missing)
             Divider()
-            Button(bottle.isLinkedToHighball ? L("Remove Link…") : L("Delete Environment…"),
-                   systemImage: bottle.isLinkedToHighball ? "link.badge.minus" : "trash", role: .destructive) {
+            Button(bottle.isLinked ? L("Remove Link…") : L("Delete Environment…"),
+                   systemImage: bottle.isLinked ? "link.badge.minus" : "trash", role: .destructive) {
                 pendingDelete = bottle.name
             }
                 .disabled(state.busy)
@@ -221,7 +225,11 @@ private struct EnvironmentActions: View {
             }
             Button(L("Cancel"), role: .cancel) {}
         } message: { action in
-            Text(action.message)
+            if action == .duplicate, bottle.isLinked {
+                Text(L("Quit Windows programs in both apps first. Peat will make an independent copy. Mac folders and external game libraries stay shared."))
+            } else {
+                Text(action.message)
+            }
         }
     }
 }

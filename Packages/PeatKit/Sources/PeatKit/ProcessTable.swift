@@ -35,6 +35,14 @@ public enum ProcessTable {
         return buf[0..<Int(got) / MemoryLayout<pid_t>.size].filter { $0 > 0 }
     }
 
+    /// When the process started, in microseconds, or nil when there is no such process.
+    static func startTime(_ pid: pid_t) -> UInt64? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return info.pbi_start_tvsec &* 1_000_000 &+ info.pbi_start_tvusec
+    }
+
     /// Working directory of a process, or nil when it cannot be read (not ours, gone).
     public static func workingDirectory(of pid: pid_t) -> String? {
         var info = proc_vnodepathinfo()

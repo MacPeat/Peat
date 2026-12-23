@@ -391,42 +391,6 @@
         }
       }
     },
-    "APFS Copy" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copie APFS"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "APFS 副本"
-          }
-        }
-      }
-    },
-    "An APFS copy needs both libraries on the same local APFS volume and a local Windows drive." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une copie APFS nécessite un lecteur Windows local et les deux bibliothèques sur le même volume APFS local."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "创建 APFS 副本需要本地 Windows 驱动器，且两个游戏库必须位于同一个本地 APFS 宗卷上。"
-          }
-        }
-      }
-    },
     "An APFS copy shares disk space until files change. Each Windows environment is independent. Mac folders and external game libraries stay shared." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -499,6 +463,24 @@
         }
       }
     },
+    "Apply Recipe" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appliquer la recette"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用配方"
+          }
+        }
+      }
+    },
     "Apply the %@ recipe now" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -549,24 +531,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "可用的 Wine 引擎"
-          }
-        }
-      }
-    },
-    "Both apps use the same Windows files. Updates, uninstalls and sign-ins affect both. Keep Highball’s folder and use one app at a time." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les deux apps utilisent les mêmes fichiers Windows. Les mises à jour, les désinstallations et les connexions affectent les deux apps. Conservez le dossier Highball et utilisez une seule app à la fois."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "两个应用会使用相同的 Windows 文件。更新、卸载和登录会影响两个应用。请保留 Highball 文件夹，每次只使用一个应用。"
           }
         }
       }
@@ -639,24 +603,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请检查渲染器名称、版本和架构。Wine 已包含 WineD3D。"
-          }
-        }
-      }
-    },
-    "Choose a Highball folder outside Peat’s data folder." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Choisissez un dossier Highball en dehors du dossier de données de Peat."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请在 Peat 数据文件夹之外选择 Highball 文件夹。"
           }
         }
       }
@@ -1147,24 +1093,6 @@
         }
       }
     },
-    "Creating APFS copies" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Création des copies APFS"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在创建 APFS 副本"
-          }
-        }
-      }
-    },
     "Creating live links" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1489,24 +1417,6 @@
         }
       }
     },
-    "Games, installed launchers and their saved Windows sign-ins come with each environment. Quit Highball and its Windows programs first. Peat’s own Epic and GOG connections stay separate." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chaque environnement inclut les jeux, les lanceurs installés et leurs sessions Windows enregistrées. Quittez d’abord Highball et ses programmes Windows. Les connexions de Peat à Epic et GOG restent indépendantes."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每个环境都会包含游戏、已安装的启动器及其保存的 Windows 登录状态。请先退出 Highball 及其 Windows 程序。Peat 自己的 Epic 和 GOG 账户连接保持独立。"
-          }
-        }
-      }
-    },
     "Give every engine and renderer in this manifest a unique ID." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1521,24 +1431,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请为清单中的每个引擎和渲染器指定唯一 ID。"
-          }
-        }
-      }
-    },
-    "Highball library imported" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bibliothèque Highball importée"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已导入 Highball 游戏库"
           }
         }
       }
@@ -1597,6 +1489,1086 @@
         }
       }
     },
+    "%@ library imported" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothèque %@ importée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已导入 %@ 游戏库"
+          }
+        }
+      }
+    },
+    "%d selected" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélection · %d"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选择 %d 个"
+          }
+        }
+      }
+    },
+    "Change the Windows files shared with %@?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modifier les fichiers Windows partagés avec %@ ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要更改与 %@ 共享的 Windows 文件吗？"
+          }
+        }
+      }
+    },
+    "Changes affect both apps" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les modifications affectent les deux apps"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改会影响两个应用"
+          }
+        }
+      }
+    },
+    "Choose a complete CrossOver bottle with its own Windows drive." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une bouteille CrossOver complète avec son propre lecteur Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择包含独立 Windows 驱动器的完整 CrossOver 容器。"
+          }
+        }
+      }
+    },
+    "Choose a library outside Peat’s data folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une bibliothèque en dehors du dossier de données de Peat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择位于 Peat 数据文件夹之外的游戏库。"
+          }
+        }
+      }
+    },
+    "Choose the CrossOver Bottles folder or an individual bottle." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le dossier Bottles de CrossOver ou une bouteille individuelle."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 CrossOver 的 Bottles 文件夹或单个容器。"
+          }
+        }
+      }
+    },
+    "Choose the original %@ environment for “%@”." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez l’environnement %@ d’origine pour « %@ »."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择“%2$@”原来的 %1$@ 环境。"
+          }
+        }
+      }
+    },
+    "Close all Windows programs in this environment before copying it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez tous les programmes Windows de cet environnement avant de le copier."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制此环境前，请先关闭其中的所有 Windows 程序。"
+          }
+        }
+      }
+    },
+    "Close the Windows programs in %@ before using this environment in Peat." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez les programmes Windows dans %@ avant d’utiliser cet environnement dans Peat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Peat 中使用此环境前，请先关闭 %@ 中的 Windows 程序。"
+          }
+        }
+      }
+    },
+    "Continue with Live Link" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Continuer avec le lien direct"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续使用实时链接"
+          }
+        }
+      }
+    },
+    "Copy %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 %@"
+          }
+        }
+      }
+    },
+    "Copy (default)" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie (par défaut)"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制（默认）"
+          }
+        }
+      }
+    },
+    "Copying Windows environments" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie des environnements Windows"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在复制 Windows 环境"
+          }
+        }
+      }
+    },
+    "Create APFS Copies" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer les copies APFS"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建 APFS 副本"
+          }
+        }
+      }
+    },
+    "Create Live Link" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un lien direct"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建实时链接"
+          }
+        }
+      }
+    },
+    "I understand that changes in Peat can affect %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je comprends que les modifications dans Peat peuvent affecter %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "我了解在 Peat 中的更改可能会影响 %@。"
+          }
+        }
+      }
+    },
+    "Import" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入"
+          }
+        }
+      }
+    },
+    "Import Library" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer une bibliothèque"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入游戏库"
+          }
+        }
+      }
+    },
+    "Import Library…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importer une bibliothèque…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入游戏库…"
+          }
+        }
+      }
+    },
+    "Importing %@ library" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importation de la bibliothèque %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入 %@ 游戏库"
+          }
+        }
+      }
+    },
+    "Library source" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Source de la bibliothèque"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏库来源"
+          }
+        }
+      }
+    },
+    "Linked to %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lié à %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已链接到 %@"
+          }
+        }
+      }
+    },
+    "Make a Copy" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer une copie"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建副本"
+          }
+        }
+      }
+    },
+    "Missing CrossOver bottle settings." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les réglages de la bouteille CrossOver sont introuvables."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缺少 CrossOver 容器设置。"
+          }
+        }
+      }
+    },
+    "Missing or incompatible 64-bit Windows registry." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le registre Windows 64 bits est manquant ou incompatible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "64 位 Windows 注册表缺失或不兼容。"
+          }
+        }
+      }
+    },
+    "No compatible Wine build is available." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune version compatible de Wine n’est disponible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的兼容 Wine 版本。"
+          }
+        }
+      }
+    },
+    "No CrossOver bottles found. Choose the Bottles folder or an individual bottle." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune bouteille CrossOver trouvée. Choisissez le dossier Bottles ou une bouteille individuelle."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到 CrossOver 容器。请选择 Bottles 文件夹或单个容器。"
+          }
+        }
+      }
+    },
+    "Only 64-bit Windows 10 and 11 CrossOver bottles are supported." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seules les bouteilles CrossOver sous Windows 10 ou 11 64 bits sont prises en charge."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅支持 64 位 Windows 10 和 11 的 CrossOver 容器。"
+          }
+        }
+      }
+    },
+    "Open this linked environment in Peat to confirm Windows setup or make an independent copy." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez cet environnement lié dans Peat pour confirmer la configuration de Windows ou créer une copie indépendante."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在 Peat 中打开此链接环境，确认配置 Windows 或创建独立副本。"
+          }
+        }
+      }
+    },
+    "Peat and %@ share the Windows drive and registry. Game updates, uninstalls, saves and sign-ins affect both apps. Using a different Wine build in Peat can rewrite shared system files. Keep the original folder and use one app at a time." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat et %@ partagent le lecteur Windows et le registre. Les mises à jour, désinstallations, sauvegardes et connexions concernent les deux apps. Changer de version de Wine dans Peat peut modifier les fichiers système partagés. Gardez le dossier d’origine et utilisez une seule app à la fois."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 与 %@ 共享 Windows 驱动器和注册表。游戏更新、卸载、存档和登录状态会影响两个应用。在 Peat 中使用其他 Wine 版本可能会改写共享的系统文件。请保留原始文件夹，每次只使用一个应用。"
+          }
+        }
+      }
+    },
+    "Peat could not check the available disk space." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat n’a pas pu vérifier l’espace disque disponible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 无法检查可用磁盘空间。"
+          }
+        }
+      }
+    },
+    "Peat could not determine the copy size. Check access to the selected folders." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat n’a pas pu déterminer la taille de la copie. Vérifiez l’accès aux dossiers sélectionnés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 无法确定副本大小。请检查所选文件夹的访问权限。"
+          }
+        }
+      }
+    },
+    "Peat couldn’t create an APFS copy. Review the space needed for a full copy." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat n’a pas pu créer de copie APFS. Vérifiez l’espace requis pour une copie complète."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 无法创建 APFS 副本。请查看完整复制所需的空间。"
+          }
+        }
+      }
+    },
+    "Peat will remove its link and local settings. %@ keeps the Windows environment, games and saves." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat supprimera le lien et ses réglages locaux. %@ conservera l’environnement Windows, les jeux et les sauvegardes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 将移除链接和本地设置。%@ 会保留 Windows 环境、游戏和存档。"
+          }
+        }
+      }
+    },
+    "Quit %@ and its Windows programs before importing, then try again." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez %@ et ses programmes Windows, puis relancez l’importation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先退出 %@ 及其 Windows 程序，再尝试导入。"
+          }
+        }
+      }
+    },
+    "Quit %@ and its Windows programs before importing." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez %@ et ses programmes Windows avant l’importation."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入前，请先退出 %@ 及其 Windows 程序。"
+          }
+        }
+      }
+    },
+    "Quit Battle.net and wait for its Agent to close, then press Play in Peat again. The game settings have changed." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez Battle.net et attendez la fermeture de son Agent, puis cliquez à nouveau sur Jouer dans Peat. Les réglages du jeu ont changé."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏设置已更改。请退出战网并等待其 Agent 进程关闭，然后在 Peat 中再次点按“开始游戏”。"
+          }
+        }
+      }
+    },
+    "Quit Windows programs in both apps first. Peat will make an independent copy. Mac folders and external game libraries stay shared." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quittez d’abord les programmes Windows des deux apps. Peat créera une copie indépendante. Les dossiers Mac et les bibliothèques de jeux externes resteront partagés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先退出两个应用中的 Windows 程序。Peat 将创建独立副本。Mac 文件夹与外部游戏库仍然共享。"
+          }
+        }
+      }
+    },
+    "Reconnect" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecter"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接"
+          }
+        }
+      }
+    },
+    "Reconnecting “%@”" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnexion de « %@ »"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重新连接“%@”"
+          }
+        }
+      }
+    },
+    "Reconnect…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnecter…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新连接…"
+          }
+        }
+      }
+    },
+    "Removing %@ link" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suppression du lien vers %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移除 %@ 链接"
+          }
+        }
+      }
+    },
+    "Select a Windows environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez un environnement Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 Windows 环境。"
+          }
+        }
+      }
+    },
+    "Select the original Windows environment. Import a different one as a new environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sélectionnez l’environnement Windows d’origine. Pour en utiliser un autre, importez-le séparément."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择原来的 Windows 环境。如需使用其他环境，请将其作为新环境导入。"
+          }
+        }
+      }
+    },
+    "Shared and stub bottles cannot be imported." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les bouteilles partagées ou réduites à un raccourci ne peuvent pas être importées."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入共享容器或仅包含指向共享容器的链接的容器。"
+          }
+        }
+      }
+    },
+    "Shared folders and drives · %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossiers et lecteurs partagés · %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享文件夹和驱动器 · %@"
+          }
+        }
+      }
+    },
+    "The copy needs %@. Only %@ is available." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La copie nécessite %@. Il ne reste que %@ d’espace disponible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制需要 %@，目前仅有 %@ 可用。"
+          }
+        }
+      }
+    },
+    "The copy size changed. Review the new estimate before continuing." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La taille de la copie a changé. Vérifiez la nouvelle estimation avant de continuer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "副本大小已更改。请先查看新的估算值，再继续操作。"
+          }
+        }
+      }
+    },
+    "The linked %@ environment is unavailable. Reconnect it in Settings → Environments." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’environnement lié à %@ est indisponible. Reconnectez-le dans Réglages → Environnements."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链接的 %@ 环境不可用。请在“设置 → 环境”中重新连接。"
+          }
+        }
+      }
+    },
+    "The original %@ environment is unavailable." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’environnement %@ d’origine est indisponible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原来的 %@ 环境不可用。"
+          }
+        }
+      }
+    },
+    "There is not enough space to copy this environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’espace disponible est insuffisant pour copier cet environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘空间不足，无法复制此环境。"
+          }
+        }
+      }
+    },
+    "This bottle needs both 64-bit and 32-bit Windows system files." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette bouteille doit contenir les fichiers système Windows 64 bits et 32 bits."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此容器必须同时包含 64 位和 32 位 Windows 系统文件。"
+          }
+        }
+      }
+    },
+    "This environment has missing or redirected Windows files." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Certains fichiers Windows de cet environnement sont manquants ou redirigés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境中的部分 Windows 文件缺失或已重定向。"
+          }
+        }
+      }
+    },
+    "Unreadable or incomplete Windows environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Environnement Windows illisible ou incomplet."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 环境无法读取或不完整。"
+          }
+        }
+      }
+    },
+    "Windows programs, updates, uninstalls and sign-ins are shared with %@." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les programmes Windows, les mises à jour, les désinstallations et les connexions sont partagés avec %@."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 程序、更新、卸载操作及登录状态均与 %@ 共享。"
+          }
+        }
+      }
+    },
+    "Windows setup can rewrite system files and registry settings in “%@”. This can affect how programs run in %@. Make a copy to keep those changes in Peat." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La configuration de Windows peut modifier les fichiers système et le registre de « %@ ». Cela peut affecter le fonctionnement des programmes dans %@. Créez une copie pour limiter ces modifications à Peat."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置 Windows 可能会改写“%@”中的系统文件和注册表设置，从而影响程序在 %@ 中的运行。创建副本可将这些更改限制在 Peat 中。"
+          }
+        }
+      }
+    },
+    "Windows setup is already running or its marker is inaccessible." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La configuration de Windows est déjà en cours ou son fichier témoin est inaccessible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 设置程序已在运行，或无法访问其标记文件。"
+          }
+        }
+      }
+    },
+    "Peat needs about %@ for a full copy. Mac folders and external game libraries stay shared." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une copie complète nécessite environ %@. Les dossiers Mac et les bibliothèques de jeux externes restent partagés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整复制大约需要 %@。Mac 文件夹与外部游戏库仍然共享。"
+          }
+        }
+      }
+    },
+    "This engine switch now requires Windows setup. Review the switch again before changing shared files." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce changement de moteur nécessite désormais une configuration de Windows. Vérifiez à nouveau le changement avant de modifier les fichiers partagés."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此次切换引擎现在需要配置 Windows。更改共享文件前，请重新检查此次切换。"
+          }
+        }
+      }
+    },
     "Import as" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1651,42 +2623,6 @@
         }
       }
     },
-    "Import Highball Library" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer la bibliothèque Highball"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入 Highball 游戏库"
-          }
-        }
-      }
-    },
-    "Import Highball Library…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importer la bibliothèque Highball…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "导入 Highball 游戏库…"
-          }
-        }
-      }
-    },
     "Import Recipe" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1737,24 +2673,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "导入 JSON 文件，检查并保存本地配方。之后可单独将其应用到某个环境。"
-          }
-        }
-      }
-    },
-    "Importing Highball library" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Importation de la bibliothèque Highball"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在导入 Highball 游戏库"
           }
         }
       }
@@ -1917,24 +2835,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动器"
-          }
-        }
-      }
-    },
-    "Linked to Highball" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lié à Highball"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已链接至 Highball"
           }
         }
       }
@@ -2173,38 +3073,38 @@
         }
       }
     },
-    "New environments start with CrossOver. Downloading Wine takes a few minutes." : {
+    "Setup usually takes 5–15 minutes." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les nouveaux environnements utilisent CrossOver. Le téléchargement de Wine prend quelques minutes."
+            "value" : "La configuration prend généralement 5 à 15 minutes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新环境默认使用 CrossOver。下载 Wine 需要几分钟。"
+            "value" : "设置通常需要 5 到 15 分钟。"
           }
         }
       }
     },
-    "New environments start with CrossOver. Setup installs Rosetta and downloads Wine." : {
+    "Setup installs Rosetta and usually takes 5–15 minutes." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Les nouveaux environnements utilisent CrossOver. La configuration installe Rosetta et télécharge Wine."
+            "value" : "La configuration inclut l’installation de Rosetta et prend généralement 5 à 15 minutes."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "新环境默认使用 CrossOver。设置时会安装 Rosetta 并下载 Wine。"
+            "value" : "设置过程中会安装 Rosetta，通常需要 5 到 15 分钟。"
           }
         }
       }
@@ -2407,24 +3307,6 @@
         }
       }
     },
-    "Peat will remove its link and local settings. Highball keeps the Windows environment, games and saves." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peat supprimera son lien et ses réglages locaux. Highball conserve l’environnement Windows, les jeux et les sauvegardes."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Peat 将移除链接和本地设置。Highball 会保留 Windows 环境、游戏和存档。"
-          }
-        }
-      }
-    },
     "PEAT_HOME sets this location for the current session." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2601,24 +3483,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "程序与启动器"
-          }
-        }
-      }
-    },
-    "Quit Highball and its Windows programs before importing, then try again." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quittez Highball et ses programmes Windows, puis relancez l’importation."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请先退出 Highball 及其 Windows 程序，然后重新导入。"
           }
         }
       }
@@ -2907,24 +3771,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除 %@ 会删除其本地文件。已应用的更改会保留在相应环境中。如果有内置版本，你仍可应用它。"
-          }
-        }
-      }
-    },
-    "Removing Highball link" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Suppression du lien Highball"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在移除 Highball 链接"
           }
         }
       }
@@ -3397,24 +4243,6 @@
         }
       }
     },
-    "The environment’s drive mappings are external. Choose Live Link." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les lecteurs de cet environnement sont associés à des emplacements externes. Choisissez Lien direct."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "该环境的驱动器映射到了外部路径。请选择实时链接。"
-          }
-        }
-      }
-    },
     "The library changed. Review the import again." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -3843,24 +4671,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Windows 环境"
-          }
-        }
-      }
-    },
-    "Windows programs, updates, uninstalls and sign-ins are shared with Highball." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les programmes Windows, les mises à jour, les désinstallations et les connexions sont partagés avec Highball."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Windows 程序、更新、卸载和登录状态与 Highball 共享。"
           }
         }
       }
@@ -13351,6 +14161,24 @@
         }
       }
     },
+    "Needs attention" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "À vérifier"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要处理"
+          }
+        }
+      }
+    },
     "New bottle" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -19711,6 +20539,24 @@
         }
       }
     },
+    "The game will start when Battle.net finishes updating it" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le jeu démarrera une fois la mise à jour terminée dans Battle.net"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "战网更新完成后，游戏将自动启动"
+          }
+        }
+      }
+    },
     "The game stops itself when it finds macOS, whatever the engine or graphics mode." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -20223,6 +21069,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此文件夹位于网络共享盘上。游戏运行可能会变慢，且文件锁有时会产生冲突。但你仍然可以使用它。"
+          }
+        }
+      }
+    },
+    "This game is installed. Check Battle.net for updates or repairs before playing." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce jeu est installé. Avant de jouer, vérifiez dans Battle.net si une mise à jour ou une réparation est nécessaire."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此游戏已安装。开始游戏前，请在战网中检查是否需要更新或修复。"
           }
         }
       }
@@ -21667,6 +22531,24 @@
         }
       }
     },
+    "Waiting for Battle.net to finish signing in and checking for updates" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente de la connexion à Battle.net et de la recherche de mises à jour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在等待战网完成登录并检查更新"
+          }
+        }
+      }
+    },
     "Warning" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -22005,24 +22887,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wine 构建版本"
-          }
-        }
-      }
-    },
-    "Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wine LGPL · DXMT MIT · DXVK Zlib · moteurs compilés par Gcenx et Sikarugir"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wine LGPL · DXMT MIT · DXVK Zlib · 引擎构建由 Gcenx 与 Sikarugir 提供"
           }
         }
       }

@@ -44,6 +44,14 @@ public enum PEExportName {
 
     // MARK: PE walking (PE32 and PE32+)
 
+    /// The COFF machine field identifies a Windows system image even in a mixed 64/32-bit prefix.
+    static func machine(at url: URL) -> UInt16? {
+        guard let file = try? FileHandle(forReadingFrom: url),
+              let data = try? file.read(upToCount: 65536), isPE(data) else { return nil }
+        let offset = Int(u32(data, 0x3c)) + 4
+        return offset + 2 <= data.count ? u16(data, offset) : nil
+    }
+
     private static func isPE(_ d: Data) -> Bool {
         guard d.count > 0x40, d[0] == 0x4D, d[1] == 0x5A else { return false }
         let pe = Int(u32(d, 0x3c))

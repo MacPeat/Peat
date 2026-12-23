@@ -217,11 +217,13 @@ extension WineRunner {
     /// client, web helper and all, only to close it again, 15 to 45 seconds on every first Play
     /// with a fix that changes the launch environment (measured on an M4, 2026-10-06).
     public func stopSteam() async throws {
+        try bottle.checkLinkAccess()
         guard steamIsRunning() else { return }
         let steam = bottle.driveC.appending(path: "Program Files (x86)/Steam/steam.exe")
         _ = try? await run([steam.path, "-shutdown"], renderer: nil, label: "steam-shutdown")
         for _ in 0..<300 where runningSteamEnvironment() != nil { try await Task.sleep(for: .milliseconds(100)) }
         guard runningSteamEnvironment() != nil else { return }
+        try bottle.checkLinkAccess()
         let clientPIDs = ProcessTable.processes(ofPrefix: bottle.url).filter { pid in
             guard let first = ProcessTable.commandLineAndEnvironment(of: pid)?.arguments.first else { return false }
             return SteamRestart.isClientProcess(argv0: first)

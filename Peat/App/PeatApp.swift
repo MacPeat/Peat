@@ -78,11 +78,12 @@ struct PeatApp: App {
                 .disabled(state.busy || state.homeUnavailable != nil)
             }
             CommandGroup(after: .importExport) {
-                Button(L("Import Highball Library…")) {
+                Button(L("Import Library…")) {
+                    delegate.openWindow = openWindow
                     delegate.showLibrary()
-                    state.showHighballImport = true
+                    state.libraryImportRequest = LibraryImportRequest()
                 }
-                .disabled(state.busy || state.showHighballImport || state.homeUnavailable != nil)
+                .disabled(state.busy || state.libraryImportRequest != nil || state.homeUnavailable != nil)
                 Button(L("Import Recipe…")) { startImport(.recipe) }
                     .disabled(state.busy || state.pendingImport != nil)
                 Button(L("Import Engine Manifest…")) { startImport(.engineManifest) }
@@ -270,7 +271,7 @@ struct ContentView: View {
         .sheet(item: $state.pendingDestination) { request in
             EnvironmentRequestSheet(request: request)
         }
-        .sheet(isPresented: $state.showHighballImport) { HighballImportSheet() }
+        .sheet(item: $state.libraryImportRequest) { request in LibraryImportSheet(request: request) }
         .sheet(isPresented: $state.showLog) { LogSheet() }
         .sheet(isPresented: $state.showGPTKLicense) { GPTKLicenseSheet() }
         .d3dMetalAsk(state)

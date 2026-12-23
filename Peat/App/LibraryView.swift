@@ -555,11 +555,11 @@ struct LibraryTile: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                             .padding(6)
                     }
-                    if item.needsSteamUpdate {
-                        Image(systemName: "arrow.triangle.2.circlepath")
+                    if let issue = item.installationIssue {
+                        Image(systemName: issue.symbol)
                             .foregroundStyle(.white).padding(4)
                             .background(.black.opacity(0.75), in: Circle())
-                            .help(L("Update required"))
+                            .help(issue.title)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                             .padding(6)
                     } else if !item.installedAnywhere {
@@ -661,7 +661,7 @@ struct LibraryTile: View {
     private var installationLabel: String {
         if item.installedOnMac { return ", " + (item.source == .steam ? L("Installed in Steam for Mac") : L("Mac version installed")) }
         let location = item.installationName ?? L("Not installed")
-        return ", " + location + (item.needsSteamUpdate ? ", " + L("Update required") : "")
+        return ", " + location + (item.installationIssue.map { ", " + $0.title } ?? "")
     }
 
     private var verdict: (String, Color)? { verdictLabel(entry?.status) }
@@ -765,7 +765,7 @@ private struct CoverLauncherButton: View {
             : String(format: L("Show %@ games in Peat"), GameLauncher(source: item.source)?.name ?? ""))
         Button {
             if let client {
-                client.open(in: state, steamDetails: item.steamAppID)
+                client.open(in: state, for: item)
             } else if item.source == .pin, let name = item.bottleName {
                 state.showEnvironment(name)
                 state.environmentPage = .programs

@@ -100,11 +100,17 @@ public enum LaunchLogs {
 
     /// True when the log has a line besides the header and the exit line, which start with "#".
     /// Only the first 64 KB are read: a header is a few hundred bytes.
-    public static func hasOutput(_ url: URL) -> Bool {
+    public static func hasOutput(_ url: URL, skippingBattleNetCommands: Bool = false) -> Bool {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
         defer { try? handle.close() }
         let text = String(decoding: (try? handle.read(upToCount: 65_536)) ?? Data(), as: UTF8.self)
-        return text.split(whereSeparator: \.isNewline).contains { !$0.hasPrefix("#") && !$0.allSatisfy(\.isWhitespace) }
+        for line in text.split(whereSeparator: \.isNewline) {
+            // Battle.net's forwarding process can emit Wine startup warnings,
+            // even though the game writes to the original client's log.
+            if skippingBattleNetCommands, line.hasPrefix("# wine "), line.contains(" --exec=launch ") { return false }
+            if !line.hasPrefix("#"), !line.allSatisfy(\.isWhitespace) { return true }
+        }
+        return false
     }
 
     /// One program's logs in one environment, newest first.

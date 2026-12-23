@@ -28,9 +28,9 @@ final class BattleNetLibraryTests: XCTestCase {
     /// region), cached state (base state: installed, playable, version; a backfill progress
     /// holding a double; update progress with the build's total bytes), operations.
     private func record(uid: String, code: String, path: String, installed: Bool = true, playable: Bool = true,
-                        version: String = "1.0.0.1", bytes: UInt64 = 0) -> [UInt8] {
+                        updateComplete: Bool = true, version: String = "1.0.0.1", bytes: UInt64 = 0) -> [UInt8] {
         let settings = PB.field(1, path) + PB.field(2, "us") + PB.field(3, 0) + PB.field(6, "enUS")
-        let base = PB.field(1, installed ? 1 : 0) + PB.field(2, playable ? 1 : 0) + PB.field(3, 1) + PB.field(7, version)
+        let base = PB.field(1, installed ? 1 : 0) + PB.field(2, playable ? 1 : 0) + PB.field(3, updateComplete ? 1 : 0) + PB.field(7, version)
             + PB.field(10, "")
         let backfill = [0x09] + [UInt8](repeating: 0, count: 6) + [0xF0, 0x3F]        // field 1, double 1.0
         let update = PB.field(4, bytes)
@@ -102,11 +102,13 @@ final class BattleNetLibraryTests: XCTestCase {
         let ow = try folder("Program Files (x86)/Overwatch", in: b, files: ["Overwatch Launcher.exe"])
         try folder("Program Files (x86)/Overwatch/_retail_", in: b, files: ["Overwatch.exe"])
         let hs = try folder("Program Files (x86)/Hearthstone", in: b, files: ["Hearthstone Beta Launcher.exe", "Hearthstone.exe"])
-        try folder("Program Files (x86)/Diablo IV", in: b)                         // still downloading
+        try folder("Program Files (x86)/Diablo IV", in: b)
+        try folder("Program Files (x86)/StarCraft", in: b)                         // first download
         let db = clientRecords
             + record(uid: "prometheus", code: "pro", path: "C:/Program Files (x86)/Overwatch", version: "2.19.0.0.143071", bytes: 52_000_000_000)
             + record(uid: "hs_beta", code: "hsb", path: "C:\\Program Files (x86)\\Hearthstone", bytes: 4_000_000_000)
             + record(uid: "fenris", code: "fenris", path: "C:/Program Files (x86)/Diablo IV", playable: false)
+            + record(uid: "s1", code: "s1", path: "C:/Program Files (x86)/StarCraft", installed: false, playable: false)
             + record(uid: "osi", code: "osi", path: "C:/Program Files (x86)/Diablo II Resurrected")   // folder deleted
         // The client's list, in the shape it writes: Hearthstone named, its launcher, art and last play.
         let aggregate = """
@@ -122,7 +124,8 @@ final class BattleNetLibraryTests: XCTestCase {
         try write(db, aggregate: aggregate, to: b)
 
         let games = BattleNetLibrary.games(in: b)
-        XCTAssertEqual(games.map(\.productCode), ["hsb", "pro"], "installed and playable with a folder only, by title")
+        XCTAssertEqual(games.map(\.productCode), ["fenris", "hsb", "pro"], "installed with a folder, by title")
+        XCTAssertEqual(games.filter(\.isPlayable).map(\.productCode), ["hsb", "pro"])
         let hsb = try XCTUnwrap(games.first { $0.productCode == "hsb" })
         XCTAssertEqual(hsb.title, "Hearthstone")
         XCTAssertEqual(hsb.uid, "hs_beta")
@@ -143,14 +146,24 @@ final class BattleNetLibraryTests: XCTestCase {
     func testEditionsSharingAFolderAreToldApart() throws {
         let b = try bottle()
         try folder("Program Files (x86)/World of Warcraft", in: b, files: ["World of Warcraft Launcher.exe"])
-        try write(clientRecords
-                  + record(uid: "wow", code: "wow", path: "C:/Program Files (x86)/World of Warcraft")
-                  + record(uid: "wow_classic", code: "wow_classic", path: "C:/Program Files (x86)/World of Warcraft"), to: b)
-        let games = BattleNetLibrary.games(in: b)
+        func editions(classicPlayable: Bool) throws -> [BattleNetGame] {
+            let path = "C:/Program Files (x86)/World of Warcraft"
+            try write(clientRecords + record(uid: "wow", code: "wow", path: path)
+                      + record(uid: "wow_classic", code: "wow_classic", path: path, playable: classicPlayable), to: b)
+            return BattleNetLibrary.games(in: b)
+        }
+        let games = try editions(classicPlayable: true)
         XCTAssertEqual(Set(games.map(\.title)), ["World of Warcraft (wow)", "World of Warcraft (wow_classic)"])
         XCTAssertEqual(Set(games.compactMap { $0.launcher?.lastPathComponent }), ["World of Warcraft Launcher.exe"])
         XCTAssertEqual(Set(games.compactMap { BattleNetLibrary.launch($0, client: nil)?.arguments }), [["--productcode=wow"], ["--productcode=wow_classic"]],
                        "one launcher, the product code picks the edition, as Blizzard's own shortcuts do")
+        let client = b.driveC.appending(path: "Battle.net Launcher.exe")
+        let commands = games.compactMap { BattleNetLibrary.launch($0, client: client)?.arguments }
+        XCTAssertEqual(Set(commands), [["--exec=launch WoW"], ["--exec=launch WoWC"]])
+        let updating = try editions(classicPlayable: false)
+        XCTAssertEqual(updating.map(\.title), games.map(\.title))
+        XCTAssertEqual(updating.filter(\.isPlayable).map(\.productCode), ["wow"])
+        XCTAssertEqual(updating.compactMap { BattleNetLibrary.launch($0, client: nil)?.arguments }, [["--productcode=wow"]])
     }
 
     func testAnyOtherDriveLetterFollowsTheEnvironmentsLink() throws {
@@ -193,7 +206,44 @@ final class BattleNetLibraryTests: XCTestCase {
 
     // MARK: Play
 
-    func testPlayStartsTheGamesLauncherElseOpensBattleNet() throws {
+    func testClientWorkaroundsFollowOnlyBattleNetAndRegisteredGameShortcuts() throws {
+        let b = try bottle()
+        let game = try folder("Program Files (x86)/Diablo IV", in: b, files: ["Diablo IV Launcher.exe", "Diablo IV.exe"])
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/Program Files (x86)/Diablo IV"), to: b)
+        let diablo = try XCTUnwrap(BattleNetLibrary.games(in: b).first)
+        let launch = try XCTUnwrap(BattleNetLibrary.launch(diablo, client: nil))
+        XCTAssertEqual(launch.arguments, ["--productcode=fenris"])
+        XCTAssertTrue(BattleNetLibrary.startsClient(launch.executable, arguments: launch.arguments, in: b))
+        XCTAssertTrue(BattleNetLibrary.startsClient(launch.executable, arguments: [], in: b))
+        for name in ["BATTLE.NET LAUNCHER.EXE", "Battle.net.18142/Battle.net.exe", "Battle.net-Setup.exe"] {
+            XCTAssertTrue(BattleNetLibrary.startsClient(b.driveC.appending(path: name), arguments: [], in: b))
+        }
+        for url in [game.appending(path: "Diablo IV.exe"), b.driveC.appending(path: "Diablo IV Launcher.exe"),
+                    b.driveC.appending(path: "Agent.exe"), b.driveC.appending(path: "Other Launcher.exe")] {
+            XCTAssertFalse(BattleNetLibrary.startsClient(url, arguments: launch.arguments, in: b), url.path)
+        }
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/Program Files (x86)/Diablo IV", playable: false), to: b)
+        let pending = try XCTUnwrap(BattleNetLibrary.games(in: b).first)
+        XCTAssertFalse(pending.isPlayable)
+        XCTAssertNil(BattleNetLibrary.launch(pending, client: b.driveC.appending(path: "Battle.net.exe")))
+        XCTAssertTrue(BattleNetLibrary.startsClient(launch.executable, arguments: launch.arguments, in: b))
+        try write(clientRecords, to: b)
+        XCTAssertFalse(BattleNetLibrary.startsClient(launch.executable, arguments: launch.arguments, in: b))
+    }
+
+    func testLauncherDefaultsRespectExplicitOverridesAndDoNotReplaySavedPinSettingsOnGamePlay() throws {
+        var b = try bottle()
+        b.settings.environment["WINE_LARGE_ADDRESS_AWARE"] = "0"
+        b.settings.pins = [Pin(name: "Battle.net", path: "Battle.net Launcher.exe", environment: ["CLIENT_ONLY": "yes"])]
+        let defaults = BattleNetLibrary.launchEnvironment(in: b, extra: [:])
+        XCTAssertEqual(defaults, ["WINE_SIMULATE_WRITECOPY": "1"])
+        let explicit = ["WINE_SIMULATE_WRITECOPY": "0", "GAME_ONLY": "yes"]
+        XCTAssertEqual(BattleNetLibrary.launchEnvironment(in: b, extra: explicit), explicit)
+        XCTAssertEqual(b.settings.environment, ["WINE_LARGE_ADDRESS_AWARE": "0"])
+        XCTAssertTrue(b.settings.recipes.isEmpty)
+    }
+
+    func testPlayUsesTheClientForKnownProductsAndKeepsTheFallbackForUnknownEditions() throws {
         let b = try bottle()
         let client = try folder("Program Files (x86)/Battle.net", in: b, files: ["Battle.net Launcher.exe", "Battle.net.exe"])
         try folder("Program Files (x86)/Overwatch", in: b, files: ["Overwatch Launcher.exe"])
@@ -204,14 +254,172 @@ final class BattleNetLibraryTests: XCTestCase {
         let bnet = BattleNetLibrary.client(in: b)
         XCTAssertEqual(bnet?.path, client.appending(path: "Battle.net Launcher.exe").path, "the client's own record, the launcher the recipe pins")
         let pro = try XCTUnwrap(BattleNetLibrary.launch(try XCTUnwrap(games.first { $0.productCode == "pro" }), client: bnet))
-        XCTAssertEqual(pro.executable.lastPathComponent, "Overwatch Launcher.exe")
-        XCTAssertEqual(pro.arguments, ["--productcode=pro"])
+        XCTAssertEqual(pro.executable, bnet)
+        XCTAssertEqual(pro.arguments, ["--exec=launch Pro"])
+        XCTAssertEqual(pro.route, .clientCommand)
         XCTAssertFalse(pro.throughClient)
         let other = try XCTUnwrap(games.first { $0.productCode == "zzz" })
         XCTAssertNil(other.launcher)
-        XCTAssertEqual(BattleNetLibrary.launch(other, client: bnet), .init(executable: bnet!, arguments: [], throughClient: true),
+        XCTAssertEqual(BattleNetLibrary.launch(other, client: bnet), .init(executable: bnet!, arguments: [], route: .openClient),
                        "without a launcher of its own, Battle.net opens and its Play starts the game")
         XCTAssertNil(BattleNetLibrary.launch(other, client: nil))
+    }
+
+    func testTheLaunchCatalogUsesExactProductCodesEvenWithoutTheGamesOwnShortcut() throws {
+        let b = try bottle()
+        let client = b.driveC.appending(path: "Battle.net Launcher.exe")
+        for (code, target) in ["hsb": "WTCG", "osi": "OSI", "d3": "D3", "hero": "Hero",
+                               "s1": "S1", "s2": "S2", "w3": "W3", "gryphon": "GRY", "wowf": "WoWF"] {
+            let game = BattleNetGame(productCode: code, uid: "other", title: "Any localized title",
+                                     installPath: "C:/Games", folder: b.driveC, launcher: nil)
+            let launch = try XCTUnwrap(BattleNetLibrary.launch(game, client: client))
+            XCTAssertEqual(launch.route, .clientCommand)
+            XCTAssertEqual(launch.arguments, ["--exec=launch \(target)"])
+        }
+    }
+
+    func testPlayRequestsTheRetailProgramFromTheClientWithoutReregisteringDiablo() throws {
+        let b = try bottle()
+        try folder("Program Files (x86)/Battle.net", in: b, files: ["Battle.net Launcher.exe", "Battle.net.exe"])
+        try folder("Games/Diablo IV", in: b, files: ["Diablo IV Launcher.exe"])
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/Games/Diablo IV"), to: b)
+        let game = try XCTUnwrap(BattleNetLibrary.games(in: b).first)
+        let client = try XCTUnwrap(BattleNetLibrary.client(in: b))
+        let launch = try XCTUnwrap(BattleNetLibrary.launch(game, client: client))
+        XCTAssertEqual(launch.route, .clientCommand)
+        XCTAssertEqual(launch.executable.lastPathComponent, "Battle.net Launcher.exe")
+        XCTAssertEqual(launch.arguments, ["--exec=launch Fen"], "One argv field, without embedded shell quoting")
+        XCTAssertFalse(launch.throughClient)
+        XCTAssertEqual(BattleNetLibrary.launch(game, client: nil)?.route, .shortcut)
+        let ptr = BattleNetGame(productCode: "fenris_ptr", uid: "fenris_ptr", title: game.title,
+                               installPath: game.installPath, folder: game.folder, launcher: game.launcher)
+        XCTAssertEqual(BattleNetLibrary.launch(ptr, client: client)?.arguments, ["--productcode=fenris_ptr"])
+    }
+
+    func testPlayAfterTheClientSignsInAndFinishesAnAutomaticUpdateIsSentExactlyOnce() {
+        var play = BattleNetPlay()
+        let now = Date()
+        XCTAssertEqual(play.advance(.closed, now: now), .openClient)
+        XCTAssertEqual(play.advance(.closed, now: now), .waitForClient)
+        XCTAssertEqual(play.advance(.starting, now: now), .waitForClient)
+        XCTAssertEqual(play.advance(.ready, now: now), .waitForClient)
+        XCTAssertEqual(play.advance(.ready, now: now), .waitForClient, "A shortcut exit can cause two immediate polls")
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(2)), .waitForClient)
+        XCTAssertEqual(play.advance(.updating, now: now.addingTimeInterval(4)), .waitForUpdate)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(18)), .waitForClient)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(20)), .sendPlay)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(22)), .waitForGame)
+        XCTAssertEqual(play.advance(.closed, now: now.addingTimeInterval(24)), .waitForGame)
+    }
+
+    func testAnOpenClientIsReusedAndManualPlayOrClosingTheClientRetiresTheRequest() {
+        let now = Date()
+        var warm = BattleNetPlay()
+        XCTAssertEqual(warm.advance(.ready, now: now), .waitForClient)
+        XCTAssertEqual(warm.advance(.ready, now: now.addingTimeInterval(2)), .sendPlay)
+        var manual = BattleNetPlay()
+        XCTAssertEqual(manual.advance(.updating, now: now), .waitForUpdate)
+        XCTAssertEqual(manual.advance(.launching, now: now), .waitForGame)
+        XCTAssertEqual(manual.advance(.ready, now: now.addingTimeInterval(8)), .waitForGame)
+        var closed = BattleNetPlay()
+        XCTAssertEqual(closed.advance(.starting, now: now), .waitForClient)
+        XCTAssertEqual(closed.advance(.closed, now: now), .cancelled)
+        XCTAssertEqual(closed.advance(.ready, now: now.addingTimeInterval(8)), .cancelled)
+    }
+
+    func testColdClientCanStartWithNoUpdateAfterItsInitialScan() {
+        var play = BattleNetPlay()
+        let now = Date()
+        XCTAssertEqual(play.advance(.closed, now: now), .openClient)
+        XCTAssertEqual(play.advance(.ready, now: now), .waitForClient)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(4)), .waitForClient)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(6)), .sendPlay)
+        XCTAssertEqual(play.advance(.ready, now: now.addingTimeInterval(8)), .waitForGame)
+    }
+
+    func testOpeningBattleNetForAnUpdateCarriesOnlyThatGamesAppliedRecipe() throws {
+        var settings = try bottle().settings
+        let pin = Pin(name: "Battle.net", path: "Battle.net Launcher.exe", environment: ["WINE_LARGE_ADDRESS_AWARE": "1"])
+        let recipe = Recipe(id: "diablo-iv", kind: .game, title: "Diablo IV",
+                            steps: [.environment(name: "HB_FIBER_MIRROR", value: "0")])
+        func launch(_ game: String, renderer: Renderer? = nil) -> Pin {
+            BattleNetLibrary.clientPin(pin, for: game, settings: settings, recipe: recipe, renderer: renderer)
+        }
+        XCTAssertEqual(launch("diablo-iv").environment, pin.environment, "Opening the client cannot install a recipe")
+        settings.recipes = ["diablo-iv"]
+        settings.gameRenderers[recipe.id] = .d3dmetal
+        XCTAssertEqual(launch("diablo-iv").environment, ["HB_FIBER_MIRROR": "0", "WINE_LARGE_ADDRESS_AWARE": "1"])
+        XCTAssertEqual(launch("diablo-iv").renderer, .d3dmetal)
+        XCTAssertEqual(launch("diablo-iv", renderer: .dxmt).renderer, .dxmt)
+        XCTAssertTrue(settings.gameEnvironment.isEmpty)
+        XCTAssertEqual(launch("overwatch").environment, pin.environment)
+        settings.setLocalRevision("reviewed", for: recipe.id)
+        XCTAssertEqual(launch("diablo-iv").environment, pin.environment)
+    }
+
+    func testWarmClientMustCarryTheGameRecipeBeforePlayCanBeForwarded() throws {
+        XCTAssertTrue(BattleNetPlay.isAgent(#"C:\ProgramData\Battle.net\Agent\Agent.9922\Agent.exe"#))
+        XCTAssertTrue(BattleNetPlay.isAgent("/b/drive_c/ProgramData/Battle.net/Agent/Agent.exe"))
+        XCTAssertFalse(BattleNetPlay.isAgent(#"C:\Other\Agent.exe"#))
+        XCTAssertFalse(BattleNetPlay.isAgent(#"C:\ProgramData\Battle.net\Agent\OtherAgent.exe"#))
+        var settings = try bottle().settings
+        settings.gameEnvironment["diablo-iv"] = ["HB_FIBER_MIRROR": "0"]
+        let game = ["HB_FIBER_MIRROR": "0", "WINE_SIMULATE_WRITECOPY": "1"]
+        XCTAssertTrue(BattleNetPlay.needsRestart(live: [:], wanted: game, settings: settings))
+        XCTAssertTrue(BattleNetPlay.needsRestart(live: ["HB_FIBER_MIRROR": "1"], wanted: game, settings: settings))
+        XCTAssertFalse(BattleNetPlay.needsRestart(live: game, wanted: game, settings: settings))
+        XCTAssertTrue(BattleNetPlay.needsRestart(live: game, wanted: [:], settings: settings),
+                      "Another game must not inherit Diablo’s settings")
+        XCTAssertFalse(BattleNetPlay.needsRestart(live: ["PATH": "different"], wanted: [:], settings: settings))
+    }
+
+    func testPlayReadsOnlyTheCurrentClientAndWaitsForBothUpdateSignals() throws {
+        let b = try bottle()
+        try folder("Games/Diablo IV", in: b)
+        let path = "C:/Games/Diablo IV"
+        let install = record(uid: "fenris", code: "fenris", path: path)
+        try write(clientRecords + install, to: b)
+        let game = try XCTUnwrap(BattleNetLibrary.games(in: b).first)
+        let logs = try folder("users/crossover/AppData/Local/Battle.net/Logs", in: b)
+        let log = logs.appending(path: "battle.net-002.log")
+        let server = "Opening IPC shared memory. queueName=User:sample:Battle.net IPC ShMem mode=server\r\n"
+        let ready = server + "[GameController] {Main} GameController initialization complete\r\n"
+        let now = Date()
+        let since = now.addingTimeInterval(-5)
+        func status() -> BattleNetPlay.Status { BattleNetPlay.status(for: game, in: b, since: since, now: now) }
+        XCTAssertEqual(status(), .starting)
+        XCTAssertEqual(BattleNetPlay.status(for: game, in: b, since: since, now: now.addingTimeInterval(30)),
+                       .ready, "A client with logging disabled still has a path to Play")
+        try Data(ready.utf8).write(to: logs.appending(path: "battle.net-001.log"))
+        try Data(server.utf8).write(to: log)
+        try Data("IPC ShMem mode=client".utf8).write(to: logs.appending(path: "battle.net-003.log"))
+        XCTAssertEqual(status(), .starting, "The sign-in window is open despite a playable cached install")
+        try Data(ready.utf8).write(to: log)
+        XCTAssertEqual(status(), .ready)
+        XCTAssertEqual(BattleNetPlay.status(for: game, in: b, since: now.addingTimeInterval(10),
+                                           now: now.addingTimeInterval(12)), .starting, "Ignore a previous client's logs")
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: path, playable: false), to: b)
+        XCTAssertEqual(status(), .updating)
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: path, updateComplete: false), to: b)
+        XCTAssertEqual(status(), .updating, "Playable can be restored while the update is still running")
+        try write(clientRecords + install, to: b)
+        let updating = ready + "Update started: fenris\r\nUpdate completed: fenris_ptr\r\n"
+        try Data(updating.utf8).write(to: log)
+        XCTAssertEqual(status(), .updating)
+        let done = updating + "Update completed: fenris\r\n"
+        try Data(done.utf8).write(to: log)
+        XCTAssertEqual(status(), .ready)
+        try Data((done + "LaunchBinary: uid=fenris selectedRegion=GLOBAL binaryType=game\r\n").utf8).write(to: log)
+        XCTAssertEqual(status(), .launching)
+        let large = ready + String(repeating: "x", count: 1_200_000) + "\nUpdate started: fenris\n"
+        try Data(large.utf8).write(to: log)
+        XCTAssertEqual(status(), .updating, "Check the tail of a long-running client's log")
+        let closed = large + "Update completed: fenris\nLaunchBinary: uid=fenris selectedRegion=GLOBAL\n"
+            + "InstallState (fenris): gameRunning=0 isGameProcessRunning=0 GameLaunching=0\n"
+        try Data(closed.utf8).write(to: log)
+        XCTAssertEqual(status(), .ready, "A previous session in the same client ended")
+        try write([0x0A, 0x7F], to: b)
+        XCTAssertEqual(status(), .updating, "Never forward a command during a partial Agent write")
     }
 
     func testTheRunningGameIsItsFolderButNotItsLauncher() throws {
@@ -236,6 +444,74 @@ final class BattleNetLibraryTests: XCTestCase {
     }
 
     // MARK: The library
+
+    func testAttentionActionCanFindTheEnvironmentsRelocatedBattleNetClient() throws {
+        let b = try bottle("Imported")
+        let root = try folder("Games/Battle.net", in: b)
+        let client = root.appending(path: "Battle.net.exe")
+        try write(record(uid: "battle.net", code: "bna", path: "C:/Games/Battle.net"), to: b)
+        try Data().write(to: client)
+        XCTAssertNil(GameLauncher.battleNet.installedPin(in: b))
+        try SyntheticPE.make(exportName: "Battle.net.exe").write(to: client)
+        XCTAssertNil(GameLauncher.battleNet.installedPin(in: b, insideDriveOnly: true))
+        let pin = try XCTUnwrap(GameLauncher.battleNet.installedPin(in: b))
+        XCTAssertEqual(pin.path, "Games/Battle.net/Battle.net.exe")
+        XCTAssertEqual(pin.environment["WINE_SIMULATE_WRITECOPY"], "1")
+        XCTAssertNil(GameLauncher.battleNet.installedPin(in: try bottle("Other")))
+    }
+
+    func testInstalledDiabloRemainsVisibleUntilTheAgentRestoresPlay() throws {
+        let b = try bottle("Diablo IV")
+        let path = "Program Files (x86)/Diablo IV"
+        try folder(path, in: b, files: ["Diablo IV Launcher.exe", "Diablo IV.exe"])
+        func read(_ playable: Bool) throws -> PeatKit.LibraryItem {
+            try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/" + path, playable: playable), to: b)
+            let items = LibraryIndex.build(bottles: [b], steamByBottle: [:], epicOwned: [], epicInstalls: [:],
+                                           battleNetByBottle: [b.name: BattleNetLibrary.games(in: b)])
+            return try XCTUnwrap(LibraryIndex.installedForHome(items).first)
+        }
+
+        let pending = try read(false)
+        XCTAssertEqual(pending.id, "battlenet:fenris")
+        XCTAssertTrue(pending.installed)
+        XCTAssertFalse(pending.readyOnWindows)
+        XCTAssertFalse(pending.needsSteamUpdate)
+        XCTAssertEqual(pending.installationIssue, .battleNetAttention)
+        let entry = LibraryListing.entry(pending, title: pending.title)
+        XCTAssertTrue(entry.installedOnWindows)
+        XCTAssertNil(entry.needsSteamUpdate)
+        XCTAssertEqual(entry.needsBattleNetAttention, true)
+        XCTAssertTrue(LibraryListing.line(entry).hasSuffix("\tinstalled (needs attention)"))
+
+        let ready = try read(true)
+        XCTAssertEqual(ready.installationID, pending.installationID)
+        XCTAssertNotEqual(ready, pending)
+        XCTAssertTrue(ready.readyOnWindows)
+        XCTAssertNil(ready.installationIssue)
+        let refreshed = LibraryListing.entry(ready, title: ready.title)
+        XCTAssertNil(refreshed.needsBattleNetAttention)
+        XCTAssertTrue(LibraryListing.line(refreshed).hasSuffix("\tinstalled"))
+        let game = try XCTUnwrap(BattleNetLibrary.games(in: b).first)
+        XCTAssertEqual(BattleNetLibrary.launch(game, client: nil)?.arguments, ["--productcode=fenris"])
+    }
+
+    func testBattleNetReadinessFollowsTheChosenInstallation() throws {
+        let a = try bottle("Games"), b = try bottle("Other")
+        let path = "Program Files (x86)/Diablo IV"
+        for copy in [a, b] {
+            try folder(path, in: copy)
+            try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/" + path, playable: copy.name == b.name), to: copy)
+        }
+        let games = [a.name: BattleNetLibrary.games(in: a), b.name: BattleNetLibrary.games(in: b)]
+        let item = try XCTUnwrap(LibraryIndex.build(bottles: [a, b], steamByBottle: [:], epicOwned: [], epicInstalls: [:],
+                                                  battleNetByBottle: games, defaultBottle: a.name).first)
+        XCTAssertEqual(item.bottleName, b.name)
+        XCTAssertEqual(item.installations.filter(\.readyOnWindows).map(\.bottleName), [b.name])
+        XCTAssertEqual(item.installations.filter { $0.installationIssue == .battleNetAttention }.map(\.bottleName), [a.name])
+        let pending = item.homed(in: a.name)
+        XCTAssertEqual(pending.installationIssue, .battleNetAttention)
+        XCTAssertTrue(pending.homed(in: b.name).readyOnWindows)
+    }
 
     func testOneTilePerGameHomedLikeSteams() {
         func bottle(_ name: String) -> Bottle {

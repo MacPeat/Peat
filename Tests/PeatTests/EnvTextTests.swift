@@ -98,4 +98,23 @@ final class EnvTextTests: XCTestCase {
         XCTAssertFalse(LaunchLogs.hasOutput(empty))
         XCTAssertFalse(LaunchLogs.hasOutput(dir.appending(path: "missing.log")))
     }
+
+    func testBattleNetGameLogSkipsThePlayCommandEvenWhenWinePrintsWarnings() throws {
+        let dir = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let exe = "Battle.net Launcher.exe"
+        let client = "2026-12-23T135727Z-Games-\(exe).log"
+        let play = "2026-12-23T135819Z-Games-\(exe).log"
+        try "# wine \(exe)\n075c:err:seh:dispatch_exception\n".write(to: dir.appending(path: client), atomically: true, encoding: .utf8)
+        try "# wine \(exe) --exec=launch Fen\n0600:err:kerberos:kerberos_LsaApInitializePackage\n"
+            .write(to: dir.appending(path: play), atomically: true, encoding: .utf8)
+        func log(_ names: [String]) -> String? {
+            LaunchLogs.newestWithOutput(names: names, bottle: "Games", executable: exe) {
+                LaunchLogs.hasOutput(dir.appending(path: $0), skippingBattleNetCommands: true)
+            }
+        }
+        XCTAssertEqual(log([client, play]), client)
+        XCTAssertEqual(log([play]), play)
+    }
 }

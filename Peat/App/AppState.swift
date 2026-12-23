@@ -66,7 +66,7 @@ final class AppState {
     /// before opening the window; the TabView binds its selection to it.
     var settingsTab: SettingsTab = .general
     var pendingImport: SettingsImport?
-    var showHighballImport = false
+    var libraryImportRequest: LibraryImportRequest?
     let engineImport = CustomEngineImport()
     private var installingManifest = false
     var gamesByBottle: [String: [SteamGame]] = [:]
@@ -753,9 +753,12 @@ final class AppState {
         }
         guard let bottleName = item.bottleName,
               let found = bottles.first(where: { $0.name == bottleName }) else { return }
-        // A Dock shortcut can bypass the game page. Let the right Steam finish the update
-        // before applying a recipe, restarting its client or recording a play.
-        if item.needsSteamUpdate { showSteam(in: found); return }
+        guard readyToUse(found, resume: { state, _ in
+            state.play(item, renderer: renderer, windowsBuild: windowsBuild)
+        }) else { return }
+        // A Dock shortcut can bypass the game page. Open this copy's launcher
+        // before applying a recipe, restarting the client or recording a play.
+        if let issue = item.installationIssue { issue.openLauncher(in: self, bottle: found, for: item); return }
         var bottle = found
         // A recipe whose engine needs a newer macOS than this Mac runs, on every revision the app ships (the arm64 line
         // needs macOS 26.5, the D3DMetal 4 revisions macOS 27): say so before any question or download. Until 0.10.21
@@ -1471,7 +1474,9 @@ final class AppState {
     }
 
     func engine(for bottle: Bottle) -> InstalledEngine? {
-        ((try? engineStore.engine(bottle.settings.engineID)) ?? defaultEngine)?.selecting(bottle.rendererPackages)
+        let installed = try? engineStore.engine(bottle.settings.engineID)
+        // A missing engine cannot silently switch the Wine version of a live link.
+        return (installed ?? (bottle.isLinked ? nil : defaultEngine))?.selecting(bottle.rendererPackages)
     }
 
     /// The engine new bottles get and the sidebar shows: the one the bundled manifest names when
@@ -1604,7 +1609,7 @@ final class AppState {
             // Bottles whose engine offers something the new default does not (the GPTK 4 line's
             // D3DMetal 4): they go to their own line's newest revision instead, after this loop.
             var leftBehind: [(Bottle, InstalledEngine)] = []
-            for var bottle in try bottleStore.list() where bottle.settings.engineID != fresh.id && !bottle.settings.engineVersionPinned {
+            for var bottle in try bottleStore.list() where !bottle.isLinked && bottle.settings.engineID != fresh.id && !bottle.settings.engineVersionPinned {
                 guard let bottleEngine = installedNow.first(where: { $0.id == bottle.settings.engineID }) else {
                     await MainActor.run { self.appendLog("bottle '\(bottle.name)' stays on \(bottle.settings.engineID): that engine is not installed here, so this build cannot tell whether its Wine matches") }
                     continue
@@ -1666,10 +1671,12 @@ final class AppState {
     /// per-bottle setup that boot resets. Switching back is the same call the other way.
     func moveBottle(_ bottle: Bottle, to target: InstalledEngine, done: DoneState? = nil) {
         guard bottle.settings.engineID != target.id, !busy else { return }
+        let linkedSetup = bottle.isLinked && EngineManifest.needsPrefixRefresh(from: engine(for: bottle)?.manifest, to: target.manifest)
+        guard !linkedSetup || confirmLinkedSetup(bottle) else { return }
         let title = String(format: L("Moving '%@' to %@"), bottle.name, target.id)
         runBusy(title, expected: L("a minute or two when the Windows setup re-runs"),
                 done: done ?? DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil)) { [self] in
-            try await performMove(bottle, to: target)
+            try await performMove(bottle, to: target, approvedLinkedSetup: linkedSetup)
         }
     }
 
@@ -1678,18 +1685,26 @@ final class AppState {
     /// old (an engine download ran in between) and saving it would revert edits made meanwhile.
     /// The source engine is resolved strictly: when its directory is gone, nothing is known
     /// about the Wine that built the prefix, so the prefix is refreshed.
-    private func performMove(_ stale: Bottle, to target: InstalledEngine) async throws {
+    private func performMove(_ stale: Bottle, to target: InstalledEngine, approvedLinkedSetup: Bool) async throws {
         guard var bottle = try? bottleStore.get(stale.name) else { throw PeatError.invalid("bottle '\(stale.name)' no longer exists") }
         guard bottle.settings.engineID != target.id else { return }
-        guard bottle.settings.engineID == stale.settings.engineID else {
+        guard bottle.settings.engineID == stale.settings.engineID,
+              bottle.settings.highball == stale.settings.highball, bottle.settings.crossOver == stale.settings.crossOver else {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
+        try bottle.checkLinkAccess()
         try await RendererStore(paths: paths).prepare(for: target.manifest, pins: bottle.settings.rendererPackages) { name, received, total in
             Task { @MainActor in self.reportDownload(name, received: received, total: total) }
         }
         let sourceID = bottle.settings.engineID
-        engineSwitchStep = .stopPrograms
         let source = try? engineStore.engine(sourceID)
+        let refresh = EngineManifest.needsPrefixRefresh(from: source?.manifest, to: target.manifest)
+        // The source can disappear during a download. Never turn a switch
+        // reviewed as settings-only into an unapproved Windows setup.
+        if refresh && bottle.isLinked && !approvedLinkedSetup {
+            throw PeatError.failed(L("This engine switch now requires Windows setup. Review the switch again before changing shared files."))
+        }
+        engineSwitchStep = .stopPrograms
         if let source {
             let runnerOld = WineRunner(paths: paths, engine: source, bottle: bottle)
             _ = try? runnerOld.kill()
@@ -1698,17 +1713,18 @@ final class AppState {
 
         // The review reads the saved engine ID to determine success. Keep the target
         // in memory until setup succeeds so a failed refresh can be retried.
-        if EngineManifest.needsPrefixRefresh(from: source?.manifest, to: target.manifest) {
+        if refresh {
             stage = String(format: L("Refreshing bottle '%@'"), bottle.name)
             engineSwitchStep = .windowsSetup
             bottle.settings.engineID = target.id
             bottle.settings.adaptGraphics(to: target)
             let runner = WineRunner(paths: paths, engine: target, bottle: bottle)
-            try await BottleStore.refreshPrefix(runner: runner, bottle: bottle)
+            try await BottleStore.refreshPrefix(runner: runner, bottle: bottle, allowLinkedChanges: approvedLinkedSetup)
         }
         try Task.checkCancellation()
         var latest = try bottleStore.get(bottle.name)
-        guard latest.settings.engineID == sourceID else {
+        guard latest.settings.engineID == sourceID,
+              latest.settings.highball == stale.settings.highball, latest.settings.crossOver == stale.settings.crossOver else {
             throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
         }
         latest.settings.engineID = target.id
@@ -1907,25 +1923,57 @@ final class AppState {
         }
     }
 
-    func importHighball(_ library: HighballLibrary, mode: HighballLibrary.Mode) {
-        runBusy(L("Importing Highball library"),
-                done: DoneState(title: L("Highball library imported"), ctaTitle: nil, cta: nil),
+    func importLibrary(_ library: LibraryImport, selection: LibraryImport.Selection) {
+        guard selection.canImport(library), !busy, homeUnavailable == nil else { return }
+        let mode = selection.mode, app = library.source.rawValue
+        runBusy(String(format: L("Importing %@ library"), app),
+                done: DoneState(title: String(format: L("%@ library imported"), app), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
-            try await Task.detached { try library.checkReady(mode: mode) }.value
-            for manifest in library.downloads where (try? engineStore.engine(manifest.id)) == nil {
+            do {
+                try await performLibraryImport(library, mode: mode)
+            } catch let issue as LibraryImport.ReviewRequired {
                 try checkStopped()
-                stage = String(format: L("Downloading %@"), manifest.displayName)
-                _ = try await engineStore.install(manifest, existingEnginePolicy: .reject) { name, received, total in
-                    Task { @MainActor in self.reportDownload(name, received: received, total: total) }
-                }
+                busyDoneOverride = .handedOff
+                libraryImportRequest = LibraryImportRequest(source: library.source, folder: library.home,
+                                                            selectedIDs: selection.ids, issue: issue)
             }
-            try checkStopped()
-            stage = mode == .copy ? L("Creating APFS copies") : L("Creating live links")
-            busyProgress = nil
-            let worker = Task.detached { try library.apply(mode: mode) }
-            try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
-            if bottles.isEmpty { selectedBottle = library.environments.first?.name }
         }
+    }
+
+    private func performLibraryImport(_ library: LibraryImport, mode: LibraryImport.Mode) async throws {
+        let check = Task.detached { try library.checkReady(mode: mode) }
+        try await withTaskCancellationHandler { try await check.value } onCancel: { check.cancel() }
+        for manifest in library.downloads where (try? engineStore.engine(manifest.id)) == nil {
+            try checkStopped()
+            stage = String(format: L("Downloading %@"), manifest.displayName)
+            _ = try await engineStore.install(manifest, existingEnginePolicy: .addFromCatalog) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+        }
+        let renderers = RendererStore(paths: paths)
+        for package in library.rendererDownloads {
+            try checkStopped()
+            stage = String(format: L("Downloading %@"), package.displayName)
+            try await renderers.install(package) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+        }
+        try checkStopped()
+        stage = mode == .copy ? L("Copying Windows environments") : L("Creating live links")
+        busyProgress = nil
+        let worker = Task.detached {
+            var copied: Int64 = 0
+            var last = Date.distantPast
+            try library.apply(mode: mode) { bytes in
+                copied += bytes
+                guard Date().timeIntervalSince(last) >= 0.15 else { return }
+                last = Date()
+                let completed = copied
+                Task { @MainActor in self.recordTransfer(received: completed, total: library.fullCopyBytes) }
+            }
+        }
+        try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
+        if bottles.isEmpty { selectedBottle = library.environments.first?.name }
     }
 
     /// Whether Intel code runs on this Mac: an actual Intel program is executed rather than a
@@ -2443,6 +2491,9 @@ final class AppState {
 
     private func runRecipe(_ recipe: PeatKit.Recipe, in bottle: Bottle, engine: InstalledEngine,
                            local: RecipeDocument? = nil, done: DoneState? = nil) {
+        guard readyToUse(bottle, resume: { state, fresh in
+            state.runRecipe(recipe, in: fresh, engine: engine, local: local, done: done)
+        }) else { return }
         runBusy(String(format: L("Installing %@"), recipe.title),
                 done: done ?? DoneState(title: String(format: L("%@ installed"), recipe.title), ctaTitle: nil, cta: nil),
                 stop: .killBottleThenRepair(bottle, label: L("Stop and repair")),
@@ -2769,6 +2820,7 @@ final class AppState {
     }
 
     func openUninstaller(in bottle: Bottle) {
+        guard readyToUse(bottle, resume: { $0.openUninstaller(in: $1) }) else { return }
         guard let engine = engine(for: bottle) else { return }
         let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
         appendLog("\(bottle.name): opening Add/Remove Programs")
@@ -2782,6 +2834,7 @@ final class AppState {
     /// whether the device reaches Wine at all, where highball-db#574 took a diagnosis to learn that the arm64 engines
     /// before r6 started no controller bus.
     func openControllerTest(in bottle: Bottle) {
+        guard readyToUse(bottle, resume: { $0.openControllerTest(in: $1) }) else { return }
         guard let engine = engine(for: bottle) else { return }
         let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
         appendLog("\(bottle.name): opening Game Controllers")
@@ -3085,10 +3138,12 @@ final class AppState {
         default: return nil
         }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: paths.logs.path)) ?? []
-        // A Steam game's lines are in the log of the client that ran it, not in the empty one a
-        // later "open Steam" handed over to that client (LaunchLogs.newestWithOutput).
-        let name = item.source == .steam
-            ? LaunchLogs.newestWithOutput(names: names, bottle: bottleName, executable: executable) { LaunchLogs.hasOutput(paths.logs.appending(path: $0)) }
+        // Steam and Battle.net both leave a short forwarding log when the running
+        // client receives Play. The original client captures the game's output.
+        let name = item.source == .steam || item.source == .battlenet
+            ? LaunchLogs.newestWithOutput(names: names, bottle: bottleName, executable: executable) {
+                LaunchLogs.hasOutput(paths.logs.appending(path: $0), skippingBattleNetCommands: item.source == .battlenet)
+            }
             : LaunchLogs.newest(names: names, bottle: bottleName, executable: executable)
         return name.map { paths.logs.appending(path: $0) }
     }
@@ -3249,6 +3304,8 @@ final class AppState {
         let prefix = bottle.url
         // terminate waits out a grace period: off the main thread, then the record.
         Task.detached {
+            do { try bottle.checkLinkAccess() }
+            catch { await MainActor.run { self.fail(error, bottle: bottle) }; return }
             _ = ProcessTable.terminate(SessionWatch.pids(ofPrefix: prefix, session: session))
             await MainActor.run { self.endSession(session, reason: "stopped") }
         }
@@ -3270,6 +3327,7 @@ final class AppState {
     }
 
     func launch(pin: Pin, in bottle: Bottle, steamDetails: Int? = nil) {
+        guard readyToUse(bottle, resume: { $0.launch(pin: pin, in: $1, steamDetails: steamDetails) }) else { return }
         // A program its GOG tile stands for plays as that game, with comet and cloud saves,
         // wherever it was started from (the environment's Programs list, a tile from before).
         // It runs the program and arguments the player picked, whatever the GOG tile plays.
@@ -3428,6 +3486,7 @@ final class AppState {
         var copy = bottles.first { $0.name == bottle.name } ?? bottle
         guard copy.settings.keepFilesInside != on else { return }
         do {
+            try copy.checkLinkAccess()
             for line in try UserFolders.set(inside: on, driveC: copy.driveC) { appendLog(line) }
             copy.settings.keepFilesInside = on
             update(copy)
@@ -3464,15 +3523,11 @@ final class AppState {
         // was in fact succeeding.
         guard !deletingBottles.contains(name) else { return }
         deletingBottles.insert(name)
-        if let linked = bottles.first(where: { $0.name == name && $0.isLinkedToHighball }) {
-            runBusy(L("Removing Highball link"), cleanup: { [weak self] in self?.deletingBottles.remove(name) }) { [self] in
+        if let source = bottles.first(where: { $0.name == name })?.settings.linkedSource
+            ?? damagedBottles.first(where: { $0.name == name })?.linkedSource {
+            runBusy(String(format: L("Removing %@ link"), source.rawValue), cleanup: { [weak self] in self?.deletingBottles.remove(name) }) { [self] in
                 let store = bottleStore
-                try await Task.detached {
-                    guard try store.get(name).isLinkedToHighball, ProcessTable.liveServer(forPrefix: linked.url) == nil else {
-                        throw PeatError.failed(L("Close the Windows programs in this environment before removing the link."))
-                    }
-                    try store.delete(name)
-                }.value
+                try await Task.detached { try store.removeLink(name, source: source) }.value
             }
             return
         }
@@ -3561,6 +3616,7 @@ final class AppState {
 
     /// Launch a Steam game by appid through the bottle's Steam client.
     func launchGame(_ game: SteamGame, in bottle: Bottle, renderer preferred: Renderer? = nil) {
+        guard readyToUse(bottle, resume: { $0.launchGame(game, in: $1, renderer: preferred) }) else { return }
         guard let engine = engine(for: bottle) else { return }
         if let running = session(forAppID: game.appid) {
             fail(PeatError.failed(String(format: L("%@ is already running."), String(describing: running.title))))
@@ -3647,13 +3703,14 @@ final class AppState {
         }
     }
 
-    /// Starts a game Battle.net installed the way Battle.net's own shortcut does
-    /// (BattleNetLibrary.launch): the game's launcher hands the request to Battle.net, opening it
-    /// when it is not running, and Battle.net starts the game. As for a Steam game, the game's own
-    /// processes, found by its folder, decide when "starting" ends, so the launcher exiting once it
-    /// has handed over is no crash. Battle.net starts the game with the environment it was itself
-    /// started with: a client already running keeps its graphics mode for the game.
+    /// Ask a ready Battle.net client to play a known program. Other editions keep their
+    /// original shortcut. Only the game's own process starts the session.
     func launchBattleNetGame(_ game: BattleNetGame, item: LibraryItem, in bottle: Bottle, renderer: Renderer? = nil) {
+        guard readyToUse(bottle, resume: { $0.launchBattleNetGame(game, item: item, in: $1, renderer: renderer) }) else { return }
+        guard game.isPlayable else {
+            LibraryItem.InstallationIssue.battleNetAttention.openLauncher(in: self, bottle: bottle, for: item)
+            return
+        }
         guard let engine = engine(for: bottle) else { return }
         if runningSessions.contains(where: { $0.libraryID == item.id && $0.bottleName == bottle.name }) {
             fail(PeatError.failed(String(format: L("%@ is already running."), String(describing: game.title))))
@@ -3677,25 +3734,64 @@ final class AppState {
             if start.throughClient {
                 appendLog("\(game.title): no Battle.net launcher in its folder, so Battle.net opens and its Play button starts the game")
             }
-            let box = LaunchOutcome()
-            let log = logLine(box)
-            watchedLaunch(box) {
-                try await runner.start(start.executable, arguments: start.arguments, renderer: renderer,
-                                       extraEnvironment: gameEnvironment,
-                                       workingDirectory: start.executable.deletingLastPathComponent(), onOutput: log)
+            @MainActor func submit(_ arguments: [String], to box: LaunchOutcome) {
+                let log = logLine(box)
+                watchedLaunch(box) {
+                    try await runner.start(start.executable, arguments: arguments, renderer: renderer,
+                                           extraEnvironment: gameEnvironment,
+                                           workingDirectory: start.executable.deletingLastPathComponent(), onOutput: log)
+                }
             }
-            let handedOff = try await awaitHandoff(box, program: game.title, timeout: 360, exitEndsWait: false) {
+            let box = LaunchOutcome()
+            @MainActor func gameRunning() async -> Bool {
                 let processes = await Self.processList()
                 box.processList = processes
                 return SessionWatch.isAlive(markers: marks.markers, excluding: marks.excluding, ps: processes)
-            } crashed: { result in
+            }
+            @MainActor func crashed(_ result: LaunchResult) {
                 let current = renderer ?? bottle.settings.renderer
                 self.crashSuggestion = CrashSuggestion(program: game.title, bottleName: bottle.name,
                                                        renderer: engine.suggestedRenderer(after: current),
                                                        logPath: result.log.path, current: current, seconds: Int(result.duration),
                                                        alternateEngine: self.alternateEngine(for: bottle), itemID: item.id)
             }
-            guard handedOff else { return }
+            var alreadyRunning = false
+            if start.route == .clientCommand {
+                // A cold client must inherit the same game recipe as the subsequent command.
+                // Keep its outcome separate: the bootstrapper usually exits within a second.
+                let client = LaunchOutcome()
+                defer { client.handedOff = true }
+                var play = BattleNetPlay()
+                let ready = try await awaitHandoff(client, program: game.title, timeout: 360, exitEndsWait: false) {
+                    try checkStopped()
+                    if await gameRunning() { alreadyRunning = true; return true }
+                    let action = try await play.next(for: game, in: bottle, engine: engine,
+                                                     renderer: renderer, extra: gameEnvironment)
+                    try checkStopped()
+                    switch action {
+                    case .openClient: submit([], to: client)
+                    case .waitForClient: busyExpected = L("Waiting for Battle.net to finish signing in and checking for updates")
+                    case .waitForUpdate:
+                        client.progress = play.updateWrite
+                        busyExpected = L("The game will start when Battle.net finishes updating it")
+                    case .sendPlay: return true
+                    case .waitForGame: busyExpected = nil
+                    case .cancelled: throw CancellationError()
+                    }
+                    return false
+                } crashed: { crashed($0) }
+                guard ready else { return }
+            }
+            try checkStopped()
+            if !alreadyRunning {
+                if start.route == .clientCommand {
+                    appendLog("\(game.title): Battle.net is ready, sending Play")
+                    busyExpected = nil
+                }
+                submit(start.arguments, to: box)
+                guard try await awaitHandoff(box, program: game.title, timeout: 360, exitEndsWait: false,
+                                             started: gameRunning, crashed: crashed) else { return }
+            }
             beginSession(GameSession(title: game.title, bottleName: bottle.name, appid: nil, markers: marks.markers, excluding: marks.excluding,
                                      renderer: (renderer ?? bottle.settings.renderer).rawValue, libraryID: item.id,
                                      startNotice: entry?.startNotice, startNoticeMinutes: entry?.startNoticeMinutes), processList: box.processList)
@@ -3710,6 +3806,8 @@ final class AppState {
         /// After the hand-off the process's output goes to its file log only, so a client
         /// that lives for hours cannot rewrite a later operation's stage line.
         var handedOff = false
+        /// A launcher still downloading a game can renew its hand-off deadline.
+        var progress: Date?
         /// The existing launch liveness check supplies this; Discord does not run another scan.
         var processList = ""
     }
@@ -3737,9 +3835,10 @@ final class AppState {
     /// `exitEndsWait` false keeps polling after a clean exit: `steam -applaunch` forwards to a
     /// running client and exits within seconds while the game is still starting.
     private func awaitHandoff(_ box: LaunchOutcome, program: String, timeout: Int?, exitEndsWait: Bool = true,
-                              started: () async -> Bool, crashed: (LaunchResult) -> Void) async throws -> Bool {
+                              started: () async throws -> Bool, crashed: (LaunchResult) -> Void) async throws -> Bool {
         var waited = 0
         var exited = false
+        var lastProgress: Date?
         while true {
             if !exited, let outcome = box.result {
                 switch outcome {
@@ -3751,7 +3850,7 @@ final class AppState {
                         // Heroes through the EA app read as a crash and Peat offered another mode
                         // for a game that was running fine (highball-db#566). It gets 20 s to appear.
                         for _ in 0..<10 {
-                            if await started() { box.handedOff = true; return true }
+                            if try await started() { box.handedOff = true; return true }
                             if stopRequested { return false }
                             try await Task.sleep(for: .seconds(2))
                         }
@@ -3759,12 +3858,16 @@ final class AppState {
                     }
                     // A launcher that starts the game and exits cleanly between two polls: the
                     // game is already up, and that is the hand-off.
-                    if await started() { box.handedOff = true; return true }
+                    if try await started() { box.handedOff = true; return true }
                     if exitEndsWait { return false }
                     exited = true
                 }
             }
-            if await started() { box.handedOff = true; return true }
+            if try await started() { box.handedOff = true; return true }
+            if let progress = box.progress, progress != lastProgress {
+                lastProgress = progress
+                waited = 0
+            }
             if let timeout, waited >= timeout {
                 throw PeatError.failed(String(format: L("%@ never started: no process of its own appeared in six minutes. Its log is in Details."), String(describing: program)))
             }
@@ -3774,6 +3877,7 @@ final class AppState {
 
     /// Handle an .exe/.msi dropped on a bottle: run it (installer) inside the bottle.
     func runDropped(_ url: URL, in bottle: Bottle, andPin: Bool) {
+        guard readyToUse(bottle, resume: { $0.runDropped(url, in: $1, andPin: andPin) }) else { return }
         guard engine(for: bottle) != nil else { return }
         let ext = url.pathExtension.lowercased()
         if ext == "exe" {
@@ -3801,14 +3905,103 @@ final class AppState {
         }
     }
 
+    func reconnect(_ damaged: DamagedBottle) {
+        guard !busy, let source = damaged.linkedSource else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.directoryURL = source.defaultFolder
+        panel.message = String(format: L("Choose the original %@ environment for “%@”."), source.rawValue, damaged.name)
+        panel.prompt = L("Reconnect")
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let store = bottleStore
+        runBusy(String(format: L("Reconnecting “%@”"), damaged.name)) { [self] in
+            try await Task.detached { try store.reconnect(damaged.name, to: url) }.value
+            selectedBottle = damaged.name
+        }
+    }
+
+    /// Called only from explicit player actions. No background task can
+    /// authorize Windows setup on the original application's prefix.
+    private func confirmLinkedSetup(_ bottle: Bottle) -> Bool {
+        guard let source = bottle.settings.linkedSource else { return true }
+        let alert = NSAlert()
+        alert.alertStyle = .warning
+        alert.messageText = String(format: L("Change the Windows files shared with %@?"), source.rawValue)
+        alert.informativeText = String(format: L("Windows setup can rewrite system files and registry settings in “%@”. This can affect how programs run in %@. Make a copy to keep those changes in Peat."), bottle.name, source.rawValue)
+        alert.addButton(withTitle: L("Make a Copy"))
+        alert.addButton(withTitle: L("Continue with Live Link"))
+        alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+        switch alert.runModal() {
+        case .alertFirstButtonReturn:
+            engineTransition = nil
+            duplicateBottle(bottle)
+            return false
+        case .alertSecondButtonReturn: return true
+        default: return false
+        }
+    }
+
+    /// Delay setup until the first requested launch, before applying a recipe
+    /// or recording a play. Resume only after setup succeeded and the library
+    /// has reloaded the local settings.
+    private func readyToUse(_ bottle: Bottle, resume: @escaping (AppState, Bottle) -> Void) -> Bool {
+        if bottle.isLinked {
+            do { try bottle.checkLinkAccess() } catch { fail(error); return false }
+        }
+        guard bottle.needsImportSetup || (bottle.isLinked && BottleStore.needsPreflightRepair(bottle)) else { return true }
+        guard !busy else { return false }
+        guard let engine = engine(for: bottle), engine.id == bottle.settings.engineID else {
+            fail(PeatError.missing(bottle.settings.engineID))
+            return false
+        }
+        guard confirmLinkedSetup(bottle) else { return false }
+        runBusy(L("Preparing your Windows environment"), done: .handedOff,
+                stop: .cancelTask(label: L("Stop")), afterSuccess: { [weak self] in
+            guard let self, let fresh = self.bottles.first(where: { $0.name == bottle.name }) else { return }
+            resume(self, fresh)
+        }) { [self] in
+            let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
+            try await BottleStore.refreshPrefix(runner: runner, bottle: bottle, allowLinkedChanges: bottle.isLinked)
+        }
+        return false
+    }
+
     func duplicateBottle(_ bottle: Bottle) {
         runBusy(String(format: L("Duplicating the %@ environment"), bottle.name)) { [self] in
+            if bottle.isLinked {
+                try await makeIndependentCopy(of: bottle)
+                return
+            }
             killBottle(bottle)   // flush registry files before copying
             try? await Task.sleep(for: .seconds(1))
             let store = bottleStore, name = bottle.name
             // The copy can be many GB — keep it off the main thread.
             let copy = try await Task.detached { try store.duplicate(name) }.value
             await MainActor.run { self.selectedBottle = copy.name }
+        }
+    }
+
+    /// Making a copy from a linked setup alert needs the same space review
+    /// as the importer. Never silently turn a failed clone into a full copy.
+    private func makeIndependentCopy(of bottle: Bottle, forceFull: Bool = false) async throws {
+        let store = bottleStore
+        let method = try await Task.detached { try store.linkedCopyMethod(for: bottle, forceFull: forceFull) }.value
+        if case .full(let bytes) = method {
+            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+            let alert = NSAlert()
+            alert.messageText = L("Make a Copy")
+            alert.informativeText = String(format: L("Peat needs about %@ for a full copy. Mac folders and external game libraries stay shared."), size)
+            alert.addButton(withTitle: String(format: L("Copy %@"), size))
+            alert.addButton(withTitle: L("Cancel")).keyEquivalent = "\u{1b}"
+            guard alert.runModal() == .alertFirstButtonReturn else { throw CancellationError() }
+        }
+        do {
+            let copy = try await Task.detached { try store.duplicate(bottle.name, reviewedLinkCopy: method) }.value
+            selectedBottle = copy.name
+        } catch LibraryImport.ReviewRequired.cloneUnavailable where !forceFull {
+            try await makeIndependentCopy(of: bottle, forceFull: true)
         }
     }
 
@@ -3848,6 +4041,7 @@ final class AppState {
     }
 
     func repairBottle(_ bottle: Bottle) {
+        guard !busy, confirmLinkedSetup(bottle) else { return }
         _repairBottle(bottle, stop: .killBottle(bottle, label: L("Stop")))
     }
     private func _repairBottle(_ bottle: Bottle, stop: BusyStop?) {
@@ -3858,7 +4052,7 @@ final class AppState {
             try? await Task.sleep(for: .seconds(2))
             // Repair is the escape hatch for a bottle whose 32-bit half never got built (#37);
             // refreshPrefix carries that check.
-            try await BottleStore.refreshPrefix(runner: runner, bottle: bottle)
+            try await BottleStore.refreshPrefix(runner: runner, bottle: bottle, allowLinkedChanges: bottle.isLinked)
             await MainActor.run { self.appendLog("environment repaired — Windows first boot refreshed") }
         }
     }
@@ -4707,6 +4901,9 @@ final class AppState {
     func epicPlay(_ game: EpicStore.Game, in bottle: Bottle, renderer: Renderer? = nil, throughEpicLauncherStandIn: Bool = false,
                   updateAction: EpicLaunchUpdateAction = .check) {
         guard epicSignedIn else { showEpicSignIn = true; return }
+        guard readyToUse(bottle, resume: { state, fresh in
+            state.epicPlay(game, in: fresh, renderer: renderer, throughEpicLauncherStandIn: throughEpicLauncherStandIn, updateAction: updateAction)
+        }) else { return }
         guard let engine = engine(for: bottle) else { return }
         if runningSessions.contains(where: { $0.title == game.app_title && $0.bottleName == bottle.name }) {
             fail(PeatError.failed(String(format: L("%@ is already running."), String(describing: game.app_title))))
@@ -5473,6 +5670,9 @@ final class AppState {
     /// task and arguments run instead of the ones the game's page picks.
     func gogPlay(_ item: LibraryItem, in bottle: Bottle, renderer: Renderer? = nil, as pin: LibraryIndex.CoveredPin? = nil,
                  retryingWithoutComet: Bool = false) {
+        guard readyToUse(bottle, resume: { state, fresh in
+            state.gogPlay(item, in: fresh, renderer: renderer, as: pin, retryingWithoutComet: retryingWithoutComet)
+        }) else { return }
         guard let engine = engine(for: bottle), let game = gogInstalled(item, in: bottle) else {
             fail(PeatError.failed(String(format: L("%@ is not installed in %@."), String(describing: item.title), String(describing: bottle.name))))
             return
@@ -6126,6 +6326,7 @@ final class AppState {
     }
 
     func setDpi(_ scale: Int, retinaAt100: Bool? = nil, in bottle: Bottle) {
+        guard readyToUse(bottle, resume: { $0.setDpi(scale, retinaAt100: retinaAt100, in: $1) }) else { return }
         guard let engine = engine(for: bottle) else { return }
         var copy = bottle
         copy.settings.dpiScale = scale
@@ -6212,6 +6413,7 @@ final class AppState {
     func removeTweak(_ recipe: PeatKit.Recipe, from bottle: Bottle) {
         // A local version can write different registry values than its built-in namesake.
         guard !bottle.settings.usesLocalRecipe(recipe.id), recipe.isRemovable, let engine = engine(for: bottle) else { return }
+        guard readyToUse(bottle, resume: { $0.removeTweak(recipe, from: $1) }) else { return }
         runBusy(String(format: L("Removing %@"), recipe.title)) { [self] in
             let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
             for value in recipe.registryValues { try await runner.regDelete(key: value.key, name: value.name) }
@@ -6259,11 +6461,13 @@ final class AppState {
 
     /// Starts the switch the engine page confirmed. The work is the same move as before, on the
     /// activity strip like every long operation; the page only watches it.
-    func startEngineTransition(_ t: EngineTransition) {
-        guard !busy, let bottle = bottles.first(where: { $0.name == t.bottleName }) else { return }
+    @discardableResult
+    func startEngineTransition(_ t: EngineTransition) -> Bool {
+        guard !busy, let bottle = bottles.first(where: { $0.name == t.bottleName }) else { return false }
         engineSwitchStep = nil
         engineSwitchSucceeded = nil
         moveBottle(bottle, toEngineID: t.targetID, done: DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil))
+        guard busy, engineTransition != nil else { return false }
         // moveBottle returns at once; the outcome is read when the operation ends.
         Task { @MainActor [weak self] in
             while let self, self.busy { try? await Task.sleep(for: .milliseconds(300)) }
@@ -6272,6 +6476,7 @@ final class AppState {
             self.engineSwitchSucceeded = moved
             if moved { self.engineSwitchStep = .done }
         }
+        return true
     }
 
     /// The programs an environment has, by name, for the switch page: installed Steam games,
@@ -6305,6 +6510,8 @@ final class AppState {
         }
         if let installed = engines.first(where: { $0.id == id }) { moveBottle(bottle, to: installed, done: done); return }
         guard let manifest = Self.knownManifests.first(where: { $0.id == id }) else { return }
+        let linkedSetup = bottle.isLinked && EngineManifest.needsPrefixRefresh(from: engine(for: bottle)?.manifest, to: manifest)
+        guard !linkedSetup || confirmLinkedSetup(bottle) else { return }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
         let title = String(format: L("Downloading engine %@"), manifest.id)
         runBusy(title, expected: L("usually a few minutes"),
@@ -6314,7 +6521,7 @@ final class AppState {
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
             await MainActor.run { self.appendLog("engine \(fresh.id) installed"); self.refresh() }
-            try await performMove(bottle, to: fresh)
+            try await performMove(bottle, to: fresh, approvedLinkedSetup: linkedSetup)
         }
     }
 

@@ -573,7 +573,9 @@ private struct DeleteEnvironmentDialog: ViewModifier {
     @State private var savesSize: String?
 
     func body(content: Content) -> some View {
-        let linked = state.bottles.first { $0.name == name }?.isLinkedToHighball == true
+        let source = state.bottles.first { $0.name == name }?.settings.linkedSource
+            ?? state.damagedBottles.first { $0.name == name }?.linkedSource
+        let linked = source != nil
         let title = linked ? L("Remove the link to %@?") : L("Delete the %@ environment?")
         content
             .confirmationDialog(String(format: title, name ?? ""),
@@ -586,8 +588,8 @@ private struct DeleteEnvironmentDialog: ViewModifier {
                 }
                 Button(L("Cancel"), role: .cancel) {}
             } message: {
-                if linked {
-                    Text(L("Peat will remove its link and local settings. Highball keeps the Windows environment, games and saves."))
+                if let source {
+                    Text(String(format: L("Peat will remove its link and local settings. %@ keeps the Windows environment, games and saves."), source.rawValue))
                 } else {
                     Text(savesSize.map { String(format: L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders (%@) in Peat's save-backups folder."), $0) }
                          ?? L("Its Windows drive and everything installed in it are removed. Keep saves first puts a copy of its saves folders in Peat's save-backups folder."))
@@ -640,18 +642,16 @@ struct OnboardingView: View {
                     Text(state.busy ? L("Setting up…") : L("Get started")).frame(minWidth: 120)
                 }
                 .buttonStyle(PeatButtonStyle())
-                Button(L("Import Highball Library…")) { state.showHighballImport = true }
+                Button(L("Import Library…")) { state.libraryImportRequest = LibraryImportRequest() }
                     .buttonStyle(PeatButtonStyle(prominent: false))
             }
             .disabled(state.busy)
             Text(state.setupInstallsRosetta
-                 ? L("New environments start with CrossOver. Setup installs Rosetta and downloads Wine.")
-                 : L("New environments start with CrossOver. Downloading Wine takes a few minutes."))
+                 ? L("Setup installs Rosetta and usually takes 5–15 minutes.")
+                 : L("Setup usually takes 5–15 minutes."))
                 .font(.callout).foregroundStyle(PeatTheme.muted)
-                .frame(maxWidth: 270).fixedSize(horizontal: false, vertical: true)
+                .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
-            Text(L("Wine LGPL · DXMT MIT · DXVK Zlib · engine builds by Gcenx and Sikarugir"))
-                .font(.caption).foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
         .padding(24)

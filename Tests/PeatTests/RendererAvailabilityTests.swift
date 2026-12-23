@@ -197,6 +197,20 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
         XCTAssertFalse(env.values.contains { $0.contains("${frameworks}") || $0.contains("${renderers}") })
     }
 
+    func testGameCanUseOnlyTheSelectedD3DMetalPackagesSharedLibrary() throws {
+        let key = "CX_APPLEGPTK_LIBD3DSHARED_PATH"
+        let game = [key: "${renderers}/d3dmetal/external/libd3dshared.dylib", "ROSETTA_ADVERTISE_AVX": "1"]
+        let b = bottle(renderer: .dxmt)
+        let e = try engine(accepted: true)
+        let play = try b.environment(engine: e, renderer: .d3dmetal, extra: game)
+        XCTAssertEqual(play[key], e.renderersDir.path + "/d3dmetal/external/libd3dshared.dylib")
+        XCTAssertEqual(play["ROSETTA_ADVERTISE_AVX"], "1")
+        XCTAssertNil(try b.environment(engine: e, renderer: .dxmt, extra: game)[key])
+        XCTAssertNil(try b.environment(engine: e, renderer: .d3dmetal)[key])
+        let fallback = try bottle(renderer: .d3dmetal).environment(engine: engine(accepted: false), extra: game)
+        XCTAssertNil(fallback[key])
+    }
+
     func testEnvironmentFollowsTheDegradedRendererInsteadOfThrowing() throws {
         let e = try engine(accepted: false)
         let env = try bottle(renderer: .d3dmetal).environment(engine: e)

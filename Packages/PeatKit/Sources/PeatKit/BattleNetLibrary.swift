@@ -20,6 +20,9 @@ public struct BattleNetGame: Sendable, Hashable {
     /// The game's own Battle.net launcher in its folder ("Overwatch Launcher.exe"), what the
     /// desktop and Start menu shortcuts Battle.net creates point at. nil when there is none.
     public let launcher: URL?
+    /// The Agent can clear this during an update or a permissions check
+    /// while the game's installation remains on disk.
+    public let isPlayable: Bool
     public let version: String
     /// The installed build's size as the agent recorded it when the download completed, 0 unknown.
     public let sizeOnDisk: Int64
@@ -28,9 +31,10 @@ public struct BattleNetGame: Sendable, Hashable {
     public let boxArt: URL?
 
     public init(productCode: String, uid: String, title: String, installPath: String, folder: URL, launcher: URL?,
-                version: String = "", sizeOnDisk: Int64 = 0, lastPlayed: Date? = nil, boxArt: URL? = nil) {
+                isPlayable: Bool = true, version: String = "", sizeOnDisk: Int64 = 0, lastPlayed: Date? = nil, boxArt: URL? = nil) {
         self.productCode = productCode; self.uid = uid; self.title = title; self.installPath = installPath
-        self.folder = folder; self.launcher = launcher; self.version = version; self.sizeOnDisk = sizeOnDisk
+        self.folder = folder; self.launcher = launcher; self.isPlayable = isPlayable
+        self.version = version; self.sizeOnDisk = sizeOnDisk
         self.lastPlayed = lastPlayed; self.boxArt = boxArt
     }
 
@@ -39,6 +43,53 @@ public struct BattleNetGame: Sendable, Hashable {
 }
 
 public enum BattleNetLibrary {
+    /// A game shortcut can start the client before Peat ever opens its pin.
+    /// Only match a shortcut in the Agent's install records. Other stores
+    /// also have programs named “Launcher.exe”.
+    static func startsClient(_ executable: URL, arguments: [String], in bottle: Bottle) -> Bool {
+        let name = executable.lastPathComponent.lowercased()
+        if ["battle.net.exe", "battle.net launcher.exe", "battle.net-setup.exe"].contains(name) { return true }
+        guard name.hasSuffix(" launcher.exe") || arguments.contains(where: { $0.hasPrefix("--productcode=") }) else {
+            return false
+        }
+        // The Agent can clear "playable" during an update. The installed
+        // shortcut still starts the client that must finish that update.
+        let path = executable.standardizedFileURL.path
+        return games(in: bottle).contains { $0.launcher?.standardizedFileURL.path == path }
+    }
+
+    /// Use only the bundled launcher's environment. Never replay an installer
+    /// or copy a saved pin's arguments, credentials or graphics mode to a game.
+    static func launchEnvironment(in bottle: Bottle, extra: [String: String]) -> [String: String] {
+        guard let defaults = GameLauncher.battleNet.recipePin?.environment else { return extra }
+        return defaults.filter { bottle.settings.environment[$0.key] == nil }
+            .merging(extra) { _, explicit in explicit }
+    }
+
+    /// Opening Battle.net from a game's page (e.g. to finish an update) can
+    /// also lead to Play in the client. Carry that game's applied settings for
+    /// this launch only, without changing the saved client or applying a new recipe.
+    public static func clientPin(_ pin: Pin, for gameID: String, settings: BottleSettings,
+                                 recipe: Recipe?, renderer: Renderer?) -> Pin {
+        var settings = settings
+        if let recipe, recipe.id == gameID, settings.recipes.contains(gameID), !settings.usesLocalRecipe(gameID) {
+            _ = Recipe.syncScopedEnvironment(of: recipe, in: &settings)
+        }
+        var result = pin.launching(with: renderer ?? settings.gameRenderers[gameID])
+        result.environment = pin.environment(withGame: settings.environment(forGame: gameID))
+        return result
+    }
+
+    /// Wine's CommandLineAppend runs in CreateProcess. If the bootstrapper is
+    /// missing and Wine starts the browser client itself, supply its switches here.
+    static func directArguments(for executable: URL, arguments: [String], engine: EngineManifest,
+                                renderer: Renderer) -> [String] {
+        guard executable.lastPathComponent.caseInsensitiveCompare("Battle.net.exe") == .orderedSame,
+              let line = engine.appDefaults(for: renderer)["Battle.net.exe"]?["CommandLineAppend"] else { return arguments }
+        let flags = Set(arguments.map { $0.prefix { $0 != "=" } })
+        return arguments + ArgumentLine.split(line).filter { !flags.contains($0.prefix { $0 != "=" }) }
+    }
+
     /// Battle.net's own products, the update agent and the client. Every record that is not one of
     /// them is a game or a game's edition.
     static let clientProducts: Set<String> = ["agent", "bna"]
@@ -49,23 +100,19 @@ public enum BattleNetLibrary {
         bottle.driveC.appending(path: "ProgramData/Battle.net/Agent", directoryHint: .isDirectory)
     }
 
-    /// The games Battle.net has installed in a bottle: records the agent marks installed and
-    /// playable whose folder is there. A game still downloading, or one whose folder was deleted
-    /// behind Battle.net's back, is left out. Empty for a bottle without Battle.net.
+    /// Keep installed games with a folder in the library even while the Agent
+    /// says they need attention. An initial download without an installed build
+    /// and a leftover record whose folder is gone still have no installation.
     public static func games(in bottle: Bottle) -> [BattleNetGame] {
         let agent = agentDirectory(of: bottle)
         guard let db = try? Data(contentsOf: agent.appending(path: "product.db")),
               let installs = try? ProductDB.installs(in: db) else { return [] }
         let aggregate = (try? Data(contentsOf: agent.appending(path: "aggregate.json"))).map(Aggregate.entries) ?? [:]
-        return games(installs: installs, aggregate: aggregate, bottle: bottle)
-    }
-
-    static func games(installs: [ProductDB.Install], aggregate: [String: Aggregate.Entry], bottle: Bottle) -> [BattleNetGame] {
         let fm = FileManager.default
         var games: [BattleNetGame] = []
         for install in installs {
             let code = install.productCode
-            guard !code.isEmpty, !clientProducts.contains(code.lowercased()), install.installed, install.playable,
+            guard !code.isEmpty, !clientProducts.contains(code.lowercased()), install.installed,
                   !install.installPath.isEmpty, !games.contains(where: { $0.productCode == code }),
                   let folder = macURL(forWindowsPath: install.installPath, in: bottle) else { continue }
             var isDir: ObjCBool = false
@@ -76,7 +123,7 @@ public enum BattleNetLibrary {
             games.append(BattleNetGame(
                 productCode: code, uid: install.uid, title: title, installPath: install.installPath, folder: folder,
                 launcher: launcher(listed: listed?.iconPath, folder: folder, bottle: bottle),
-                version: install.version, sizeOnDisk: install.totalBytes, lastPlayed: listed?.lastPlayed,
+                isPlayable: install.playable, version: install.version, sizeOnDisk: install.totalBytes, lastPlayed: listed?.lastPlayed,
                 boxArt: listed?.boxArt))
         }
         // Two editions in one folder (World of Warcraft and its Classic share it) would read alike
@@ -86,7 +133,8 @@ public enum BattleNetLibrary {
             guard (titles[game.title.lowercased()]?.count ?? 0) > 1 else { return game }
             return BattleNetGame(productCode: game.productCode, uid: game.uid, title: "\(game.title) (\(game.productCode))",
                                  installPath: game.installPath, folder: game.folder, launcher: game.launcher,
-                                 version: game.version, sizeOnDisk: game.sizeOnDisk, lastPlayed: game.lastPlayed, boxArt: game.boxArt)
+                                 isPlayable: game.isPlayable, version: game.version, sizeOnDisk: game.sizeOnDisk,
+                                 lastPlayed: game.lastPlayed, boxArt: game.boxArt)
         }.sorted { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
     }
 
@@ -118,23 +166,35 @@ public enum BattleNetLibrary {
         return nil
     }
 
-    /// How Play starts a game, the way Battle.net's own shortcut does: the game's launcher with
-    /// `--productcode=<code>`, the argument Blizzard's shortcuts pass it to pick the edition (one
-    /// launcher serves World of Warcraft and its Classic). The launcher opens Battle.net, or hands
-    /// over to a running one, which then starts the game. Without a launcher, Battle.net opens and
-    /// its Play button starts the game.
+    /// Product codes identify installations. Battle.net's launch command takes the catalog
+    /// product ID (Scripts/battlenet-programs.py). Only use an exact mapping, never a title, prefix,
+    /// or command string from the imported environment. Editions can share a launcher.
+    private static let programs: [String: String] = {
+        guard let url = Bundle.module.url(forResource: "BattleNetPrograms", withExtension: "json"),
+              let data = try? Data(contentsOf: url) else { return [:] }
+        return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }()
+
     public struct Launch: Equatable, Sendable {
         public let executable: URL
         public let arguments: [String]
-        /// True when this only opens Battle.net, so the player presses Play there.
-        public let throughClient: Bool
+        public enum Route: Sendable { case shortcut, openClient, clientCommand }
+        public let route: Route
+        /// True when the player still needs to press Play in Battle.net.
+        public var throughClient: Bool { route == .openClient }
     }
 
     public static func launch(_ game: BattleNetGame, client: URL?) -> Launch? {
-        if let launcher = game.launcher {
-            return Launch(executable: launcher, arguments: ["--productcode=\(game.productCode)"], throughClient: false)
+        guard game.isPlayable else { return nil }
+        if let client, let program = programs[game.productCode] {
+            // The desktop shortcut registers the installation again and selects its page.
+            // Send the Play command to the initialized client after any update finishes.
+            return Launch(executable: client, arguments: ["--exec=launch \(program)"], route: .clientCommand)
         }
-        return client.map { Launch(executable: $0, arguments: [], throughClient: true) }
+        if let launcher = game.launcher {
+            return Launch(executable: launcher, arguments: ["--productcode=\(game.productCode)"], route: .shortcut)
+        }
+        return client.map { Launch(executable: $0, arguments: [], route: .openClient) }
     }
 
     /// What tells a running game apart in `ps`: its folder, in the two spellings Wine's command
@@ -192,7 +252,7 @@ enum Aggregate {
 
 /// The few fields Peat needs from the update agent's `product.db`, a protocol buffer: a list of
 /// install records (field 1), each with uid (1), product code (2), settings (3: install path 1)
-/// and cached state (4: base state 1 with installed 1, playable 2, version 7; update progress 4
+/// and cached state (4: base state 1 with installed 1, playable 2, update complete 3, version 7; update progress 4
 /// with the build's total bytes 4). The layout is the one Battle.net has used for years and the
 /// open readers (Lutris, the GOG Galaxy plugin) document. Fields not listed are skipped by wire
 /// type, so fields the agent adds later change nothing.
@@ -203,6 +263,7 @@ enum ProductDB {
         var installPath = ""
         var installed = false
         var playable = false
+        var updateComplete: Bool?
         var version = ""
         var totalBytes: Int64 = 0
     }
@@ -230,6 +291,7 @@ enum ProductDB {
                             switch (g, w) {
                             case (1, .varint(let n)): install.installed = n != 0
                             case (2, .varint(let n)): install.playable = n != 0
+                            case (3, .varint(let n)): install.updateComplete = n != 0
                             case (7, .bytes(let b)): install.version = String(decoding: b, as: UTF8.self)
                             default: break
                             }

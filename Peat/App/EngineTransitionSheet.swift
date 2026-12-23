@@ -87,9 +87,10 @@ struct EngineTransitionSheet: View {
                 if !started {
                     Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
                     Button(L("Switch")) {
-                        frozen = livePlan
-                        started = true
-                        state.startEngineTransition(transition)
+                        if state.startEngineTransition(transition) {
+                            frozen = livePlan
+                            started = true
+                        }
                     }
                     .keyboardShortcut(.defaultAction)
                     .peatProminentButton()
@@ -109,9 +110,10 @@ struct EngineTransitionSheet: View {
         .onChange(of: state.debugStartEngineTransition) { _, go in
             guard go, !started else { return }
             state.debugStartEngineTransition = false
-            frozen = livePlan
-            started = true
-            state.startEngineTransition(transition)
+            if state.startEngineTransition(transition) {
+                frozen = livePlan
+                started = true
+            }
         }
     }
 

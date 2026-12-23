@@ -20,6 +20,43 @@ extension GameLauncher {
     static var installable: [GameLauncher] { allCases.filter { $0 != .galaxy } }
 }
 
+extension LibraryItem.InstallationIssue {
+    var title: String {
+        switch self {
+        case .steamUpdate: L("Update required")
+        case .battleNetAttention: L("Needs attention")
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .steamUpdate: "arrow.triangle.2.circlepath"
+        case .battleNetAttention: "exclamationmark.circle"
+        }
+    }
+
+    var guidance: String {
+        switch self {
+        case .steamUpdate: L("The Windows version is installed. Finish the update in Steam’s Downloads before playing.")
+        case .battleNetAttention: L("This game is installed. Check Battle.net for updates or repairs before playing.")
+        }
+    }
+
+    @MainActor func launcherTitle(in state: AppState, bottle: Bottle) -> String {
+        switch self {
+        case .steamUpdate: state.steamLauncherTitle(in: bottle)
+        case .battleNetAttention: LauncherDestination.windows(.battleNet, bottle.name).title
+        }
+    }
+
+    @MainActor func openLauncher(in state: AppState, bottle: Bottle, for item: LibraryItem) {
+        switch self {
+        case .steamUpdate: state.showSteam(in: bottle)
+        case .battleNetAttention: LauncherDestination.windows(.battleNet, bottle.name).open(in: state, for: item)
+        }
+    }
+}
+
 struct StoreRequest: Equatable {
     let source: LibrarySource
     let environment: String?
@@ -46,16 +83,22 @@ enum LauncherDestination: Equatable {
         }
     }
 
-    @MainActor func open(in state: AppState, steamDetails: Int? = nil) {
+    @MainActor func open(in state: AppState, steamDetails: Int? = nil, for item: LibraryItem? = nil) {
+        let steamDetails = steamDetails ?? item?.steamAppID
         switch self {
         case .steamForMac: _ = state.openInSteamForMac(SteamLibrary.clientURL(for: steamDetails))
         case .choose(let launcher): state.openLauncher(launcher, steamDetails: steamDetails)
         case .windows(let launcher, let name):
             guard let bottle = state.destinations.first(where: { $0.name == name }),
-                  let pin = launcher.installedPin(in: bottle) else {
+                  var pin = launcher.installedPin(in: bottle) else {
                 state.refresh()
                 state.fail(PeatError.failed(String(format: L("%@ is no longer installed in %@."), launcher.name, name)))
                 return
+            }
+            if launcher == .battleNet, let item, item.source == .battlenet, item.bottleName == name,
+               let entry = state.gameDB.entry(for: item) {
+                pin = BattleNetLibrary.clientPin(pin, for: entry.id, settings: bottle.settings,
+                                                recipe: state.applicableRecipe(for: item), renderer: state.rendererOverride(for: item))
             }
             state.launch(pin: pin, in: bottle, steamDetails: launcher == .steam ? steamDetails : nil)
         }

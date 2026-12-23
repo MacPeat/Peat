@@ -17,13 +17,37 @@ final class EngineAppDefaultsTests: XCTestCase {
 
     func testManifestRoundTripsTheDefaults() throws {
         var m = try BundledData.shared.defaultEngine
-        XCTAssertNil(m.appDefaults)
         m.appDefaults = ["steamwebhelper.exe": ["CommandLineAppend": "--disable-gpu"]]
         let dir = FileManager.default.temporaryDirectory.appending(path: "hb-appdefaults-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: dir) }
         try m.save(to: dir.appending(path: "manifest.json"))
         XCTAssertEqual(try EngineManifest.load(from: dir.appending(path: "manifest.json")).appDefaults, m.appDefaults)
+    }
+
+    func testBattleNetBrowserSwitchesTargetOnlyTheClient() throws {
+        let engine = try BundledData.shared.defaultEngine
+        for mode in [Renderer.d3dmetal, .dxmt] {
+            let defaults = engine.appDefaults(for: mode)
+            XCTAssertEqual(defaults["Battle.net.exe"]?["CommandLineAppend"], "--in-process-gpu --use-gl=swiftshader")
+            XCTAssertNil(defaults["Diablo IV.exe"])
+            XCTAssertNil(defaults["Diablo IV Launcher.exe"])
+            XCTAssertEqual(defaults["steamwebhelper.exe"]?["CommandLineAppend"], "--in-process-gpu")
+        }
+    }
+
+    func testDirectBattleNetClientGetsBrowserSwitchesOnce() throws {
+        let engine = try BundledData.shared.defaultEngine
+        let play = ["--exec=launch Fen"]
+        func direct(_ name: String, _ arguments: [String]) -> [String] {
+            BattleNetLibrary.directArguments(for: URL(fileURLWithPath: name), arguments: arguments,
+                                             engine: engine, renderer: .d3dmetal)
+        }
+        XCTAssertEqual(direct("BATTLE.NET.exe", play), play + ["--in-process-gpu", "--use-gl=swiftshader"])
+        let explicit = play + ["--in-process-gpu", "--use-gl=angle"]
+        XCTAssertEqual(direct("Battle.net.exe", explicit), explicit)
+        XCTAssertEqual(direct("Battle.net Launcher.exe", play), play)
+        XCTAssertEqual(direct("Diablo IV.exe", []), [])
     }
 
     func testInstalledEnginesAdoptTheDefaultsFromKnownManifests() throws {

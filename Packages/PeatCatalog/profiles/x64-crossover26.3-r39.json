@@ -19,6 +19,11 @@
     "rosetta2"
   ],
   "direct3D9": "wined3d",
+  "appDefaults": {
+    "Battle.net.exe": {
+      "CommandLineAppend": "--in-process-gpu --use-gl=swiftshader"
+    }
+  },
   "rendererAppDefaults": {
     "d3dmetal": {
       "steamwebhelper.exe": {

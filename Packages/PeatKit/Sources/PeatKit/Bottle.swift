@@ -414,7 +414,13 @@ public struct BottleSettings: Codable, Sendable {
     public var name: String
     public var engineID: String
     /// Also records the origin of independent copies so a second import is idempotent.
-    public internal(set) var highball: HighballLibrary.Origin?
+    public internal(set) var highball: LibraryImport.Origin?
+    public internal(set) var crossOver: LibraryImport.Origin?
+    var importOrigin: LibraryImport.Origin? { crossOver ?? highball }
+    public var linkedSource: LibraryImport.Source? {
+        guard importOrigin?.mode == .link else { return nil }
+        return crossOver == nil ? .highball : .crossOver
+    }
     /// Older environments remain eligible for compatible updates until explicitly pinned.
     public var engineVersionPinned = false
     public var renderer: Renderer = .dxmt
@@ -524,7 +530,7 @@ public struct BottleSettings: Codable, Sendable {
     public func usesLocalRecipe(_ id: String) -> Bool { localRecipeRevisions?[id] != nil }
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, highball, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, highball, crossOver, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -556,7 +562,9 @@ public struct BottleSettings: Codable, Sendable {
         formatVersion = try c.decodeIfPresent(Int.self, forKey: .formatVersion) ?? 1
         name = try c.decode(String.self, forKey: .name)
         engineID = try c.decode(String.self, forKey: .engineID)
-        highball = try c.decodeIfPresent(HighballLibrary.Origin.self, forKey: .highball)
+        highball = try c.decodeIfPresent(LibraryImport.Origin.self, forKey: .highball)
+        crossOver = try c.decodeIfPresent(LibraryImport.Origin.self, forKey: .crossOver)
+        guard highball == nil || crossOver == nil else { throw PeatError.invalid("Ambiguous import origin") }
         engineVersionPinned = try c.decodeIfPresent(Bool.self, forKey: .engineVersionPinned) ?? false
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
@@ -629,12 +637,13 @@ public struct BottleSettings: Codable, Sendable {
 }
 
 public struct Bottle: Sendable {
-    /// The environment entry belongs to Peat. A live link keeps only its Windows prefix in Highball.
+    /// Settings always live in Peat. Only the Wine prefix can be shared.
     let directory: URL
-    public var isLinkedToHighball: Bool { settings.highball?.mode == .link }
-    public var url: URL { isLinkedToHighball ? Self.link(in: directory) : directory }
-    static func link(in directory: URL) -> URL {
-        directory.appending(path: ".highball-prefix", directoryHint: .isDirectory)
+    public var isLinked: Bool { settings.linkedSource != nil }
+    public var isLinkedToHighball: Bool { settings.linkedSource == .highball }
+    public var url: URL { settings.linkedSource.map { Self.link(in: directory, source: $0) } ?? directory }
+    static func link(in directory: URL, source: LibraryImport.Source = .highball) -> URL {
+        directory.appending(path: source == .highball ? ".highball-prefix" : ".crossover-prefix", directoryHint: .isDirectory)
     }
     public var settings: BottleSettings
 
@@ -673,7 +682,7 @@ public struct Bottle: Sendable {
         self.settings = settings
     }
 
-    private static func readableSettingsURL(in url: URL) -> URL {
+    static func readableSettingsURL(in url: URL) -> URL {
         let modern = url.appending(path: "bottle.json")
         return FileManager.default.fileExists(atPath: modern.path) ? modern : url.appending(path: "gin.json")
     }
@@ -685,15 +694,9 @@ public struct Bottle: Sendable {
     }
 
     public static func load(_ url: URL) throws -> Bottle {
-        let settings = try readSettings(in: url)
-        if let source = settings.highball, source.mode == .link {
-            let link = Self.link(in: url)
-            guard (try? FileManager.default.destinationOfSymbolicLink(atPath: link.path)) == source.path,
-                  FileManager.default.fileExists(atPath: link.appending(path: "drive_c").path) else {
-                throw PeatError.missing("Highball environment \(source.path)")
-            }
-        }
-        return Bottle(url: url, settings: settings)
+        let bottle = Bottle(url: url, settings: try readSettings(in: url))
+        try bottle.validateLink()
+        return bottle
     }
 
     public func save() throws {
@@ -961,8 +964,17 @@ public struct Bottle: Sendable {
         // the player or a recipe, keeps its say. Only the "+" entries compose. The first launch
         // of Microsoft Flight Simulator 2024 through the app had its Shader Model 6_7 replaced by
         // the vkd3d route's 6_6 this way (2026-10-15).
-        merge(&env, try effective.environment(engine: engine).filter { key, _ in key.hasSuffix("+") || settings.environment[key] == nil })
-        merge(&env, extra)
+        let rendererEnvironment = try effective.environment(engine: engine)
+        merge(&env, rendererEnvironment.filter { key, _ in key.hasSuffix("+") || settings.environment[key] == nil })
+        // A per-game request can fall back to another renderer. Only load a
+        // D3DMetal package's helper when that overlay is actually in use.
+        merge(&env, extra.filter { key, value in
+            if key == "ROSETTA_ADVERTISE_AVX" { return engine.manifest.requiresRosetta }
+            if key == "CX_APPLEGPTK_LIBD3DSHARED_PATH", value.hasPrefix("${renderers}/d3dmetal/") {
+                return rendererEnvironment["CX_D3DMETALPATH"] != nil
+            }
+            return true
+        })
         // A game's recipe or the player may set DXMT_CONFIG too, a GPU identity for instance
         // (GTA V falls back to 800x600 on an Apple GPU, highball-db#72), and the merges above
         // replaced the frame cap's. DXMT reads ";"-separated settings, so both apply.
@@ -1069,11 +1081,18 @@ public struct Bottle: Sendable {
                 env.removeValue(forKey: key)
             }
         }
-        return env.mapValues {
+        env = env.mapValues {
             engine.expandRendererPaths(MacVariables.expand($0)
                 .replacingOccurrences(of: "${environment}", with: url.path)
                 .replacingOccurrences(of: "${frameworks}", with: engine.frameworksDir.path))
         }
+        // The reviewed path is authoritative, even if a game supplies a
+        // different prefix or the folder name contains a recipe placeholder.
+        if settings.importOrigin != nil {
+            env["WINEPREFIX"] = url.path
+            env["PEAT_LINK_OWNER"] = isLinked ? directory.path : nil
+        }
+        return env
     }
 
     /// The renderer-specific bridge files that make the DLSS switch actionable in this engine.

@@ -587,19 +587,11 @@ public final class LegendaryControl: Sendable {
     /// itself has exited.
     private static func members(of process: Process) -> [Member] {
         guard process.isRunning else { return [] }
-        return tree(process.processIdentifier).compactMap { pid in startTime(pid).map { Member(pid: pid, started: $0) } }
+        return tree(process.processIdentifier).compactMap { pid in ProcessTable.startTime(pid).map { Member(pid: pid, started: $0) } }
     }
 
     private static func signal(_ members: [Member], _ signal: Int32) {
-        for member in Set(members) where startTime(member.pid) == member.started { kill(member.pid, signal) }
-    }
-
-    /// When the process started, in microseconds, or nil when there is no such process.
-    static func startTime(_ pid: pid_t) -> UInt64? {
-        var info = proc_bsdinfo()
-        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
-        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
-        return info.pbi_start_tvsec &* 1_000_000 &+ info.pbi_start_tvusec
+        for member in Set(members) where ProcessTable.startTime(member.pid) == member.started { kill(member.pid, signal) }
     }
 
     /// A process and every process under it, parents first.

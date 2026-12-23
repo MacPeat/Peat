@@ -38,6 +38,9 @@ public struct EngineStore: PackageStore {
     public enum ExistingEnginePolicy: Sendable {
         case replace
         case reject
+        /// Install a missing catalog dependency without overwriting an engine
+        /// added during the download or marking it as a custom Settings import.
+        case addFromCatalog
     }
 
     public let paths: PeatPaths
@@ -327,7 +330,7 @@ public struct EngineStore: PackageStore {
             throw PeatError.missing("\(manifest.id) is no longer available for download. Choose a current Wine build.")
         }
         let root = paths.engine(manifest.id)
-        if existingEnginePolicy == .reject,
+        if existingEnginePolicy != .replace,
            FileManager.default.fileExists(atPath: root.path)
             || (try? FileManager.default.destinationOfSymbolicLink(atPath: root.path)) != nil {
             throw Self.duplicateID
@@ -346,7 +349,7 @@ public struct EngineStore: PackageStore {
             throw PeatError.failed("The \(manifest.displayName) engine runs through Peat's signed Wine loader, which comes with Peat.app. Install Peat in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
         }
         // Imports never share a staging directory with another install of the same ID.
-        let stagingName = existingEnginePolicy == .reject ? ".\(manifest.id).\(UUID().uuidString).partial" : ".\(manifest.id).partial"
+        let stagingName = existingEnginePolicy != .replace ? ".\(manifest.id).\(UUID().uuidString).partial" : ".\(manifest.id).partial"
         let staging = paths.engines.appending(path: stagingName, directoryHint: .isDirectory)
         try? FileManager.default.removeItem(at: staging)
         try FileManager.default.createDirectory(at: staging, withIntermediateDirectories: true)
@@ -409,7 +412,7 @@ public struct EngineStore: PackageStore {
         case .replace:
             try? FileManager.default.removeItem(at: root)
             try FileManager.default.moveItem(at: staging, to: root)
-        case .reject:
+        case .reject, .addFromCatalog:
             // Commit without replacement in the same filesystem operation. Another import
             // may have completed while these components were downloading.
             if renamex_np(staging.path, root.path, UInt32(RENAME_EXCL)) != 0 {

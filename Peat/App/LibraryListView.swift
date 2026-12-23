@@ -475,7 +475,7 @@ struct LibraryListRow: View {
     }
 
     private var installedText: String {
-        if item.needsSteamUpdate { return L("Update required") }
+        if let issue = item.installationIssue { return issue.title }
         if item.installed { return L("Installed") }
         if item.installedOnMac { return L("Mac version") }
         // A program whose file is gone, as on the tile (highball#269).

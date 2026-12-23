@@ -44,8 +44,8 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
     public let artworkWide: URL?
     /// Other environments with this game, used when a recipe needs a different engine.
     public let otherBottles: [String]
-    /// Steam updates belong to a particular copy. Another environment can already be ready.
-    private let steamUpdates: Set<String>
+    /// A launcher can be servicing just one copy of an installed game.
+    private let needsAttentionIn: Set<String>
     public let sizeOnDisk: Int64
     public let lastPlayed: Date?
     /// GOG's or Epic's catalog lists a Mac version of the game, which the same purchase includes.
@@ -57,22 +57,36 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
                 installed: Bool, installedOnMac: Bool = false, steamAppID: Int? = nil, epicAppName: String? = nil,
                 gogID: String? = nil, gogSteamAppID: Int? = nil, battleNetProduct: String? = nil,
                 pinID: UUID? = nil, artworkTall: URL? = nil, artworkWide: URL? = nil,
-                otherBottles: [String] = [], steamUpdates: Set<String> = [],
+                otherBottles: [String] = [], needsAttentionIn: Set<String> = [],
                 sizeOnDisk: Int64 = 0, lastPlayed: Date? = nil, macListed: Bool = false) {
         self.source = source; self.id = id; self.title = title; self.bottleName = bottleName
         self.installed = installed; self.installedOnMac = installedOnMac
         self.steamAppID = steamAppID; self.epicAppName = epicAppName
         self.gogID = gogID; self.gogSteamAppID = gogSteamAppID; self.battleNetProduct = battleNetProduct
         self.pinID = pinID; self.artworkTall = artworkTall; self.artworkWide = artworkWide
-        self.otherBottles = otherBottles; self.steamUpdates = steamUpdates
+        self.otherBottles = otherBottles; self.needsAttentionIn = needsAttentionIn
         self.sizeOnDisk = sizeOnDisk; self.lastPlayed = lastPlayed
         self.macListed = macListed
     }
 
-    public var needsSteamUpdate: Bool { bottleName.map(steamUpdates.contains) ?? false }
-    public var readyOnWindows: Bool { installed && !needsSteamUpdate }
+    public enum InstallationIssue: Sendable, Equatable {
+        case steamUpdate
+        case battleNetAttention
+    }
 
-    /// Installed in either build, including a Windows copy waiting for a Steam update.
+    public var installationIssue: InstallationIssue? {
+        guard installed, let bottleName, needsAttentionIn.contains(bottleName) else { return nil }
+        switch source {
+        case .steam: return .steamUpdate
+        case .battlenet: return .battleNetAttention
+        default: return nil
+        }
+    }
+
+    public var needsSteamUpdate: Bool { installationIssue == .steamUpdate }
+    public var readyOnWindows: Bool { installed && installationIssue == nil }
+
+    /// Installed in either build, including a Windows copy waiting on its launcher.
     public var installedAnywhere: Bool { installed || installedOnMac }
 
     /// A recipe can explicitly route a game to another environment for play or installation.
@@ -84,7 +98,7 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
                            installedOnMac: installedOnMac, steamAppID: steamAppID, epicAppName: epicAppName,
                            gogID: gogID, gogSteamAppID: gogSteamAppID, battleNetProduct: battleNetProduct,
                            pinID: pinID, artworkTall: artworkTall, artworkWide: artworkWide,
-                           otherBottles: others, steamUpdates: steamUpdates,
+                           otherBottles: others, needsAttentionIn: needsAttentionIn,
                            sizeOnDisk: holds ? 0 : sizeOnDisk, lastPlayed: lastPlayed, macListed: macListed)
     }
 
@@ -121,7 +135,7 @@ public struct LibraryItem: Identifiable, Sendable, Hashable {
                 installed: !native, installedOnMac: native, steamAppID: steamAppID, epicAppName: epicAppName,
                 gogID: gogID, gogSteamAppID: gogSteamAppID, battleNetProduct: battleNetProduct,
                 pinID: pinID, artworkTall: artworkTall, artworkWide: artworkWide,
-                otherBottles: environments.filter { $0 != copy.environment }, steamUpdates: steamUpdates,
+                otherBottles: environments.filter { $0 != copy.environment }, needsAttentionIn: needsAttentionIn,
                 sizeOnDisk: copy.size, lastPlayed: copy.played, macListed: macListed)
             item.hasSeparateMacCopy = installedOnMac && !native
             return item
@@ -394,7 +408,7 @@ public enum LibraryIndex {
                 artworkTall: owned?.localCapsule ?? primary.game.capsuleImage,
                 artworkWide: owned?.localHeader ?? primary.game.headerImage,
                 otherBottles: copies.map(\.bottle).filter { $0 != primary.bottle }.sorted(),
-                steamUpdates: Set(copies.compactMap { $0.game.hasPendingUpdate ? $0.bottle : nil }),
+                needsAttentionIn: Set(copies.compactMap { $0.game.hasPendingUpdate ? $0.bottle : nil }),
                 sizeOnDisk: primary.game.sizeOnDisk,
                 lastPlayed: [acfPlayed, recorded].compactMap { $0 }.max())
                 .withInstallations(installs, play: plays[id]))
@@ -487,12 +501,14 @@ public enum LibraryIndex {
             let lastPlayedBottle = plays[id]?.bottle
             let primary = copies.min { a, b in
                 if let lp = lastPlayedBottle, (a.bottle == lp) != (b.bottle == lp) { return a.bottle == lp }
+                if a.game.isPlayable != b.game.isPlayable { return a.game.isPlayable }
                 return before(a.bottle, b.bottle)
             }!
             items.append(LibraryItem(
                 source: .battlenet, id: id, title: primary.game.title, bottleName: primary.bottle,
                 installed: true, battleNetProduct: code, artworkTall: primary.game.boxArt,
                 otherBottles: copies.map(\.bottle).filter { $0 != primary.bottle }.sorted(),
+                needsAttentionIn: Set(copies.compactMap { $0.game.isPlayable ? nil : $0.bottle }),
                 sizeOnDisk: primary.game.sizeOnDisk,
                 lastPlayed: [primary.game.lastPlayed, plays[id]?.lastPlayedAt].compactMap { $0 }.max())
                 .withInstallations(copies.count > 1 ? copies.map {
@@ -544,6 +560,8 @@ public enum LibraryListing {
         public let installedOnMac: Bool
         /// Present only when the installed Windows copy is waiting for Steam.
         public let needsSteamUpdate: Bool?
+        /// Battle.net can withhold Play for updates, repairs or permissions checks.
+        public let needsBattleNetAttention: Bool?
         /// Hidden from the library by the player, so a frontend can leave it out too (highball#432).
         public let hidden: Bool
     }
@@ -552,7 +570,8 @@ public enum LibraryListing {
     public static func entry(_ item: LibraryItem, title: String, hidden: Bool = false) -> Entry {
         Entry(id: item.id, title: title, source: item.source.rawValue, environment: item.bottleName,
               installedOnWindows: item.installed, installedOnMac: item.installedOnMac,
-              needsSteamUpdate: item.needsSteamUpdate ? true : nil, hidden: hidden)
+              needsSteamUpdate: item.needsSteamUpdate ? true : nil,
+              needsBattleNetAttention: item.installationIssue == .battleNetAttention ? true : nil, hidden: hidden)
     }
 
     public static func line(_ entry: Entry) -> String {
@@ -560,6 +579,7 @@ public enum LibraryListing {
             text.replacingOccurrences(of: "[\t\r\n]+", with: " ", options: .regularExpression)
         }
         let state = entry.needsSteamUpdate == true ? "installed (update required)"
+            : entry.needsBattleNetAttention == true ? "installed (needs attention)"
             : entry.installedOnWindows ? "installed" : entry.installedOnMac ? "installed on Mac" : "not installed"
         return [entry.id, field(entry.title), field(entry.environment ?? "-"), state].joined(separator: "\t")
     }
@@ -763,6 +783,7 @@ public struct LibraryStore: Sendable {
         let previous = fm.fileExists(atPath: fileURL.path) ? try Data(contentsOf: fileURL) : nil
         var merged = try previous.map { try JSONDecoder.peat.decode(FileShape.self, from: $0) } ?? FileShape()
         func remap(_ id: String) -> String? {
+            if let original = imported.items[id]?.bottle, names[original] == nil { return nil }
             guard let uuid = PinID.uuid(in: id) else { return id }
             let original = String(id.dropFirst("pin:".count).dropLast(uuid.count + 1))
             return names[original].map { "pin:\($0):\(uuid)" }

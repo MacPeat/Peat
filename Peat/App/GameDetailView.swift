@@ -318,8 +318,8 @@ struct GameDetailView: View {
             }
             HStack(alignment: .top, spacing: 10) {
                 playRow
-                if item.installedAnywhere, !item.needsSteamUpdate, let launcher = state.launcherDestination(for: item) {
-                    Button { launcher.open(in: state, steamDetails: item.steamAppID) } label: {
+                if item.installedAnywhere, item.installationIssue == nil, let launcher = state.launcherDestination(for: item) {
+                    Button { launcher.open(in: state, for: item) } label: {
                         ViewThatFits(in: .horizontal) {
                             Text(item.source == .steam ? L("Open in Steam") : launcher.title).fixedSize()
                             Image(systemName: "arrow.up.right.square").font(.title3)
@@ -900,6 +900,31 @@ struct GameDetailView: View {
             .frame(minWidth: 140, minHeight: 24).padding(.vertical, 8)
     }
 
+    /// Keep a pending recipe next to the action it configures. A narrow details
+    /// column or a longer translation can put it immediately below that action.
+    @ViewBuilder private func withRecipe<Primary: View>(@ViewBuilder _ action: () -> Primary) -> some View {
+        let primary = action()
+        if item.installed, let bottle, let recipe = applicableRecipe, !recipeApplied {
+            let apply = Button(L("Apply Recipe"), systemImage: "list.bullet.rectangle") {
+                state.applyRecipe(recipe.id, to: bottle)
+            }
+            .buttonStyle(PeatButtonStyle(prominent: false))
+            .overlay {
+                RoundedRectangle(cornerRadius: 5)
+                    .strokeBorder(PeatTheme.hairline)
+                    .allowsHitTesting(false)
+            }
+            .disabled(state.busy || state.isRunningNow(item))
+            .help(L10n.format("Apply the %@ recipe now", recipe.title))
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { primary; apply }
+                VStack(alignment: .leading, spacing: 10) { primary; apply }
+            }
+        } else {
+            primary
+        }
+    }
+
     private var playRow: some View {
         VStack(alignment: .leading, spacing: 10) {
             if let running {
@@ -911,15 +936,17 @@ struct GameDetailView: View {
                 }
             } else if state.prefersMacBuild(item) {
                 // The native build first; a Windows copy in a bottle stays one click away.
-                Button { commitTypedArguments(); state.playOnMac(item) } label: {
-                    primaryActionLabel(L("Play on Mac"), symbol: "play.fill")
+                withRecipe {
+                    Button { commitTypedArguments(); state.playOnMac(item) } label: {
+                        primaryActionLabel(L("Play on Mac"), symbol: "play.fill")
+                    }
+                    .buttonStyle(PeatButtonStyle())
+                    .disabled(state.macPlayUnavailable(item))
                 }
-                .buttonStyle(PeatButtonStyle())
-                .disabled(state.macPlayUnavailable(item))
-                if item.needsSteamUpdate, let bottle {
-                    Button(state.steamLauncherTitle(in: bottle)) { state.showSteam(in: bottle) }
+                if let issue = item.installationIssue, let bottle {
+                    Button(issue.launcherTitle(in: state, bottle: bottle)) { issue.openLauncher(in: state, bottle: bottle, for: item) }
                         .controlSize(.large).disabled(state.busy)
-                    steamUpdateNote
+                    installationNote(issue)
                 } else if item.installed {
                     // Not while the Mac build Peat started runs: one build at a time.
                     Button(L("Play the Windows version")) { commitTypedArguments(); state.play(item, windowsBuild: true) }
@@ -928,22 +955,26 @@ struct GameDetailView: View {
                     Text(item.source == .steam ? L("Starts through Steam for Mac.") : L("Opens the Mac version, without Wine."))
                         .font(.callout).foregroundStyle(.secondary)
                 }
-            } else if item.needsSteamUpdate, let bottle {
-                Button { state.showSteam(in: bottle) } label: {
-                    primaryActionLabel(state.steamLauncherTitle(in: bottle), symbol: "arrow.triangle.2.circlepath")
+            } else if let issue = item.installationIssue, let bottle {
+                withRecipe {
+                    Button { issue.openLauncher(in: state, bottle: bottle, for: item) } label: {
+                        primaryActionLabel(issue.launcherTitle(in: state, bottle: bottle), symbol: issue.symbol)
+                    }
+                    .buttonStyle(PeatButtonStyle()).disabled(state.busy)
                 }
-                .buttonStyle(PeatButtonStyle()).disabled(state.busy)
-                steamUpdateNote
+                installationNote(issue)
                 if item.installedOnMac {
                     Button(L("Play on Mac")) { commitTypedArguments(); state.playOnMac(item) }.controlSize(.large)
                         .disabled(state.macPlayUnavailable(item))
                 }
             } else if item.readyOnWindows {
-                Button { commitTypedArguments(); state.play(item) } label: {
-                    primaryActionLabel(L("Play"), symbol: "play.fill")
+                withRecipe {
+                    Button { commitTypedArguments(); state.play(item) } label: {
+                        primaryActionLabel(L("Play"), symbol: "play.fill")
+                    }
+                    .buttonStyle(PeatButtonStyle())
+                    .disabled(state.busy || blocked || state.isRunningNow(item))
                 }
-                .buttonStyle(PeatButtonStyle())
-                .disabled(state.busy || blocked || state.isRunningNow(item))
                 if item.installedOnMac {
                     // The row put the Windows build first (a Mac build missing content); the Mac one stays a click away.
                     Button(L("Play on Mac")) { commitTypedArguments(); state.playOnMac(item) }.controlSize(.large)
@@ -953,6 +984,7 @@ struct GameDetailView: View {
                          : entry?.status == "blocked-publisher" ? L("Its publisher stops it on macOS on purpose.")
                          : L("Its anti-cheat does not run on macOS."))
                         .font(.callout).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
             } else if item.source == .gog || item.source == .epic, state.macListed(item), !item.installedOnMac {
                 // A Mac version is listed: that's the install on offer, the Windows one a click away.
@@ -1027,8 +1059,8 @@ struct GameDetailView: View {
         }
     }
 
-    private var steamUpdateNote: some View {
-        Text(L("The Windows version is installed. Finish the update in Steam’s Downloads before playing."))
+    private func installationNote(_ issue: LibraryItem.InstallationIssue) -> some View {
+        Text(issue.guidance)
             .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
@@ -1271,10 +1303,10 @@ struct GameDetailView: View {
                             .help(log.lastPathComponent)
                     }
                 }
-                if let applicableRecipe, item.installed {
+                if let applicableRecipe, item.installed, recipeApplied {
                     HStack(alignment: .firstTextBaseline, spacing: 12) {
                         Text(L("Recipe")).font(.caption).foregroundStyle(.secondary).frame(width: 110, alignment: .leading)
-                        Button(recipeApplied ? String(format: L("Reapply the %@ recipe"), applicableRecipe.title) : String(format: L("Apply the %@ recipe now"), applicableRecipe.title)) {
+                        Button(L10n.format("Reapply the %@ recipe", applicableRecipe.title)) {
                             state.applyRecipe(applicableRecipe.id, to: bottle)
                         }
                         .controlSize(.small).disabled(state.busy)
