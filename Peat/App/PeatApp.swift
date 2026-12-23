@@ -39,7 +39,12 @@ struct PeatApp: App {
                 .tint(PeatTheme.accent)
                 .preferredColorScheme(.dark)
                 .frame(minWidth: 820, minHeight: 560)
-                .onAppear { state.refresh(); state.sweepTrash(); delegate.appState = state }
+                .onAppear {
+                    state.refresh()
+                    state.sweepTrash()
+                    delegate.openWindow = openWindow
+                    delegate.appState = state
+                }
                 .onOpenURL { url in state.open(url: url) }
                 .alert(L("Rosetta is not working on this Mac"),
                        isPresented: Binding(get: { state.rosettaMissing }, set: { if !$0 { state.rosettaMissing = false } })) {
@@ -56,19 +61,21 @@ struct PeatApp: App {
         .windowResizability(.contentSize)
         .commands {
             CommandGroup(after: .newItem) {
-                LaunchersMenu(state: state)
+                Button(L("Open Launcher…"), systemImage: "square.grid.2x2") {
+                    delegate.launcherStatus?.toggle()
+                }
+                .disabled(state.busy || state.needsOnboarding || state.homeUnavailable != nil)
                 Button(L("Add Games"), systemImage: "plus") {
                     delegate.showLibrary()
                     state.showAddGames = true
                 }
                 .disabled(state.busy)
-                if !state.environments(with: .steam).isEmpty {
+                if !state.environments(with: .steam).isEmpty || state.steamForMacInstalled {
                     Button(L("Open Steam")) {
-                        delegate.showLibrary()
-                        state.openLauncher(.steam)
+                        delegate.launcherStatus?.open(.steam)
                     }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
-                    .disabled(state.busy)
+                    .disabled(state.busy || state.needsOnboarding || state.homeUnavailable != nil)
                 }
                 Button(L("Run Windows Program…")) {
                     delegate.showLibrary()
@@ -148,7 +155,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }()
     /// Set from the App's onAppear so quit-time can reach the bottles.
-    weak var appState: AppState? { didSet { flushPendingOpens() } }
+    weak var appState: AppState? {
+        didSet {
+            flushPendingOpens()
+            guard let appState, launcherStatus == nil else { return }
+            launcherStatus = LauncherStatus(state: appState) { [weak self] in
+                NSApp.activate()
+                self?.showLibrary()
+            }
+        }
+    }
+    private(set) var launcherStatus: LauncherStatus?
     /// Files Finder asked us to open before the window existed (a double-click that launched the app).
     private var pendingOpens: [URL] = []
 

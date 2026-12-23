@@ -11,18 +11,14 @@ struct AddGamesView: View {
             VStack(alignment: .leading, spacing: 22) {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(L("Launchers")).peatHeading(PeatTheme.heading)
-                    if state.destinations.count > 1 {
-                        Text(L("Choose a launcher, then the environment where you want to open or install it."))
-                            .foregroundStyle(.secondary)
-                    } else if let only = state.destinations.first {
-                        Text(String(format: L("In the environment '%@'."), only.name)).foregroundStyle(.secondary)
-                    }
+                    Text(L("Choose a launcher, then the environment where you want to open or install it."))
+                        .foregroundStyle(.secondary)
                     HStack(alignment: .top, spacing: 10) {
                         ForEach(GameLauncher.installable) { launcher in
                             if let recipe = AppState.recipe(launcher.id) {
                                 LauncherTile(title: launcher.installerName, symbol: launcher.symbol,
                                              installed: !state.environments(with: launcher).isEmpty,
-                                             busy: state.busy, choosesEnvironment: state.destinations.count > 1,
+                                             busy: state.busy, choosesEnvironment: true,
                                              blockedReason: recipe.blocked?.reason, flakyReason: recipe.flaky?.reason) {
                                     state.addLauncher(launcher)
                                 }

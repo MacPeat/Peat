@@ -62,11 +62,7 @@ struct StoreRequest: Equatable {
     let environment: String?
 }
 
-enum LauncherDestination: Equatable {
-    case windows(GameLauncher, String)
-    case choose(GameLauncher)
-    case steamForMac
-
+extension LauncherDestination {
     var title: String {
         switch self {
         case .windows(let launcher, _), .choose(let launcher): String(format: L("Open %@"), launcher.name)
@@ -137,11 +133,11 @@ extension AppState {
         }
     }
 
-    /// Adding a launcher is distinct from opening an installed one. A new copy
-    /// can go in any environment, even if another environment has this client.
+    /// Adding a launcher always offers a new environment, even when there
+    /// is only one existing destination. Opening a client stays separate.
     func addLauncher(_ client: GameLauncher) {
         guard GameLauncher.installable.contains(client) else { return }
-        chooseEnvironment(client.installerName, launcher: client, canCreate: true) { state, bottle in
+        chooseEnvironment(client.installerName, launcher: client, canCreate: true, alwaysAsk: true) { state, bottle in
             state.openOrInstall(client, in: bottle)
         }
     }
@@ -164,51 +160,9 @@ extension AppState {
     }
 
     func launcherActionTitle(_ client: GameLauncher) -> String {
-        let installed = !environments(with: client).isEmpty
-        if destinations.count > 1 {
-            guard client == .epic else { return L("Choose environment…") }
-            return installed ? "\(client.installerName)…" : String(format: L("Install %@…"), client.installerName)
+        if environments(with: client).isEmpty {
+            return String(format: L("Install %@…"), client.installerName)
         }
-        return String(format: installed ? L("Open %@") : L("Install %@"), client.installerName)
-    }
-}
-
-/// A menu without a primary action: an ambiguous click can never open the default client.
-struct LaunchersMenu: View {
-    let state: AppState
-
-    private var hasClients: Bool {
-        state.steamForMacInstalled || GameLauncher.allCases.contains { !state.environments(with: $0).isEmpty }
-    }
-
-    var body: some View {
-        Menu {
-            ForEach(GameLauncher.allCases) { client in
-                let locations = state.environments(with: client)
-                let includeMac = client == .steam && state.steamForMacInstalled
-                if locations.count > 1 || includeMac {
-                    Menu(client.name, systemImage: client.symbol) {
-                        ForEach(locations, id: \.name) { bottle in
-                            Button(bottle.name) {
-                                LauncherDestination.windows(client, bottle.name).open(in: state)
-                            }
-                        }
-                        if includeMac {
-                            if !locations.isEmpty { Divider() }
-                            Button(L("Open Steam for Mac"), systemImage: "apple.logo") {
-                                LauncherDestination.steamForMac.open(in: state)
-                            }
-                        }
-                    }
-                } else if let bottle = locations.first {
-                    Button("\(client.name) · \(bottle.name)", systemImage: client.symbol) {
-                        LauncherDestination.windows(client, bottle.name).open(in: state)
-                    }
-                }
-            }
-        } label: {
-            Label(L("Launchers"), systemImage: "square.grid.2x2")
-        }
-        .disabled(state.busy || !hasClients)
+        return client == .epic ? "\(client.installerName)…" : L("Choose environment…")
     }
 }

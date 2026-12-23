@@ -77,6 +77,31 @@ public enum GameLauncher: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+public enum LauncherDestination: Hashable, Sendable {
+    case windows(GameLauncher, String)
+    case choose(GameLauncher)
+    case steamForMac
+}
+
+/// One button per installed client. Steam for Mac is a separate choice even
+/// when a Windows environment is named "Mac".
+public struct LauncherGroup: Identifiable, Sendable {
+    public let client: GameLauncher
+    public let copies: [LauncherDestination]
+    public var id: GameLauncher { client }
+    public var onlyCopy: LauncherDestination? { copies.count == 1 ? copies.first : nil }
+
+    public static func installed(environments: [String], steamForMac: Bool,
+                                 hasLauncher: (GameLauncher, String) -> Bool) -> [Self] {
+        GameLauncher.allCases.compactMap { client in
+            var copies = environments.filter { hasLauncher(client, $0) }
+                .map { LauncherDestination.windows(client, $0) }
+            if client == .steam && steamForMac { copies.append(.steamForMac) }
+            return copies.isEmpty ? nil : Self(client: client, copies: copies)
+        }
+    }
+}
+
 /// An explicit destination that disappeared must never fall back to another one.
 public enum EnvironmentDestination {
     public static func resolved(_ names: [String], explicit: String? = nil) -> String? {

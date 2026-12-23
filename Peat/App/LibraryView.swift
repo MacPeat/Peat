@@ -789,7 +789,7 @@ private struct CoverLauncherButton: View {
 
 struct SourceBadge: View {
     let source: LibrarySource
-    /// The Apple logo indicates a Mac build. The checkmark means it is installed.
+    /// The Apple logo indicates a native Mac build, whether installed or available.
     var mac: MacSteamBuild? = nil
     /// GOG's or Epic's catalog lists a Mac version (LibraryItem.macListed).
     var macListed = false
@@ -801,11 +801,10 @@ struct SourceBadge: View {
     private var label: String {
         switch source { case .steam: "STEAM"; case .epic: "EPIC"; case .gog: "GOG"; case .pin: "EXE"; case .battlenet: "BATTLE.NET" }
     }
-    private var installedOnMac: Bool { mac == .installed || macInstalled }
     private var tooltip: String {
         if let actionHelp { return actionHelp }
         if macInstalled { return L("Mac version installed") }
-        if installedOnMac { return L("Installed in Steam for Mac") }
+        if mac == .installed { return L("Installed in Steam for Mac") }
         if mac != nil { return L("Native Mac build on Steam") }
         guard macListed else { return "" }
         return source == .gog ? L("GOG lists a Mac version") : L("Epic lists a Mac version")
@@ -815,7 +814,6 @@ struct SourceBadge: View {
         HStack(spacing: 3) {
             if mac != nil || macListed || macInstalled {
                 Image(systemName: "apple.logo").font(.system(size: 9, weight: .semibold))
-                if installedOnMac { Image(systemName: "checkmark").font(.system(size: 8, weight: .bold)) }
             }
             Text(label)
             if let action { Image(systemName: action).font(.system(size: 9, weight: .bold)) }

@@ -55,6 +55,28 @@ final class EnvironmentCopiesTests: XCTestCase {
         XCTAssertEqual(EnvironmentDestination.resolved(["Games", "Other"], explicit: "Other"), "Other")
     }
 
+    func testLauncherPickerShowsOnlyInstalledClientsAndOpensOnlyUnambiguousCopies() {
+        let groups = LauncherGroup.installed(environments: ["Games", "Racing", "Work"], steamForMac: false) {
+            client, name in
+            (client == .steam && name != "Work") || (client == .battleNet && name == "Games")
+        }
+        XCTAssertEqual(groups.map(\.client), [.steam, .battleNet])
+        XCTAssertEqual(groups.first?.copies, [.windows(.steam, "Games"), .windows(.steam, "Racing")])
+        XCTAssertNil(groups.first?.onlyCopy)
+        XCTAssertEqual(groups.last?.onlyCopy, .windows(.battleNet, "Games"))
+    }
+
+    func testLauncherPickerDistinguishesSteamForMacFromAWindowsCopyNamedMac() {
+        let both = LauncherGroup.installed(environments: ["Mac"], steamForMac: true) { client, _ in client == .steam }
+        XCTAssertEqual(both.count, 1)
+        XCTAssertEqual(both.first?.copies, [.windows(.steam, "Mac"), .steamForMac])
+        XCTAssertNil(both.first?.onlyCopy)
+        let native = LauncherGroup.installed(environments: [], steamForMac: true) { _, _ in false }
+        XCTAssertEqual(native.first?.onlyCopy, .steamForMac)
+        let none = LauncherGroup.installed(environments: ["Games"], steamForMac: false) { _, _ in false }
+        XCTAssertTrue(none.isEmpty)
+    }
+
     func testClientNavigationShowsTheGameWithoutPlayingIt() {
         XCTAssertEqual(SteamLibrary.clientURL(for: 123).absoluteString, "steam://nav/games/details/123")
         XCTAssertEqual(SteamLibrary.clientURL(for: nil).absoluteString, "steam://open/main")

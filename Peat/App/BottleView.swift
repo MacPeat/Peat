@@ -144,10 +144,41 @@ struct BottleView: View {
 
 // MARK: - Tiles
 
-struct LauncherTile: View {
+struct LauncherGlassIcon: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.colorSchemeContrast) private var contrast
 
+    let symbol: String
+    let installed: Bool
+    let busy: Bool
+
+    // Let the ridge show through the glass without dimming the symbol or its highlight.
+    var body: some View {
+        let glass = Glass.clear.tint(installed ? PeatTheme.action.opacity(0.55) : nil)
+        return Circle().fill(.clear)
+            .frame(width: 54, height: 54)
+            .glassEffect(glass.interactive(!busy), in: .circle)
+            .opacity(reduceTransparency || contrast == .increased ? 1 : 0.34)
+            .overlay {
+                Circle()
+                    .fill(LinearGradient(colors: [.white.opacity(0.12), .clear, .white.opacity(0.045)],
+                                         startPoint: .topLeading, endPoint: .bottomTrailing))
+                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.26),
+                                                          .white.opacity(0.06), .white.opacity(0.09), PeatTheme.ivory.opacity(0.46)],
+                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
+                    .allowsHitTesting(false)
+            }
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: 22, weight: .medium))
+                    .foregroundStyle(installed ? PeatTheme.onAction : PeatTheme.parchment)
+                    .allowsHitTesting(false)
+            }
+            .accessibilityHidden(true)
+    }
+}
+
+struct LauncherTile: View {
     let title: String
     let symbol: String
     let installed: Bool
@@ -174,31 +205,6 @@ struct LauncherTile: View {
         return PeatTheme.muted
     }
 
-    // Let the ridge show through the glass without dimming the symbol or its highlight.
-    private var launcherIcon: some View {
-        let glass = Glass.clear.tint(installed ? PeatTheme.action.opacity(0.55) : nil)
-        return Circle().fill(.clear)
-            .frame(width: 54, height: 54)
-            .glassEffect(glass.interactive(!busy), in: .circle)
-            .opacity(reduceTransparency || contrast == .increased ? 1 : 0.34)
-            .overlay {
-                Circle()
-                    .fill(LinearGradient(colors: [.white.opacity(0.12), .clear, .white.opacity(0.045)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                    .strokeBorder(LinearGradient(colors: [.white.opacity(0.7), .white.opacity(0.26),
-                                                          .white.opacity(0.06), .white.opacity(0.09), PeatTheme.ivory.opacity(0.46)],
-                                                 startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 1)
-                    .allowsHitTesting(false)
-            }
-            .overlay {
-                Image(systemName: symbol)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(installed ? PeatTheme.onAction : PeatTheme.parchment)
-                    .allowsHitTesting(false)
-            }
-            .accessibilityHidden(true)
-    }
-
     private var launcherStatus: some View {
         HStack(spacing: 4) {
             if !installed {
@@ -217,7 +223,7 @@ struct LauncherTile: View {
         // on a disabled control, so the hover text alone left "Blocked" unexplained (highball#571).
         Button(action: { if blocked { showingReason = true } else { action() } }) {
             VStack(spacing: 9) {
-                launcherIcon
+                LauncherGlassIcon(symbol: symbol, installed: installed, busy: busy)
                 VStack(spacing: 4) {
                     Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1).minimumScaleFactor(0.82)
                         .foregroundStyle(PeatTheme.ivory)
