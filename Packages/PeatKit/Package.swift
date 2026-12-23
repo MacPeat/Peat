@@ -11,6 +11,7 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../PeatCatalog"),
+        .package(url: "https://github.com/facebook/zstd.git", from: "1.6.0"),
         .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.3.0"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2")
     ],
@@ -21,6 +22,7 @@ let package = Package(
             name: "PeatKit",
             dependencies: [
                 "PeatRuntimes", "PeatResolver",
+                .product(name: "libzstd", package: "zstd"),
                 .product(name: "PeatCatalog", package: "PeatCatalog"),
                 .product(name: "PeatCompatibility", package: "peat-compatibility")
             ],

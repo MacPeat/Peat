@@ -1,5 +1,9 @@
 # Helper provenance
 
+## Zstandard
+
+PeatKit links [libzstd](https://github.com/facebook/zstd) through Swift Package Manager to decompress MetalVulkan archives without an external tool. The [BSD license](../Packages/PeatKit/Sources/PeatKit/Resources/zstd-license.txt) ships in the PeatKit resource bundle.
+
 ## cabextract
 
 The native `cabextract` target builds the CAB reader and the required subset of libmspack from [cabextract 1.11](https://www.cabextract.org.uk/cabextract-1.11.tar.gz). The archive was retrieved from the [upstream Highball mirror](https://github.com/gauthierpiarrette/highball/releases/download/engine-components/cabextract-1.11.tar.gz). Its SHA-256 is `b5546db1155e4c718ff3d4b278573604f30dd64c3c5bfd4657cd089b823a3ac6`. The checked-in `config.h` is the macOS configure output. See [COPYING](cabextract/COPYING) and [AUTHORS](cabextract/AUTHORS).

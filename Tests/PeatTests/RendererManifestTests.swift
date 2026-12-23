@@ -2,6 +2,27 @@ import XCTest
 @testable import PeatKit
 
 final class RendererManifestTests: XCTestCase {
+    func testZstandardRendererWithoutDeclaredSizeOrExternalDecoder() throws {
+        let root = FileManager.default.temporaryDirectory.appending(path: "Peat test \(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        // A tar stream piped through zstd, with a file spanning three output buffers.
+        let bytes = try XCTUnwrap(Data(base64Encoded: "KLUv/QRY9AIA1ANvdmVybGF5L3g4Nl82NC13aW5kb3dzL2R4Z2kuZGxsADAwMDA2NDQwMDAxNDEzNDc3ACAwdXN0YXIAMDBBCwD8/bhcAICCBBMAIMMY4A+Ih8LCzQODGyuXQaDgCQIAEEECABBBZQAAEEEAAgD8BXrhV8EVPEk51g=="))
+        let archive = root.appending(path: "dxvk.tar.zst")
+        try bytes.write(to: archive)
+        try ZstandardArchive.withTarFile(archive, in: root) { tar in
+            XCTAssertNotEqual(tar, archive)
+            try Shell.run("/usr/bin/tar", ["-xf", tar.path, "-C", root.path], env: ["PATH": "/usr/bin:/bin"])
+        }
+        XCTAssertEqual(try Data(contentsOf: root.appending(path: "overlay/x86_64-windows/dxgi.dll")),
+                       Data(repeating: 65, count: 393216))
+        try bytes.dropLast().write(to: archive)
+        XCTAssertThrowsError(try ZstandardArchive.withTarFile(archive, in: root) { _ in
+            XCTFail("Truncated frames must never reach tar")
+        })
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: root.path).sorted(), ["dxvk.tar.zst", "overlay"])
+    }
+
     private func fixture(link: Bool = false) throws -> (RendererStore, RendererManifest) {
         let root = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let fm = FileManager.default

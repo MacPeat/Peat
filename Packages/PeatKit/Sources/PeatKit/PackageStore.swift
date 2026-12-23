@@ -155,11 +155,13 @@ extension PackageStore {
         }
         let scratch = root.appending(path: ".extract-\(name)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: scratch, withIntermediateDirectories: true)
-        var arguments = ["-xf", archive.path, "-C", scratch.path]
-        if omitTemplateRenderers, let source = ex.subpath {
-            arguments += ["--exclude", "\(source)/renderer"]
+        try ZstandardArchive.withTarFile(archive, in: root) { file in
+            var arguments = ["-xf", file.path, "-C", scratch.path]
+            if omitTemplateRenderers, let source = ex.subpath {
+                arguments += ["--exclude", "\(source)/renderer"]
+            }
+            try Shell.run("/usr/bin/tar", arguments)
         }
-        try Shell.run("/usr/bin/tar", arguments)
 
         let source: URL
         if let sub = ex.subpath ?? ex.strip {
