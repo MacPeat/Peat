@@ -460,6 +460,39 @@ final class BattleNetLibraryTests: XCTestCase {
         XCTAssertNil(GameLauncher.battleNet.installedPin(in: try bottle("Other")))
     }
 
+    func testImportedDiabloMatchesTheBundledRecipeAndKeepsItsSettingsScoped() async throws {
+        let b = try bottle("Imported")
+        try folder("Games/Diablo IV", in: b, files: ["Diablo IV.exe", "Diablo IV Launcher.exe"])
+        try write(clientRecords + record(uid: "fenris", code: "fenris", path: "C:/Games/Diablo IV"), to: b)
+        let items = LibraryIndex.build(bottles: [b], steamByBottle: [:], epicOwned: [], epicInstalls: [:],
+                                       battleNetByBottle: [b.name: BattleNetLibrary.games(in: b)])
+        let item = try XCTUnwrap(items.first { $0.id == "battlenet:fenris" })
+        let row = try XCTUnwrap(GameDB(directories: GameDB.defaultDirectories()).entry(for: item))
+        let catalog = try BundledData.shared
+        let recipe = try XCTUnwrap(catalog.recipes[row.id])
+        XCTAssertEqual(recipe.id, "diablo-iv")
+        XCTAssertEqual(recipe.requires, ["battle-net"])
+        XCTAssertTrue(b.settings.recipes.isEmpty)
+
+        let engine = InstalledEngine(manifest: catalog.defaultEngine, root: tmp)
+        var runner = RecipeRunner(paths: PeatPaths(home: tmp), engine: engine, bottle: b)
+        _ = try await runner.apply(recipe, resolve: { catalog.recipes[$0] })
+        let saved = try Bottle.load(b.url).settings
+        XCTAssertEqual(saved.recipes, [recipe.id])
+        XCTAssertEqual(saved.renderer, b.settings.renderer)
+        XCTAssertEqual(saved.environment, b.settings.environment)
+
+        let client = try XCTUnwrap(GameLauncher.battleNet.recipePin)
+        let launch = BattleNetLibrary.clientPin(client, for: row.id, settings: saved, recipe: recipe, renderer: nil)
+        XCTAssertEqual(launch.renderer, .d3dmetal)
+        XCTAssertEqual(launch.environment["HB_FIBER_MIRROR"], "0")
+        XCTAssertEqual(launch.environment["ROSETTA_ADVERTISE_AVX"], "1")
+        XCTAssertEqual(launch.environment["WINE_SIMULATE_WRITECOPY"], "1")
+        XCTAssertEqual(launch.environment["WINE_LARGE_ADDRESS_AWARE"], "1")
+        XCTAssertNil(client.environment["HB_FIBER_MIRROR"])
+        XCTAssertTrue(saved.environment(forGame: "overwatch").isEmpty)
+    }
+
     func testInstalledDiabloRemainsVisibleUntilTheAgentRestoresPlay() throws {
         let b = try bottle("Diablo IV")
         let path = "Program Files (x86)/Diablo IV"

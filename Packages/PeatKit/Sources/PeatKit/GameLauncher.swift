@@ -36,14 +36,7 @@ public enum GameLauncher: String, CaseIterable, Identifiable, Sendable {
 
     var recipePin: Pin? {
         guard let recipe = try? BundledData.shared.recipes[id], recipe.kind == .launcher else { return nil }
-        for case var .pin(pin) in recipe.steps {
-            // PeatCompatibility 2.2.1 still ships a Wine 10 recommendation.
-            // Drop this bridge when the new Battle.net recipe is in Package.resolved.
-            if self == .battleNet, recipe.engine == "x64-sikarugir10.0_6-r5", pin.environment.isEmpty {
-                pin.environment = ["WINE_SIMULATE_WRITECOPY": "1", "WINE_LARGE_ADDRESS_AWARE": "1"]
-            }
-            return pin
-        }
+        for case let .pin(pin) in recipe.steps { return pin }
         return nil
     }
 

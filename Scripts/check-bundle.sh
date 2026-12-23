@@ -50,7 +50,7 @@ grep -qF 'Unset PEAT_HOME' config.log
 "$CLI" engine list --bundled > engines
 test "$(head -1 engines)" = "$ENGINE_ID"
 "$CLI" recipe list > recipes
-for recipe in steam vcrun2022 dotnet48; do
+for recipe in steam battle-net diablo-iv vcrun2022 dotnet48; do
   grep -Fx "$recipe" recipes
   "$CLI" recipe show --json "$recipe" > "$recipe.json"
   test "$(plutil -extract id raw -o - "$recipe.json")" = "$recipe"
