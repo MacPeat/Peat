@@ -46,6 +46,7 @@ final class AppState {
         didSet { refreshLauncherPins() }
     }
     var showAddGames = false
+    var launcherPanel: LauncherPanelRequest?
     var pendingDestination: EnvironmentRequest?
     private(set) var launcherPins: [GameLauncher: [String: Pin]] = [:]
     var storeRequest: StoreRequest?

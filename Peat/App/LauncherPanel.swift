@@ -1,4 +1,3 @@
-import AppKit
 import PeatKit
 import SwiftUI
 
@@ -23,25 +22,26 @@ private extension LauncherDestination {
     }
 }
 
-struct LauncherPanel: View {
+struct LauncherPanelRequest: Identifiable {
+    let id = UUID()
+    var expanded: GameLauncher?
+}
+
+private struct LauncherPanel: View {
     let state: AppState
-    let close: () -> Void
-    let revealLibrary: () -> Void
     @State private var expanded: GameLauncher?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    init(state: AppState, close: @escaping () -> Void, revealLibrary: @escaping () -> Void,
-         expanded: GameLauncher? = nil) {
+    init(state: AppState, expanded: GameLauncher?) {
         self.state = state
-        self.close = close
-        self.revealLibrary = revealLibrary
         _expanded = State(initialValue: expanded)
     }
+
+    private func close() { state.launcherPanel = nil }
 
     private func open(_ destination: LauncherDestination) {
         guard !state.busy else { return }
         close()
-        if destination != .steamForMac { revealLibrary() }
         destination.open(in: state)
     }
 
@@ -69,7 +69,6 @@ struct LauncherPanel: View {
                     Text(L("No launchers installed.")).foregroundStyle(PeatTheme.muted)
                     Button(L("Add Games"), systemImage: "plus") {
                         close()
-                        revealLibrary()
                         state.showAddGames = true
                     }
                     .labelStyle(.titleAndIcon)
@@ -220,63 +219,17 @@ private struct LauncherButtonStyle: ButtonStyle {
     }
 }
 
-/// The library toolbar and the system menu bar share one panel.
-struct LaunchersMenu: View {
-    let state: AppState
-    @State private var presented = false
+/// The library toolbar owns the popover, including requests from File and ⇧⌘S.
+struct LaunchersButton: View {
+    @Bindable var state: AppState
 
     var body: some View {
-        Button(L("Launchers"), systemImage: "square.grid.2x2") { presented.toggle() }
-            .disabled(state.busy)
-            .popover(isPresented: $presented, arrowEdge: .bottom) {
-                LauncherPanel(state: state, close: { presented = false }, revealLibrary: {})
-            }
-    }
-}
-
-@MainActor
-final class LauncherStatus: NSObject {
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-    private let popover = NSPopover()
-    private let state: AppState
-    private let revealLibrary: () -> Void
-
-    init(state: AppState, revealLibrary: @escaping () -> Void) {
-        self.state = state
-        self.revealLibrary = revealLibrary
-        super.init()
-        let title = "\(PeatIdentity.name) · \(L("Launchers"))"
-        item.button?.image = NSImage(systemSymbolName: "square.grid.2x2.fill", accessibilityDescription: title)
-        item.button?.toolTip = title
-        item.button?.target = self
-        item.button?.action = #selector(toggle)
-        popover.behavior = .transient
-    }
-
-    @objc func toggle() {
-        if popover.isShown { popover.performClose(nil); return }
-        show()
-    }
-
-    /// File menu shortcuts should offer the same copies as clicking the client.
-    func open(_ client: GameLauncher) {
-        guard !state.busy, let group = LauncherGroup.installed(in: state).first(where: { $0.client == client }) else { return }
-        if let destination = group.onlyCopy {
-            if popover.isShown { popover.performClose(nil) }
-            if destination != .steamForMac { revealLibrary() }
-            destination.open(in: state)
-        } else {
-            show(expanded: client)
+        Button(L("Launchers"), systemImage: "square.grid.2x2") {
+            state.launcherPanel = state.launcherPanel == nil ? LauncherPanelRequest() : nil
         }
-    }
-
-    private func show(expanded: GameLauncher? = nil) {
-        guard let button = item.button else { return }
-        let panel = LauncherPanel(state: state, close: { [weak self] in self?.popover.performClose(nil) },
-                                  revealLibrary: revealLibrary, expanded: expanded)
-        let controller = NSHostingController(rootView: panel)
-        controller.sizingOptions = [.preferredContentSize]
-        popover.contentViewController = controller
-        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        .disabled(state.busy)
+        .popover(item: $state.launcherPanel, arrowEdge: .bottom) { request in
+            LauncherPanel(state: state, expanded: request.expanded)
+        }
     }
 }

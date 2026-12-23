@@ -29,6 +29,23 @@ struct PeatApp: App {
         openSettings()
     }
 
+    private func openLauncher(_ client: GameLauncher? = nil) {
+        guard !state.busy else { return }
+        if let client {
+            guard let group = LauncherGroup.installed(in: state).first(where: { $0.client == client }) else { return }
+            if let destination = group.onlyCopy {
+                state.launcherPanel = nil
+                if destination != .steamForMac { delegate.showLibrary() }
+                destination.open(in: state)
+                return
+            }
+        }
+        delegate.showLibrary()
+        // The toolbar button is hidden on the Add Games page.
+        state.showAddGames = false
+        state.launcherPanel = LauncherPanelRequest(expanded: client)
+    }
+
     var body: some Scene {
         WindowGroup(PeatIdentity.name, id: "main") {
             ContentView(updater: delegate.updaterController?.updater)
@@ -62,7 +79,7 @@ struct PeatApp: App {
         .commands {
             CommandGroup(after: .newItem) {
                 Button(L("Open Launcher…"), systemImage: "square.grid.2x2") {
-                    delegate.launcherStatus?.toggle()
+                    openLauncher()
                 }
                 .disabled(state.busy || state.needsOnboarding || state.homeUnavailable != nil)
                 Button(L("Add Games"), systemImage: "plus") {
@@ -72,7 +89,7 @@ struct PeatApp: App {
                 .disabled(state.busy)
                 if !state.environments(with: .steam).isEmpty || state.steamForMacInstalled {
                     Button(L("Open Steam")) {
-                        delegate.launcherStatus?.open(.steam)
+                        openLauncher(.steam)
                     }
                     .keyboardShortcut("s", modifiers: [.command, .shift])
                     .disabled(state.busy || state.needsOnboarding || state.homeUnavailable != nil)
@@ -155,17 +172,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         #endif
     }()
     /// Set from the App's onAppear so quit-time can reach the bottles.
-    weak var appState: AppState? {
-        didSet {
-            flushPendingOpens()
-            guard let appState, launcherStatus == nil else { return }
-            launcherStatus = LauncherStatus(state: appState) { [weak self] in
-                NSApp.activate()
-                self?.showLibrary()
-            }
-        }
-    }
-    private(set) var launcherStatus: LauncherStatus?
+    weak var appState: AppState? { didSet { flushPendingOpens() } }
     /// Files Finder asked us to open before the window existed (a double-click that launched the app).
     private var pendingOpens: [URL] = []
 
@@ -432,7 +439,7 @@ struct ContentView: View {
                     .toolbar {
                         ToolbarItemGroup(placement: .primaryAction) {
                             if !state.showAddGames {
-                                LaunchersMenu(state: state)
+                                LaunchersButton(state: state)
                                     .labelStyle(.titleAndIcon)
                                 Button { state.showAddGames = true } label: {
                                     Label(L("Add Games"), systemImage: "plus")
