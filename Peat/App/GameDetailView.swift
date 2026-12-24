@@ -67,6 +67,12 @@ struct GameDetailView: View {
     @State private var storeDetails: SteamGameDetails?
     /// The registry's ActiveUser for the game's environment, as last read (accountNote).
     @State private var activeUserRead: ActiveUserRead?
+    private struct SizeRequest: Equatable {
+        let installation: LibraryItem.InstallationID
+        let installed: Bool
+        let epic: EpicStore.InstalledGame?
+    }
+
     private enum SizeResult: Sendable {
         case installed(AppState.InstalledSizes)
         case windows(DownloadEstimate?)
@@ -280,7 +286,7 @@ struct GameDetailView: View {
         }
         // How much room it takes: the store's estimate before an install, the folders after.
         // All three at once, each shown as it comes: a store's answer takes seconds.
-        .task(id: "\(item.id)|\(item.installed)|\(item.installedOnMac)") {
+        .task(id: SizeRequest(installation: item.installationID, installed: item.installed, epic: state.epicInstallation(for: item))) {
             sizes = nil; windowsEstimate = nil; macEstimate = nil; estimatesDone = false
             let item = item
             let wantsWindows = !item.installed && [.gog, .epic, .steam].contains(item.source)

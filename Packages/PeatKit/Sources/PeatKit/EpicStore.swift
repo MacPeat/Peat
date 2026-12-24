@@ -224,7 +224,7 @@ public struct EpicStore: Sendable {
         return try JSONDecoder().decode([Game].self, from: Data(out.utf8))
     }
 
-    public struct InstalledGame: Codable, Sendable {
+    public struct InstalledGame: Codable, Sendable, Hashable {
         public let app_name: String
         public let install_path: String?
         public var version: String? = nil
@@ -248,6 +248,12 @@ public struct EpicStore: Sendable {
     public func installedGames() throws -> [InstalledGame] {
         let out = try capture(["list-installed", "--json"])
         return try JSONDecoder().decode([InstalledGame].self, from: Data(out.utf8))
+    }
+
+    /// Local metadata for cached library entries while Legendary refreshes or is offline.
+    public func localInstalledGames() -> [String: InstalledGame] {
+        guard let data = try? Data(contentsOf: configDir.appending(path: "installed.json")) else { return [:] }
+        return (try? JSONDecoder().decode([String: InstalledGame].self, from: data)) ?? [:]
     }
 
     /// Legendary's own install records (installed.json in its config folder), app name to install

@@ -87,14 +87,24 @@ struct LibraryView: View {
         return installed
     }
 
+    private func epicInstallations(in rows: [LibraryItem]) -> [LibraryItem.InstallationID: EpicStore.InstalledGame] {
+        var records: [LibraryItem.InstallationID: EpicStore.InstalledGame] = [:]
+        for item in rows where item.source == .epic && item.installedAnywhere {
+            records[item.installationID] = state.epicInstallation(for: item)
+        }
+        return records
+    }
+
     var body: some View {
         // The list's sorted order: the cached one while its input is unchanged, so a layout switch or a
         // re-render costs no sort. Only the list needs it.
-        let listSortInForce = LibraryColumn.effectiveSort(listSort, ascending: listAscending, hidden: LibraryColumn.hidden(in: listHidden))
-        // Read here, so the list redraws when Steam for Mac's games change (LibrarySizes).
-        let listSizes = LibrarySizes(state: state)
-        let showingList = layout == .list && !filtered.isEmpty
-        let listInput = showingList ? LibrarySortInput.make(filtered, column: listSortInForce.column, ascending: listSortInForce.ascending, sizes: listSizes, state: state) : nil
+        let hidden = LibraryColumn.hidden(in: listHidden)
+        let listSortInForce = LibraryColumn.effectiveSort(listSort, ascending: listAscending, hidden: hidden)
+        let rows = layout == .list ? filtered : []
+        let showingList = !rows.isEmpty
+        let epicInstalls = hidden.contains(.size) ? [:] : epicInstallations(in: rows)
+        let listSizes = LibrarySizes(state: state, epic: epicInstalls.compactMapValues { state.epicSizes[$0] })
+        let listInput = showingList ? LibrarySortInput.make(rows, column: listSortInForce.column, ascending: listSortInForce.ascending, sizes: listSizes, state: state) : nil
         let listItems = listInput.map(cachedListItems) ?? []
         return Group {
             if showingList {
@@ -104,6 +114,9 @@ struct LibraryView: View {
             }
         }
         .background(PeatBackdrop(scene: showingList ? .list : .library))
+        .task(id: epicInstalls) {
+            await state.measureEpicSizes(Array(epicInstalls.values))
+        }
         .searchable(text: $search, prompt: L("Search your games"))
         .navigationDestination(for: LibraryItem.self) { GameDetailView(passedItem: $0) }
         .onChange(of: state.storeRequest) { _, request in

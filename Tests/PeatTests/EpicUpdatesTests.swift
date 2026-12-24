@@ -174,11 +174,50 @@ final class EpicUpdatesTests: XCTestCase {
         XCTAssertEqual(record.version, "2")
         XCTAssertEqual(record.install_size, 7, "Peat must not rewrite Legendary's patch-size record")
         XCTAssertEqual(store.fullInstalledSize("game"), 12288, "include unchanged files, exclude unselected language packs")
+        XCTAssertEqual(store.installedSize(for: record), 12288)
         XCTAssertEqual(try Data(contentsOf: store.configDir.appending(path: "installed.json")),
                        try Data(contentsOf: root.appending(path: "legendary-installed.json")),
                        "Legendary's complete file must remain byte-for-byte unchanged after the update")
         XCTAssertEqual(EpicStore(paths: PeatPaths(home: root)).fullInstalledSize("game"), 12288,
                        "the display size survives reopening Peat")
+    }
+
+    func testLinkedGameMeasuresOnlyItsOwnFilesWithoutAFullManifest() throws {
+        let linked = try linkedInstall()
+        let folder = linked.resolvingSymlinksInPath()
+        let content = folder.appending(path: "Content")
+        let documents = root.appending(path: "Documents")
+        for dir in [content, documents] {
+            try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        }
+        try Data(count: 80_000).write(to: content.appending(path: "game.pak"))
+        try Data(count: 900_000).write(to: documents.appending(path: "unrelated.bin"))
+        try FileManager.default.createSymbolicLink(at: folder.appending(path: "Documents"), withDestinationURL: documents)
+        let expected = try XCTUnwrap(DiskUsage.bytes(at: content))
+        XCTAssertGreaterThan(expected, 0)
+        for size: Int64 in [0, 7] {
+            try records(size: size)
+            let record = try XCTUnwrap(store.localInstalledGames()["game"])
+            XCTAssertEqual(store.installedSize(for: record), expected)
+        }
+        XCTAssertTrue(try requests().isEmpty, "Measuring an imported game works offline without starting Legendary")
+    }
+
+    func testSizeFollowsAnUpdateOrPlatformSwitchInTheSameFolder() throws {
+        try store.updateForLaunch("game", install: install, platform: "Windows")
+        let windows = try XCTUnwrap(store.localInstalledGames()["game"])
+        XCTAssertEqual(store.installedSize(for: windows), 12288)
+        try Data(count: 80_000).write(to: install.appending(path: "game.pak"))
+        let measured = try XCTUnwrap(DiskUsage.bytes(at: install))
+        try records(version: "3", size: 7, tags: [""])
+        let updated = try XCTUnwrap(store.localInstalledGames()["game"])
+        XCTAssertEqual(store.installedSize(for: updated), measured)
+        try records(version: "2", platform: "Mac", size: 7, tags: [""])
+        let mac = try XCTUnwrap(store.localInstalledGames()["game"])
+        XCTAssertEqual(store.installedSize(for: mac), measured)
+        try FileManager.default.removeItem(at: install)
+        XCTAssertNil(store.installedSize(for: windows), "A stale cache cannot size a removed game")
+        XCTAssertNil(store.installedSize(for: mac), "A patch is not the installed size")
     }
 
     func testCachedSizeCannotFollowAnotherInstallationOrSelection() throws {

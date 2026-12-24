@@ -100,11 +100,28 @@ public extension EpicStore {
     /// Full selected-manifest size, kept separately from Legendary's install records.
     /// A moved, updated or differently selected installation cannot reuse an old size.
     func fullInstalledSize(_ app: String) -> Int64? {
-        guard let record = updateRecord(app),
-              let data = try? Data(contentsOf: installedSizeFile(app)),
+        guard let record = updateRecord(app) else { return nil }
+        return fullInstalledSize(for: record)
+    }
+
+    private func fullInstalledSize(for record: InstalledGame) -> Int64? {
+        guard let data = try? Data(contentsOf: installedSizeFile(record.app_name)),
               let cached = try? JSONDecoder().decode(InstalledSize.self, from: data),
-              cached.matches(record) else { return nil }
+              cached.bytes > 0, cached.matches(record) else { return nil }
         return cached.bytes
+    }
+
+    /// Legendary's install_size can describe just the last patch. Prefer the selected
+    /// manifest, then measure the game itself. Only the install root may be a link.
+    func installedSize(for game: InstalledGame) -> Int64? {
+        guard let path = game.install_path, path.hasPrefix("/") else { return nil }
+        let folder = URL(fileURLWithPath: path, isDirectory: true).resolvingSymlinksInPath()
+        var directory: ObjCBool = false
+        guard folder.path != "/", FileManager.default.fileExists(atPath: folder.path, isDirectory: &directory),
+              directory.boolValue else { return nil }
+        if let size = fullInstalledSize(for: game) { return size }
+        guard let bytes = DiskUsage.bytes(at: folder), bytes > 0 else { return nil }
+        return bytes
     }
 
     /// Read the current installation rather than requiring the app's library cache to
@@ -240,9 +257,7 @@ extension EpicStore {
     }
 
     private func updateRecord(_ app: String) -> InstalledGame? {
-        guard let data = try? Data(contentsOf: configDir.appending(path: "installed.json")),
-              let records = try? JSONDecoder().decode([String: InstalledGame].self, from: data) else { return nil }
-        return records[app]
+        localInstalledGames()[app]
     }
 
     private static func matches(_ record: InstalledGame, install: URL, platform: String) -> Bool {

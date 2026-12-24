@@ -116,23 +116,23 @@ struct LibrarySortChoice: Hashable {
     var label: String { "\(column.header) (\(column.sortName(ascending: ascending)))" }
 }
 
-/// The sizes on disk the list shows, from what Peat already holds in memory and never from disk: Steam's
-/// own manifest size for the Windows build (LibraryItem.sizeOnDisk), else Steam for Mac's record for the Mac
-/// build, each only for the build the row's Installed cell names. Epic has no size here: legendary's record
-/// holds a patch's payload after an update, not the full size. A game with none has no size ("—").
-/// AppState.installedSizes walks the disk.
+/// The cell and sort key share the same in-memory sizes. LibraryView measures Epic installs
+/// off the main thread because Legendary can report just the most recent patch.
 @MainActor
 struct LibrarySizes {
     /// Steam for Mac's sizes by app id, built once per body, not searched per row.
     private let macSteam: [Int: Int64]
+    private let epic: [LibraryItem.InstallationID: Int64]
 
-    init(state: AppState) {
+    init(state: AppState, epic: [LibraryItem.InstallationID: Int64]) {
+        self.epic = epic
         macSteam = Dictionary(state.macSteamGames.filter { $0.sizeOnDisk > 0 }.map { ($0.appid, $0.sizeOnDisk) },
                               uniquingKeysWith: { first, _ in first })
     }
 
     /// The size the list shows for a game, or nil when none is known. The cell and the sort key both read it.
     func size(for item: LibraryItem) -> Int64? {
+        if item.source == .epic { return epic[item.installationID] }
         if item.installed { return item.sizeOnDisk > 0 ? item.sizeOnDisk : nil }
         guard item.installedOnMac, let appid = item.steamAppID else { return nil }
         return macSteam[appid]

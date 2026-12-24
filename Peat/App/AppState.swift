@@ -3950,9 +3950,10 @@ final class AppState {
                 // Keep the library usable offline, before the next Legendary scan.
                 let moved = epicInstalls.filter { EpicStore.isInstalled(path: $0.value, inDriveC: bottle.driveC) }
                 if !moved.isEmpty, let records = epicStore.installRecords() {
+                    let updated = epicStore.localInstalledGames()
                     for id in moved.keys {
                         epicInstalls[id] = records[id]
-                        epicInstallRecords[id] = nil
+                        epicInstallRecords[id] = updated[id]
                     }
                 }
                 completion(.success(()))
@@ -4230,16 +4231,37 @@ final class AppState {
     /// Epic games whose Mac build legendary installed, by app name, with where (one build per
     /// game in legendary: such a game has no Windows install).
     var epicMacInstalls: [String: String] = [:]
-    /// legendary's install records by app name (installed size, save folder), for the game page.
-    @ObservationIgnored var epicInstallRecords: [String: EpicStore.InstalledGame] = [:]
     /// What each installed Epic Mac build is built for, read once per refresh, not per render.
     var epicMacArch: [String: MacBinaryArch] = [:]
+    /// An update can change the version or selected components without moving the folder.
+    private var epicInstallRecords: [String: EpicStore.InstalledGame] = [:]
+    private(set) var epicSizes: [EpicStore.InstalledGame: Int64] = [:]
+
+    func epicInstallation(for item: LibraryItem) -> EpicStore.InstalledGame? {
+        guard item.installedAnywhere, let app = item.epicAppName, let record = epicInstallRecords[app],
+              record.app_name == app, record.isMac == item.installedOnMac, let path = record.install_path,
+              path == (record.isMac ? epicMacInstalls[app] : epicInstalls[app]) else { return nil }
+        return record
+    }
+
+    func measureEpicSizes(_ games: [EpicStore.InstalledGame]) async {
+        let store = epicStore
+        for game in games where epicSizes[game] == nil {
+            let size = await Task.detached(priority: .utility) { store.installedSize(for: game) }.value
+            guard !Task.isCancelled else { return }
+            if epicInstallRecords[game.app_name] == game { epicSizes[game] = size }
+        }
+    }
 
     /// Splits legendary's records into the Windows and Mac builds (one per game). Whether the
     /// library changed.
     private func applyEpicInstalls(_ installed: [EpicStore.InstalledGame], archs: [String: MacBinaryArch]) -> Bool {
         let windows = EpicStore.installMap(installed.filter { !$0.isMac }), mac = EpicStore.installMap(installed.filter(\.isMac))
         epicInstallRecords = Dictionary(installed.map { ($0.app_name, $0) }, uniquingKeysWith: { a, _ in a })
+        // Forget removed copies even if a later reinstall has the same path and version.
+        epicSizes = epicSizes.filter { game, _ in
+            epicInstallRecords[game.app_name] == game && (game.isMac ? mac : windows)[game.app_name] != nil
+        }
         guard windows != epicInstalls || mac != epicMacInstalls || archs != epicMacArch else { return false }
         epicInstalls = windows; epicMacInstalls = mac; epicMacArch = archs
         return true
@@ -5247,6 +5269,7 @@ final class AppState {
             }
             epicInstalls = cache.epicInstalls
             epicMacInstalls = cache.epicMacInstalls
+            epicInstallRecords = epicStore.localInstalledGames()
         }
         if gogStore.isAuthenticated { gogGames = cache.gogGames }
     }
@@ -6000,14 +6023,17 @@ final class AppState {
             }.value
         case .epic:
             guard let app = item.epicAppName else { return InstalledSizes() }
-            let known = epicInstallRecords[app], store = epicStore
-            return await Task.detached {
-                guard let record = known ?? (try? store.installedGames())?.first(where: { $0.app_name == app }) else { return InstalledSizes() }
-                let size = store.fullInstalledSize(app)
-                    ?? record.install_path.flatMap { DiskUsage.bytes(at: URL(fileURLWithPath: $0)) } ?? record.install_size
+            let known = epicInstallation(for: item), store = epicStore
+            let sizes = await Task.detached {
+                guard let record = known ?? (try? store.installedGames())?.first(where: { $0.app_name == app && $0.isMac == item.installedOnMac }) else { return InstalledSizes() }
+                let size = store.installedSize(for: record)
                 return InstalledSizes(game: record.isMac ? nil : size, macGame: record.isMac ? size : nil,
                                       saves: record.save_path.flatMap { DiskUsage.bytes(at: URL(fileURLWithPath: $0)) })
             }.value
+            if let known, !Task.isCancelled, epicInstallation(for: item) == known {
+                epicSizes[known] = sizes.game ?? sizes.macGame
+            }
+            return sizes
         default:
             // A program added by hand, a Battle.net game: the folder it lives in.
             let folder = programFolder(for: item)
