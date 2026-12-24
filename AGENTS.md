@@ -29,5 +29,6 @@ Use the native Xcode project, SwiftPM and xcconfigs. Keep Python and project gen
 ## Verification and delivery
 
 - Match verification to the change. Use [Peat Dev and a temporary `PEAT_HOME`](README.md#build-and-test-from-terminal) for app and CLI tests. Report what you observed and what remains unverified.
+- If the local test suite passes for the changes you’re pushing, you may push directly to `main` and include `[skip ci]` in the commit message to skip the duplicate CI run.
 - Base independent PRs on current `main`. Use descriptive branches without a `codex/` prefix. Explain the benefit, list checks run and include screenshots for visible changes.
 - Keep release notes brief and lead with what matters most to players. Follow the [release guide](CONTRIBUTING.md#publish-a-notarized-release) and publish only when requested.
