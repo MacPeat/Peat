@@ -137,6 +137,111 @@ final class HighballLibraryImportTests: XCTestCase {
         XCTAssertEqual(EpicStore(paths: highball).installRecords()?["game"], install.path)
     }
 
+    func testEpicCopyReplacesRetiredLiveLinkEvenWhenTheGameFolderIsShared() throws {
+        let source = try makeBottle("Hogwarts Legacy", in: highball)
+        let shared = root.appending(path: "CrossOver/HogwartsLegacy")
+        try write("game", to: shared.appending(path: "HogwartsLegacy.exe"))
+        let install = source.driveC.appending(path: "Games/HogwartsLegacy")
+        try FileManager.default.createDirectory(at: install.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: install, withDestinationURL: shared)
+        let old = EpicStore(paths: highball).configDir
+        try write(#"{"game":{"app_name":"game","title":"Hogwarts Legacy","platform":"Windows","install_path":"\#(install.path)","save_path":"\#(source.driveC.path)/users/player/Saves","version":"2"}}"#,
+                  to: old.appending(path: "installed.json"))
+        try write("manifest", to: old.appending(path: "manifests/game_Windows_2.manifest"))
+
+        // A pre-0.6 Live Link can still point at the source, but it no longer loads as a Peat environment.
+        let legacy = peat.bottle(source.name).appending(path: ".highball-prefix")
+        try FileManager.default.createDirectory(at: legacy.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.createSymbolicLink(at: legacy, withDestinationURL: source.url)
+        let epic = EpicStore(paths: peat)
+        try write(#"{"game":{"app_name":"game","platform":"Windows","install_path":"\#(legacy.path)/drive_c/Games/HogwartsLegacy","version":"1"}}"#,
+                  to: epic.configDir.appending(path: "installed.json"))
+        let review = try HighballLibrary(home: highball.home, destination: peat)
+        try review.apply()
+
+        let copy = try BottleStore(paths: peat).get("Hogwarts Legacy (Highball)")
+        let games = epic.highballInstalls(in: [copy])
+        let imported = try XCTUnwrap(games.first)
+        XCTAssertEqual(imported.record.install_path, copy.driveC.appending(path: "Games/HogwartsLegacy").path)
+        XCTAssertEqual(imported.record.save_path, copy.driveC.appending(path: "users/player/Saves").path)
+        XCTAssertEqual(imported.record.version, "2")
+        XCTAssertNotNil(epic.installedManifest("game"))
+        let items = LibraryIndex.build(bottles: [copy], steamByBottle: [:], epicOwned: games.map(\.game),
+                                       epicInstalls: EpicStore.installMap(games.map(\.record)))
+        let tile = try XCTUnwrap(items.first { $0.id == "epic:game" })
+        XCTAssertTrue(tile.installed)
+        XCTAssertEqual(tile.bottleName, copy.name)
+        XCTAssertEqual(EpicStore(paths: highball).installRecords()?["game"], install.path)
+    }
+
+    func testAlreadyCopiedEpicGameRecoversAfterLiveLinkRemoval() throws {
+        let source = try makeBottle("Hogwarts Legacy", in: highball)
+        _ = try makeBottle(source.name, in: peat)
+        let relative = "Games/HogwartsLegacy"
+        let exe = "HogwartsLegacy.exe"
+        try write("game", to: source.driveC.appending(path: relative).appending(path: exe))
+        try HighballLibrary(home: highball.home, destination: peat).apply()
+        let copy = try BottleStore(paths: peat).get("Hogwarts Legacy (Highball)")
+        try FileManager.default.removeItem(at: highball.home)
+
+        let legacy = peat.bottle(source.name).appending(path: ".highball-prefix/drive_c")
+        let epic = EpicStore(paths: peat)
+        let file = epic.configDir.appending(path: "installed.json")
+        try write(#"{"game":{"app_name":"game","title":"Hogwarts Legacy","platform":"Windows","install_path":"\#(legacy.path)/\#(relative)","save_path":"\#(legacy.path)/users/player/Saves","executable":"\#(exe)","version":"1"}}"#,
+                  to: file)
+        XCTAssertTrue(epic.highballInstalls(in: [copy]).isEmpty)
+        try EpicStore.withInstalledLock(epic.configDir) {
+            XCTAssertThrowsError(try epic.repairHighballInstalls(in: [copy]))
+        }
+        try epic.repairHighballInstalls(in: [copy])
+        let recovered = try XCTUnwrap(epic.highballInstalls(in: [copy]).first)
+        XCTAssertEqual(recovered.record.install_path, copy.driveC.appending(path: relative).path)
+        XCTAssertEqual(recovered.record.save_path, copy.driveC.appending(path: "users/player/Saves").path)
+        XCTAssertEqual(recovered.record.version, "1")
+        let repaired = try Data(contentsOf: file)
+        try epic.repairHighballInstalls(in: [copy])
+        XCTAssertEqual(try Data(contentsOf: file), repaired)
+    }
+
+    func testEpicImportAndRepairPreserveExistingInstallsAndSkipAmbiguousCopies() throws {
+        let first = try makeBottle("First", in: highball)
+        let second = try makeBottle("Second", in: highball)
+        let other = try makeBottle("Other", in: peat)
+        let game = "Games/Shared"
+        for bottle in [first, second, other] {
+            try write("game", to: bottle.driveC.appending(path: game).appending(path: "game.exe"))
+        }
+        let incoming = first.driveC.appending(path: game).path
+        try write(#"{"game":{"app_name":"game","install_path":"\#(incoming)"},"mac":{"app_name":"mac","install_path":"\#(incoming)"}}"#,
+                  to: EpicStore(paths: highball).configDir.appending(path: "installed.json"))
+        let legacy = peat.bottle(first.name).appending(path: ".highball-prefix/drive_c").path
+        let epic = EpicStore(paths: peat)
+        let file = epic.configDir.appending(path: "installed.json")
+        try write(#"""
+        {
+          "game":{"app_name":"game","install_path":"\#(other.driveC.path)/\#(game)"},
+          "mac":{"app_name":"mac","platform":"Mac","install_path":"\#(legacy)/\#(game)","executable":"game.exe"},
+          "ambiguous":{"app_name":"ambiguous","install_path":"\#(legacy)/\#(game)","executable":"game.exe"},
+          "missing":{"app_name":"missing","install_path":"\#(legacy)/\#(game)","executable":"missing.exe"},
+          "unknown":{"app_name":"unknown","install_path":"\#(legacy)/\#(game)"},
+          "external":{"app_name":"external","install_path":"/tmp/Other/.highball-prefix/drive_c/\#(game)","executable":"game.exe"}
+        }
+        """#, to: file)
+        let original = try Data(contentsOf: file)
+        try HighballLibrary(home: highball.home, destination: peat).apply()
+        XCTAssertEqual(try Data(contentsOf: file), original)
+        let bottles = try BottleStore(paths: peat).list()
+        try epic.repairHighballInstalls(in: bottles)
+        XCTAssertEqual(try Data(contentsOf: file), original)
+        try epic.repairHighballInstalls(in: bottles.filter { $0.name != second.name })
+        XCTAssertEqual(epic.installRecords()?["ambiguous"], peat.bottle(first.name).appending(path: "drive_c/\(game)").path)
+        XCTAssertEqual(epic.installRecords()?["missing"], "\(legacy)/\(game)")
+        XCTAssertEqual(epic.installRecords()?["unknown"], "\(legacy)/\(game)")
+        XCTAssertEqual(epic.installRecords()?["external"], "/tmp/Other/.highball-prefix/drive_c/\(game)")
+        XCTAssertEqual(epic.installRecords()?["mac"], "\(legacy)/\(game)")
+        XCTAssertEqual(epic.installRecords()?["game"], other.driveC.appending(path: game).path)
+    }
+
     func testOverlappingHomesAndLateCollisionsFailWithoutPartialImport() throws {
         _ = try makeBottle("First", in: highball)
         _ = try makeBottle("Last", in: highball)

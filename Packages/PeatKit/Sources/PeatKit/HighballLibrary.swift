@@ -65,8 +65,27 @@ extension EpicStore {
         }.sorted { $0.game.app_title < $1.game.app_title }
     }
 
-    /// Legendary indexes Windows installs outside their environment. Rebase only
-    /// records owned by a reviewed drive, preserving every existing Peat install.
+    /// Before 0.6 a Live Link kept its drive under bottles/<name>/.highball-prefix.
+    /// Even a link that still resolves is no longer a playable Peat environment.
+    private func highballLiveLink(_ value: Any?, app: String) -> (prefix: URL, game: String)? {
+        guard let entry = value as? [String: Any], entry["app_name"] as? String == app,
+              (entry["platform"] as? String ?? "Windows") == "Windows",
+              let path = entry["install_path"] as? String,
+              let relative = LibraryImport.relative(path, under: paths.bottles) else { return nil }
+        let parts = relative.split(separator: "/", maxSplits: 3)
+        guard parts.count == 4, parts[1] == ".highball-prefix", parts[2] == "drive_c" else { return nil }
+        return (paths.bottle(String(parts[0])).appending(path: ".highball-prefix"), String(parts[3]))
+    }
+
+    private static func rebaseHighballInstall(_ entry: inout [String: Any], from prefix: URL, to copy: URL, game: String) {
+        entry["install_path"] = copy.appending(path: "drive_c").appending(path: game).path
+        if let save = entry["save_path"] as? String, let suffix = LibraryImport.relative(save, under: prefix) {
+            entry["save_path"] = copy.appending(path: suffix).path
+        }
+    }
+
+    /// Legendary indexes Windows installs outside their environment. A reviewed
+    /// copy supersedes a retired Live Link, but never another Peat install.
     func highballRecords(from source: PeatPaths, environments: [HighballLibrary.Environment]) throws -> [ImportFile] {
         let old = EpicStore(paths: source).configDir
         guard let incoming = try Self.readInstalledIfThere(old) else { return [] }
@@ -75,19 +94,17 @@ extension EpicStore {
         let previous = fm.fileExists(atPath: file.path) ? try Data(contentsOf: file) : nil
         var records = try Self.readInstalledIfThere(configDir) ?? [:]
         var updates = [ImportFile]()
-        let originalCount = records.count
-        for (app, value) in incoming where records[app] == nil {
-            guard var entry = value as? [String: Any], (entry["platform"] as? String ?? "Windows") == "Windows",
+        var changed = false
+        for (app, value) in incoming {
+            guard records[app] == nil || highballLiveLink(records[app], app: app) != nil,
+                  var entry = value as? [String: Any], entry["app_name"] as? String == app,
+                  (entry["platform"] as? String ?? "Windows") == "Windows",
                   let path = entry["install_path"] as? String, fm.fileExists(atPath: path),
                   let item = environments.first(where: { Self.isInstalled(path: path, inDriveC: $0.source.driveC) }),
                   let relative = HighballLibrary.relative(path, under: item.source.driveC) else { continue }
-            let prefix = paths.bottle(item.name)
-            entry["install_path"] = prefix.appending(path: "drive_c").appending(path: relative).path
-            if let save = entry["save_path"] as? String,
-               let suffix = HighballLibrary.relative(save, under: item.source.url) {
-                entry["save_path"] = prefix.appending(path: suffix).path
-            }
+            Self.rebaseHighballInstall(&entry, from: item.source.url, to: paths.bottle(item.name), game: relative)
             records[app] = entry
+            changed = true
             for name in Self.manifestNames(app, entry: entry) where !name.contains("\0") {
                 let from = old.appending(path: "manifests/\(name)")
                 let to = configDir.appending(path: "manifests/\(name)")
@@ -95,11 +112,40 @@ extension EpicStore {
                 updates.append(ImportFile(url: to, previous: nil, data: try Data(contentsOf: from)))
             }
         }
-        if records.count > originalCount {
+        if changed {
             let data = try JSONSerialization.data(withJSONObject: records, options: [.prettyPrinted, .sortedKeys])
             updates.append(ImportFile(url: file, previous: previous, data: data))
         }
         return updates
+    }
+
+    /// Earlier copy imports skipped games already listed by a Live Link. Only
+    /// reconnect when exactly one imported drive contains the recorded executable.
+    public func repairHighballInstalls(in bottles: [Bottle]) throws {
+        let copies = bottles.filter { $0.settings.highball != nil }
+        let file = configDir.appending(path: "installed.json")
+        guard !copies.isEmpty, ImportPrefix.isFile(file) else { return }
+        try Self.withInstalledLock(configDir) {
+            var records = try Self.readInstalled(configDir)
+            var changed = false
+            for (app, value) in records {
+                guard let link = highballLiveLink(value, app: app), var entry = value as? [String: Any],
+                      let exe = entry["executable"] as? String, !exe.isEmpty else { continue }
+                let matches = copies.filter { bottle in
+                    let folder = bottle.driveC.appending(path: link.game)
+                    // The game folder itself may be a shared library. Keep its drive_c path.
+                    let program = folder.appending(path: exe.replacingOccurrences(of: "\\", with: "/"))
+                    return LibraryImport.relative(program.path, under: folder) != nil && ImportPrefix.isFile(program)
+                }
+                guard matches.count == 1, let copy = matches.first else { continue }
+                Self.rebaseHighballInstall(&entry, from: link.prefix, to: copy.url, game: link.game)
+                records[app] = entry
+                changed = true
+            }
+            guard changed else { return }
+            try JSONSerialization.data(withJSONObject: records, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
+                .write(to: file, options: .atomic)
+        }
     }
 }
 

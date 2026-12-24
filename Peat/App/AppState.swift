@@ -1481,7 +1481,7 @@ final class AppState {
         loadLibraryCache()
         rebuildLibrary()
         steamOwnedRefresh()
-        finishEpicSwitches { [self] in epicRefresh() }
+        recoverEpicInstalls { [self] in epicRefresh() }
         gogRefresh()
         maybeAutoUpdateRuntimes(catalog?.rendererPackages ?? [])
         if gameDB.byAppID.isEmpty {
@@ -4376,7 +4376,7 @@ final class AppState {
         }
     }
 
-    @ObservationIgnored private var epicSwitchesFinished = false
+    @ObservationIgnored private var epicRecoveryStarted = false
 
     /// The folders Peat installs Epic builds into: an old build's files are deleted only from
     /// inside one of them (EpicBuildSwitch.isSafeToDelete).
@@ -4384,15 +4384,12 @@ final class AppState {
         bottles.map { $0.driveC.appending(path: "Games", directoryHint: .isDirectory) } + [GOGStore.macGamesDir]
     }
 
-    /// Completes a build switch Peat quit in the middle of (EpicStore.switchesInFlight), off
-    /// the main thread, then runs `then` (the Epic refresh, so it sees a record put back): the old
-    /// build's record goes back from where the switch kept it, or, when legendary records the new
-    /// build in another folder, the old build's files go as legendary's uninstall deletes them
-    /// (EpicStore.finishSwitch, deleteOldBuild). Once, at launch.
-    private func finishEpicSwitches(then: @escaping @MainActor () -> Void) {
-        guard !epicSwitchesFinished else { then(); return }
-        epicSwitchesFinished = true
-        let store = epicStore, roots = epicInstallRoots
+    /// Once at launch, finish interrupted build switches and reconnect old Highball
+    /// installs before the first Epic refresh reads Legendary's records.
+    private func recoverEpicInstalls(then: @escaping @MainActor () -> Void) {
+        guard !epicRecoveryStarted else { then(); return }
+        epicRecoveryStarted = true
+        let store = epicStore, roots = epicInstallRoots, environments = bottles
         Task { [self] in
             let lines = await Task.detached { () -> [String] in
                 var lines: [String] = []
@@ -4414,6 +4411,9 @@ final class AppState {
                         lines.append("\(app): a switch between Epic builds did not finish, and its old record could not go back yet (\(error.localizedDescription)); Peat tries again when it next opens")
                     }
                 }
+                // A restored record can itself belong to a retired Highball Live Link.
+                do { try store.repairHighballInstalls(in: environments) }
+                catch { lines.append("Could not reconnect imported Epic games (\(error.localizedDescription)). Peat will try again at next launch.") }
                 return lines
             }.value
             lines.forEach(appendLog)
