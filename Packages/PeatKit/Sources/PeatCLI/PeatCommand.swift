@@ -272,7 +272,7 @@ struct RendererCommand: AsyncParsableCommand {
 // MARK: - peat bottle
 
 struct Bottle: AsyncParsableCommand {
-    static let configuration = CommandConfiguration(abstract: "Manage bottles (Wine prefixes).", subcommands: [List.self, Create.self, Delete.self, Set.self, Kill.self, Duplicate.self, Repair.self, Ps.self])
+    static let configuration = CommandConfiguration(abstract: "Manage bottles (Wine prefixes).", subcommands: [List.self, Create.self, Rename.self, Delete.self, Set.self, Kill.self, Duplicate.self, Repair.self, Ps.self])
 
     struct List: AsyncParsableCommand {
         func run() async throws {
@@ -308,6 +308,17 @@ struct Bottle: AsyncParsableCommand {
                 let notes = try await applyRecipe(recipe, to: &r)
                 for n in notes { print("note: \(n)") }
             }
+        }
+    }
+
+    struct Rename: ParsableCommand {
+        static let configuration = CommandConfiguration(abstract: "Rename an environment after closing its Windows programs.")
+        @Argument var name: String
+        @Argument var newName: String
+
+        func run() throws {
+            let renamed = try BottleStore().rename(name, to: newName)
+            print("renamed '\(name)' → '\(renamed.name)'")
         }
     }
 

@@ -163,6 +163,7 @@ private struct EnvironmentActions: View {
     let bottle: Bottle
     @Binding var pendingDelete: String?
     @State private var pending: Action?
+    @State private var showRename = false
 
     private enum Action {
         case duplicate, repair, stop
@@ -191,6 +192,8 @@ private struct EnvironmentActions: View {
             Button(L("Test Controllers…"), systemImage: "gamecontroller") { state.openControllerTest(in: bottle) }
                 .disabled(state.busy || missing)
             Divider()
+            Button(L("Rename Environment…"), systemImage: "pencil") { showRename = true }
+                .disabled(state.busy)
             Button(L("Duplicate Environment…"), systemImage: "plus.square.on.square") { pending = .duplicate }
                 .disabled(state.busy)
             Button(L("Repair Environment…"), systemImage: "wrench.and.screwdriver") { pending = .repair }
@@ -205,6 +208,7 @@ private struct EnvironmentActions: View {
         }
         .fixedSize()
         .accessibilityLabel(String(format: L("Actions for %@"), bottle.name))
+        .sheet(isPresented: $showRename) { RenameEnvironmentSheet(bottle: bottle) }
         .confirmationDialog(pending?.title(for: bottle.name) ?? "", isPresented: Binding(
             get: { pending != nil }, set: { if !$0 { pending = nil } }
         ), titleVisibility: .visible, presenting: pending) { action in
@@ -217,6 +221,58 @@ private struct EnvironmentActions: View {
         } message: { action in
             Text(action.message)
         }
+    }
+}
+
+private struct RenameEnvironmentSheet: View {
+    @Environment(AppState.self) private var state
+    @Environment(\.dismiss) private var dismiss
+    let bottle: Bottle
+    @State private var name: String
+    @State private var error: String?
+
+    init(bottle: Bottle) {
+        self.bottle = bottle
+        _name = State(initialValue: bottle.name)
+    }
+
+    var body: some View {
+        let running = state.sessionRuns(in: bottle) || state.steamClients.contains(bottle.name)
+        let problem = running ? L("Close all programs in this environment before renaming it.")
+            : state.environmentNameProblem(name, excluding: bottle.name)
+        let unchanged = name.trimmingCharacters(in: .whitespaces) == bottle.name
+        VStack(alignment: .leading, spacing: 14) {
+            Text(L("Rename environment")).peatHeading(PeatTheme.heading)
+            TextField(L("Name"), text: $name)
+                .textFieldStyle(.roundedBorder)
+                .disabled(state.busy)
+                .onChange(of: name) { error = nil }
+            if let message = problem ?? error {
+                Text(message).font(.callout).foregroundStyle(PeatTheme.warning)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack {
+                Spacer()
+                Button(L("Cancel")) { dismiss() }
+                    .keyboardShortcut(.cancelAction)
+                    .disabled(state.busy)
+                Button(L("Rename")) {
+                    error = nil
+                    state.renameBottle(bottle, to: name) { result in
+                        switch result {
+                        case .success: dismiss()
+                        case .failure(let failure): error = AppState.message(for: failure)
+                        }
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(state.busy || unchanged || problem != nil)
+            }
+        }
+        .padding(24)
+        .frame(width: 420)
+        .presentationBackground(PeatTheme.ground)
+        .interactiveDismissDisabled(state.busy)
     }
 }
 

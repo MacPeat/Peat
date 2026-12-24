@@ -43,10 +43,6 @@ public struct BottleStore: Sendable {
         try Bottle.load(try Self.bottleURL(name, in: paths))
     }
 
-    /// Returns a human-readable problem with a bottle name, or nil if it is usable.
-    /// The bottle directory becomes part of the Wine prefix's Windows-side path (Z:\…\bottles\<name>\),
-    /// so characters Windows forbids in paths break prefix initialization outright:
-    /// wineboot exits 53 with "could not load kernel32.dll, status c0000135" (issue #12).
     /// `base` when no bottle has it, else the first "base 2", "base 3"… that is free.
     public static func freeName(_ base: String, taken: Set<String>) -> String {
         var candidate = base, n = 2
@@ -81,18 +77,20 @@ public struct BottleStore: Sendable {
         return name.isEmpty ? "Game" : name
     }
 
+    /// Wine also sees the environment directory as a Windows path. Forbidden
+    /// characters prevent Windows from starting at all (issue #12).
     public static func nameProblem(_ name: String) -> String? {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if trimmed.isEmpty { return "The bottle name is empty." }
-        if trimmed.contains(where: { #"\/:*?"<>|"#.contains($0) }) {
-            return #"A bottle name can't contain \ / : * ? " < > | — Windows paths forbid them, which would break the bottle."#
+        if trimmed.isEmpty { return "Enter an environment name." }
+        if trimmed.unicodeScalars.contains(where: { #"\/:*?"<>|"#.unicodeScalars.contains($0) }) {
+            return #"Windows doesn’t allow \ / : * ? " < > | in environment names."#
         }
         if trimmed.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) {
-            return "The bottle name contains control characters."
+            return "The environment name contains control characters."
         }
-        if trimmed.hasPrefix(".") { return "A bottle name can't start with a dot." }
-        if trimmed.hasSuffix(".") { return "A bottle name can't end with a dot." }
-        if trimmed.count > 64 { return "The bottle name is too long (64 characters max)." }
+        if trimmed.hasPrefix(".") { return "An environment name can't start with a dot." }
+        if trimmed.hasSuffix(".") { return "An environment name can't end with a dot." }
+        if trimmed.count > 64 { return "Use 64 characters or fewer for the environment name." }
         return nil
     }
 
@@ -410,7 +408,7 @@ public struct BottleStore: Sendable {
         // copies and then deletes, and the delete half fails exactly the way #38 does, leaving a
         // whole copy at the destination and a gutted source. rename returns EXDEV and touches
         // neither side, which is the failure we want if `home` is ever split across volumes.
-        guard rename(url.path, target.path) == 0 else {
+        guard Darwin.rename(url.path, target.path) == 0 else {
             let code = errno
             // Something else already removed it — two deletes of the same bottle race here, and
             // telling the loser "nothing was removed and the bottle still works" would be a lie.

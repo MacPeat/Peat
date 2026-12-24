@@ -905,6 +905,7 @@ struct CreateBottleSheet: View {
     }
 
     var body: some View {
+        let nameProblem = state.environmentNameProblem(name)
         let menu = state.engineMenu()
         let selected = menu?.exactChoice(for: engineID) ?? menu?.choice(for: menu?.defaultID)
             ?? menu?.choice(for: state.defaultEngine?.id)
@@ -919,7 +920,7 @@ struct CreateBottleSheet: View {
             Text(L("New environment")).peatHeading(PeatTheme.heading)
             TextField(L("Name"), text: $name).textFieldStyle(.roundedBorder).disabled(state.busy)
             if let problem = nameProblem, !name.trimmingCharacters(in: .whitespaces).isEmpty {
-                Text(L(problem)).font(.caption).foregroundStyle(PeatTheme.warning).frame(maxWidth: 380, alignment: .leading)
+                Text(problem).font(.caption).foregroundStyle(PeatTheme.warning).frame(maxWidth: 380, alignment: .leading)
             }
             if let menu, let selected, let manifest {
                 EngineChooser(menu: menu, selected: selected) { id in
@@ -984,15 +985,6 @@ struct CreateBottleSheet: View {
         .onChange(of: engineID) { _, _ in attempted = false }
         .onChange(of: renderer) { _, _ in attempted = false }
         .onChange(of: installSteam) { _, _ in attempted = false }
-    }
-
-    private var nameProblem: String? {
-        if let problem = BottleStore.nameProblem(name) { return problem }
-        let trimmed = name.trimmingCharacters(in: .whitespaces)
-        if state.bottles.contains(where: { $0.name == trimmed }) || state.damagedBottles.contains(where: { $0.name == trimmed }) {
-            return "An environment with this name already exists."
-        }
-        return nil
     }
 }
 

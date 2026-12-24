@@ -638,7 +638,7 @@ public struct LibraryStore: Sendable {
             self.lastPlayedAt = lastPlayedAt; self.bottle = bottle
         }
     }
-    private struct FileShape: Codable {
+    private struct FileShape: Codable, Equatable {
         var formatVersion: Int = 1
         var items: [String: PlayRecord] = [:]
         /// A graphics mode chosen for one game, by library id: the guided trial's answer (item 1,
@@ -810,6 +810,25 @@ public struct LibraryStore: Sendable {
         return ImportFile(url: fileURL, previous: previous, data: try JSONEncoder.peat.encode(merged))
     }
 
+    /// Store games keep their IDs but remember their last environment. Programs
+    /// also carry the environment in their ID. Stage both changes in one write.
+    func renamedHistory(from name: String, to target: String, pins: [Pin]) throws -> ImportFile? {
+        guard ImportPrefix.exists(fileURL) else { return nil }
+        let previous = try Data(contentsOf: fileURL)
+        let original = try JSONDecoder.peat.decode(FileShape.self, from: previous)
+        var shape = original
+        for id in shape.items.keys where shape.items[id]?.bottle == name {
+            shape.items[id]?.bottle = target
+        }
+        for pin in pins {
+            let old = "pin:\(name):\(pin.id.uuidString)", new = "pin:\(target):\(pin.id.uuidString)"
+            rekey(from: old, to: new, bottle: target, in: &shape)
+            if let index = shape.hidden?.firstIndex(of: old) { shape.hidden?[index] = new }
+        }
+        guard shape != original else { return nil }
+        return ImportFile(url: fileURL, previous: previous, data: try JSONEncoder.peat.encode(shape))
+    }
+
     /// Moves what this file keeps for one library id to another: when it was last played (with
     /// `bottle` as where), the renderer and its version, the launch arguments and the display. A program that
     /// moves to another environment gets a new id, and these were the player's choices for the
@@ -818,6 +837,11 @@ public struct LibraryStore: Sendable {
     public func rekey(from old: String, to new: String, bottle: String?) {
         guard old != new else { return }
         var shape = loadShape()
+        rekey(from: old, to: new, bottle: bottle, in: &shape)
+        save(shape)
+    }
+
+    private func rekey(from old: String, to new: String, bottle: String?, in shape: inout FileShape) {
         if let record = shape.items.removeValue(forKey: old), shape.items[new] == nil {
             shape.items[new] = PlayRecord(lastPlayedAt: record.lastPlayedAt, bottle: bottle)
         }
@@ -834,7 +858,6 @@ public struct LibraryStore: Sendable {
             if all[new] == nil { all[new] = value }
             shape.displays = all
         }
-        save(shape)
     }
 
     public func recordPlay(id: String, bottle: String?, date: Date = Date()) {

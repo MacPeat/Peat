@@ -1031,7 +1031,8 @@ final class AppState {
                 signedIn[bottle.name] = SteamAccounts.signedIn(bottleURL: bottle.url) ?? known.first?.id
             }
             await MainActor.run { [weak self, accountsByBottle, early, signedIn] in
-                guard let self else { return }
+                // A rename starts a new scan. Don't restore the old name in steam-accounts.json.
+                guard let self, self.bottles.map(\.url) == bottles.map(\.url) else { return }
                 self.steamOwnedLibraryLoaded = true
                 if accountsByBottle != self.steamAccountsByBottle {
                     self.steamAccountsByBottle = accountsByBottle
@@ -1421,15 +1422,11 @@ final class AppState {
     private func refreshEpicInstalls() {
         guard epicSignedIn, !epicFetchInFlight else { return }
         epicFetchInFlight = true
-        Task.detached { [store = epicStore] in
-            guard let installed = try? store.installedGames() else {
-                await MainActor.run { self.epicFetchInFlight = false }
-                return
-            }
-            let archs = Self.macArchs(installed)
+        Task.detached { [store = epicStore, roots = bottles.map(\.url)] in
+            let installed = try? store.installedGames()
+            let archs = installed.map(Self.macArchs)
             await MainActor.run { [weak self] in
-                guard let self else { return }
-                self.epicFetchInFlight = false
+                guard let self, self.finishEpicFetch(for: roots), let installed, let archs else { return }
                 defer { self.offerKeptEpicSaves() }
                 guard self.applyEpicInstalls(installed, archs: archs) else { return }
                 self.forgetProgramExecutables()
@@ -2405,6 +2402,18 @@ final class AppState {
     func availableEnvironmentName(_ base: String) -> String {
         BottleStore.freeName(BottleStore.safeName(fromTitle: base),
                              taken: Set(bottles.map(\.name) + damagedBottles.map(\.name)))
+    }
+
+    func environmentNameProblem(_ name: String, excluding current: String? = nil) -> String? {
+        if let problem = BottleStore.nameProblem(name) { return L(problem) }
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        func conflicts(_ other: String) -> Bool {
+            other != current && other.caseInsensitiveCompare(trimmed) == .orderedSame
+        }
+        if bottles.contains(where: { conflicts($0.name) }) || damagedBottles.contains(where: { conflicts($0.name) }) {
+            return L("An environment with this name already exists.")
+        }
+        return nil
     }
 
     func engineMenu(currentID: String? = nil) -> EngineMenu? {
@@ -3930,6 +3939,30 @@ final class AppState {
         return false
     }
 
+    func renameBottle(_ bottle: Bottle, to name: String, completion: @escaping (Result<Void, Error>) -> Void) {
+        runBusy(L("Renaming environment…"), done: .handedOff) { [self] in
+            let store = bottleStore
+            do {
+                let renamed = try await Task.detached { try store.rename(bottle.name, to: name) }.value
+                selectedBottle = renamed.name
+                steamBookLoaded = false
+                loadSteamBook()
+                // Keep the library usable offline, before the next Legendary scan.
+                let moved = epicInstalls.filter { EpicStore.isInstalled(path: $0.value, inDriveC: bottle.driveC) }
+                if !moved.isEmpty, let records = epicStore.installRecords() {
+                    for id in moved.keys {
+                        epicInstalls[id] = records[id]
+                        epicInstallRecords[id] = nil
+                    }
+                }
+                completion(.success(()))
+            } catch {
+                // Keep the sheet and the player's draft open for another attempt.
+                completion(.failure(error))
+            }
+        }
+    }
+
     func duplicateBottle(_ bottle: Bottle) {
         runBusy(String(format: L("Duplicating the %@ environment"), bottle.name)) { [self] in
             try bottle.requireMetalVRStopped()
@@ -3999,6 +4032,14 @@ final class AppState {
 
     var epicStore: EpicStore { EpicStore(paths: paths) }
 
+    /// A refresh during a fetch can't start another one. If an environment
+    /// moved meanwhile, read the new install paths before updating the cache.
+    private func finishEpicFetch(for roots: [URL]) -> Bool {
+        epicFetchInFlight = false
+        guard roots == bottles.map(\.url) else { epicRefresh(); return false }
+        return true
+    }
+
     func epicRefresh() {
         epicSignedIn = epicStore.isAuthenticated
         guard epicSignedIn else {
@@ -4013,7 +4054,7 @@ final class AppState {
         guard !epicFetchInFlight else { return }
         epicFetchInFlight = true
         epicLoading = epicOwned.isEmpty
-        Task.detached { [store = epicStore] in
+        Task.detached { [store = epicStore, roots = bottles.map(\.url)] in
             // nil when legendary could not answer (offline, Epic down): the list shown, the one
             // saved last time, stays, rather than the library emptying.
             let owned = try? store.ownedGames()
@@ -4021,10 +4062,10 @@ final class AppState {
             let archs = installed.map(Self.macArchs)
             await MainActor.run { [weak self] in
                 guard let self else { return }
+                self.epicLoading = false
+                guard self.finishEpicFetch(for: roots) else { return }
                 if let owned { self.epicOwned = owned.sorted { $0.app_title < $1.app_title } }
                 if let installed, let archs { _ = self.applyEpicInstalls(installed, archs: archs) }
-                self.epicLoading = false
-                self.epicFetchInFlight = false
                 self.epicLibraryLoaded = true
                 self.rebuildLibrary()   // Epic results arrive after refresh(); fold them in
                 if owned != nil { self.saveLibraryCache() }

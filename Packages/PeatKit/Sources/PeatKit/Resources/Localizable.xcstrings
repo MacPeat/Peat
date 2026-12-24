@@ -3937,6 +3937,114 @@
         }
       }
     },
+    "Rename Environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer l’environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名环境…"
+          }
+        }
+      }
+    },
+    "Rename environment" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renommer l’environnement"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名环境"
+          }
+        }
+      }
+    },
+    "Renaming environment…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changement de nom de l’environnement…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重命名环境…"
+          }
+        }
+      }
+    },
+    "Close all programs in this environment before renaming it." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermez tous les programmes de cet environnement avant de le renommer."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先关闭此环境中的所有程序，再重命名环境。"
+          }
+        }
+      }
+    },
+    "Peat can’t rename an environment linked from another folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat ne peut pas renommer un environnement lié à un autre dossier par un lien symbolique."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 无法重命名通过符号链接指向其他文件夹的环境。"
+          }
+        }
+      }
+    },
+    "Peat couldn’t finish renaming the environment. Its files are in “%@”." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat n’a pas pu terminer le changement de nom de l’environnement. Ses fichiers se trouvent dans « %@ »."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 未能完成环境重命名。环境文件位于“%@”。"
+          }
+        }
+      }
+    },
     "Repair Environment…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -5887,56 +5995,56 @@
         }
       }
     },
-    "A bottle name can't contain \\ / : * ? \" < > | — Windows paths forbid them, which would break the bottle." : {
+    "Windows doesn’t allow \\ / : * ? \" < > | in environment names." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un nom de bouteille ne peut pas contenir \\ / : * ? \" < > | — Windows les interdit dans les chemins, ce qui casserait la bouteille."
+            "value" : "Windows n’autorise pas les caractères \\ / : * ? \" < > | dans les noms d’environnement."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称不能包含 \\ / : * ? \" < > | —— Windows 路径禁止使用这些字符，否则会损坏容器。"
+            "value" : "Windows 不允许在环境名称中使用 \\ / : * ? \" < > | 等字符。"
           }
         }
       }
     },
-    "A bottle name can't end with a dot." : {
+    "An environment name can't end with a dot." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un nom de bouteille ne peut pas se terminer par un point."
+            "value" : "Un nom d’environnement ne peut pas se terminer par un point."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称不能以英文句点（.）结尾。"
+            "value" : "环境名称不能以英文句点（.）结尾。"
           }
         }
       }
     },
-    "A bottle name can't start with a dot." : {
+    "An environment name can't start with a dot." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un nom de bouteille ne peut pas commencer par un point."
+            "value" : "Un nom d’environnement ne peut pas commencer par un point."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称不能以英文句点（.）开头。"
+            "value" : "环境名称不能以英文句点（.）开头。"
           }
         }
       }
@@ -20341,56 +20449,56 @@
         }
       }
     },
-    "The bottle name contains control characters." : {
+    "The environment name contains control characters." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le nom de la bouteille contient des caractères de contrôle."
+            "value" : "Le nom de l’environnement contient des caractères de contrôle."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称包含控制字符。"
+            "value" : "环境名称包含控制字符。"
           }
         }
       }
     },
-    "The bottle name is empty." : {
+    "Enter an environment name." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le nom de la bouteille est vide."
+            "value" : "Saisissez un nom pour l’environnement."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称为空。"
+            "value" : "请输入环境名称。"
           }
         }
       }
     },
-    "The bottle name is too long (64 characters max)." : {
+    "Use 64 characters or fewer for the environment name." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le nom de la bouteille est trop long (64 caractères max)."
+            "value" : "Le nom de l’environnement ne doit pas dépasser 64 caractères."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "容器名称过长（最多 64 个字符）。"
+            "value" : "环境名称不能超过 64 个字符。"
           }
         }
       }
