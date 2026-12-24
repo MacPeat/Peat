@@ -15,11 +15,16 @@ public enum EpicUpdateStatus: Equatable, Sendable {
 }
 
 public extension EpicStore {
+    /// Allow time for Legendary to start, sign in and refresh the asset list.
+    /// A player with an intact installation can still skip the check immediately.
+    static let updateCheckTimeout: TimeInterval = 20
+
     /// Refreshes Epic's asset list before comparing versions. `info` and the cached owned
     /// library alone are not an update check. Legendary exits 0 on a failed login here, so
     /// its stderr must also be checked before trusting assets.json.
     func checkForUpdate(_ app: String, install: URL, platform: String, online: Bool = true,
-                        timeout: TimeInterval = 10, control: LegendaryControl = LegendaryControl(grace: 0.25)) -> EpicUpdateStatus {
+                        timeout: TimeInterval = EpicStore.updateCheckTimeout,
+                        control: LegendaryControl = LegendaryControl(grace: 0.25)) -> EpicUpdateStatus {
         guard online else {
             return .unavailable("This Mac is offline.", canPlayInstalled: canPlayInstalled(app, install: install, platform: platform))
         }
@@ -250,8 +255,8 @@ extension EpicStore {
     }
 
     private func checkForUpdate(_ app: String, install: URL, platform: String, finishingUpdate: Bool,
-                                timeout: TimeInterval = 10, control: LegendaryControl = LegendaryControl(grace: 0.25)) -> EpicUpdateStatus {
-        let canPlay = canPlayInstalled(app, install: install, platform: platform)
+                                timeout: TimeInterval = EpicStore.updateCheckTimeout,
+                                control: LegendaryControl = LegendaryControl(grace: 0.25)) -> EpicUpdateStatus {
         do {
             let result = try captureWithLog(["list-installed", "--check-updates", "--json"], control: control, timeout: timeout)
             guard !result.log.contains("Login failed"), !result.log.contains("Failed to acquire") else {
@@ -264,11 +269,15 @@ extension EpicStore {
                   let latest = assets[platform]?.first(where: { $0.app_name == app })?.build_version, !latest.isEmpty else {
                 throw PeatError.failed("Epic did not return this installation's current and available versions.")
             }
-            let pending = !finishingUpdate && (updatePending(app, install: install, platform: platform) || updateRunning(app))
-            if installed == latest, record.needs_verification != true, !pending { return .current }
-            return .available(installed: installed, latest: latest, canPlayInstalled: canPlay && record.needs_verification != true)
+            // Another process may have started an update while Epic was answering.
+            // Only our own final verification may ignore the marker and lock we hold.
+            let ready = record.needs_verification != true
+                && (finishingUpdate || canPlayInstalled(app, install: install, platform: platform))
+            if installed == latest, ready { return .current }
+            return .available(installed: installed, latest: latest, canPlayInstalled: !finishingUpdate && ready)
         } catch {
-            return .unavailable((error as? PeatError)?.description ?? error.localizedDescription, canPlayInstalled: canPlay)
+            return .unavailable((error as? PeatError)?.description ?? error.localizedDescription,
+                                canPlayInstalled: canPlayInstalled(app, install: install, platform: platform))
         }
     }
 }

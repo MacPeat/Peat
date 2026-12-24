@@ -63,6 +63,25 @@ final class EpicUpdatesTests: XCTestCase {
         XCTAssertEqual(check(), .current)
     }
 
+    func testVerboseUpdateCheckDoesNotBlockBeforeReturningVersions() throws {
+        try records(version: "2")
+        try mode("verbose-check")
+        XCTAssertEqual(store.checkForUpdate("game", install: install, platform: "Windows", timeout: 5), .current)
+    }
+
+    func testUpdateStartedDuringCheckPreventsPlayingTheInstalledVersion() throws {
+        try mode("check-pending")
+        XCTAssertEqual(check(), .available(installed: "1", latest: "2", canPlayInstalled: false))
+    }
+
+    func testFailedCheckDoesNotOfferPlayIfAnUpdateStartedDuringTheCheck() throws {
+        try assets("2", platform: "Mac") // No Windows version to compare.
+        try mode("check-pending")
+        guard case .unavailable(_, false) = check() else {
+            return XCTFail("the installation became unsafe while waiting for Epic")
+        }
+    }
+
     func testCurrentLinkedInstallationDoesNotAskForRepair() throws {
         let linked = try linkedInstall()
         try records(version: "2")

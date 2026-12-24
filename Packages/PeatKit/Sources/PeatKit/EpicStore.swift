@@ -91,10 +91,19 @@ public struct EpicStore: Sendable {
         let deadline = DispatchWorkItem { expired.append("timeout"); control?.stop() }
         if let timeout, control != nil { DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: deadline) }
         defer { deadline.cancel() }
+        // Legendary can fill stderr before it writes the JSON. Drain both pipes
+        // together so a long log cannot turn a successful check into a timeout.
+        let log = Mutex(Data())
+        let logRead = DispatchGroup()
+        DispatchQueue.global().async(group: logRead) {
+            let data = err.fileHandleForReading.readDataToEndOfFile()
+            log.withLock { $0 = data }
+        }
         let data = out.fileHandleForReading.readDataToEndOfFile()
-        let errData = err.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
-        guard expired.lines.isEmpty else { throw PeatError.failed("Epic's update check timed out. You can play the installed version or try again.") }
+        logRead.wait()
+        guard expired.lines.isEmpty else { throw PeatError.failed("Epic's update check timed out.") }
+        let errData = log.withLock { $0 }
         guard p.terminationStatus == 0 else {
             throw PeatError.processFailed(command: "legendary " + args.joined(separator: " "),
                                               status: p.terminationStatus,

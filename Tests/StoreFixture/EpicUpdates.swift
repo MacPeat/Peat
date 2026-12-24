@@ -8,6 +8,11 @@ func epicUpdates() throws {
     var installed: [String: Record] = (try? read(installedFile)) ?? [:]
     let assets = config.appending(path: "assets.json")
 
+    func markUpdatePending() throws {
+        try create(config.appending(path: "highball-updates"))
+        try Data("{}".utf8).write(to: config.appending(path: "highball-updates/game.json"))
+    }
+
     switch args.first {
     case "list-installed":
         if mode == "wait-check", args.contains("--check-updates") {
@@ -15,6 +20,11 @@ func epicUpdates() throws {
             try Data().write(to: home.appending(path: "check-started"))
             sleep(60)
         }
+        if mode == "verbose-check" {
+            // Write more than a pipe can hold before emitting the installed games JSON.
+            log(String(repeating: "[cli] INFO: Refreshing assets\n", count: 16384))
+        }
+        if mode == "check-pending" { try markUpdatePending() }
         if mode == "offline" {
             log("[cli] ERROR: Login failed! Not checking for updates.")
         } else if flag("legendary/server.json") {
@@ -28,10 +38,7 @@ func epicUpdates() throws {
         }
         print(try String(contentsOfFile: manifest, encoding: .utf8))
     case "launch":
-        if mode == "launch-pending" {
-            try create(config.appending(path: "highball-updates"))
-            try Data("{}".utf8).write(to: config.appending(path: "highball-updates/game.json"))
-        }
+        if mode == "launch-pending" { try markUpdatePending() }
         print(try json(["game_directory": home.path, "game_executable": "Fallback.app/Contents/MacOS/game"]))
     case "update":
         switch mode {
