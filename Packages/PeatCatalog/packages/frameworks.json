@@ -102,5 +102,16 @@
     "license": "mixed (LGPL-2.1 GStreamer 1.28.7 and its plugins, Apache-2.0 MoltenVK inside the GStreamer framework)",
     "version": "GStreamer 1.28.7 (the official macOS framework, pruned to the plugins winegstreamer uses, with applemedia for VideoToolbox decoding, thinned to arm64)",
     "note": "The same archive as the wine component, its frameworks folder; the store downloads it once."
+  },
+  "db90b303932a": {
+    "kind": "frameworks",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-arm64-wine-11.18-20261225T143549Z-peat/engine-arm64-wine-11.18-20261225T143549Z-peat.tar.gz",
+    "size": 402943258,
+    "sha256": "db90b303932a64a923b159bdc103cba3cb7714c27abd315dbc4d67c50cf74437",
+    "version": "11.18-20261225T143549Z-peat",
+    "extract": {
+      "into": "frameworks",
+      "subpath": "frameworks"
+    }
   }
 }

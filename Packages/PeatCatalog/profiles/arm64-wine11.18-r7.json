@@ -1,0 +1,27 @@
+{
+  "id": "arm64-wine11.18-r7",
+  "displayName": "Wine 11.18 native arm64 (preview) r7",
+  "arch": "arm64",
+  "minMacOS": "26.5",
+  "requires": [],
+  "channel": "preview",
+  "direct3D9": "wined3d",
+  "notes": [
+    "Wine 11.18 with FEX 2610, the SDL3 controller library and the existing MoltenVK and renderer packages.",
+    "Sources and patches at https://github.com/MacPeat/peat-runtimes/releases/tag/engine-arm64-wine-11.18-20261225T143549Z-peat"
+  ],
+  "baseEnv": {
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "MVK_CONFIG_SHADER_SOURCE_COMPRESSION_ALGORITHM": "1",
+    "MVK_CONFIG_RESUME_LOST_DEVICE": "1",
+    "DXVK_RELAX_FEATURES": "1"
+  },
+  "licenses": {},
+  "packages": {
+    "wine": "db90b303932a",
+    "frameworks": "db90b303932a",
+    "moltenvk": "98403baf8ffd-2",
+    "renderers": "9476a69f2b4f"
+  }
+}

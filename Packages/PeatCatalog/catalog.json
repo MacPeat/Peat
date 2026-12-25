@@ -1,6 +1,6 @@
 {
   "formatVersion": 2,
-  "defaultProfile": "x64-crossover26.3-r39",
+  "defaultProfile": "x64-crossover26.3-r40",
   "installedOnlyArchives": [
     "9fa15479e7ff6abd99c1d07be285fb95f41fc6991586502427152b1f7d6ccb8a"
   ],
@@ -11,7 +11,7 @@
       "name": "CrossOver",
       "version": "26.3 · Wine 11.0",
       "profiles": [
-        "x64-crossover26.3-r39"
+        "x64-crossover26.3-r40"
       ],
       "builtInGraphics": {
         "wined3d": "WineD3D 11.0"
@@ -49,7 +49,7 @@
       "name": "FEX",
       "version": "2610 · Wine 11.18",
       "profiles": [
-        "arm64-wine11.18-r6"
+        "arm64-wine11.18-r7"
       ],
       "legacyLines": [
         "arm64-kk-wine11.18"
@@ -68,7 +68,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "packages": {
         "d3dmetal": "d1584a694ef4",
@@ -82,7 +83,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "packages": {
         "d3dmetal": "bdc8df8cab9e",
@@ -109,7 +111,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "packages": {
         "dxmt": "89e731b81cc1"
@@ -121,7 +124,8 @@
       "version": "a444716",
       "arch": "x86_64",
       "wine": [
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "packages": {
         "dxmt": "96feaf5d98d3"
@@ -134,7 +138,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "standard": true,
       "packages": {
@@ -151,7 +156,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "standard": false,
       "packages": {
@@ -166,7 +172,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "standard": false,
       "packages": {
@@ -183,7 +190,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "standard": false,
       "packages": {
@@ -196,7 +204,8 @@
       "arch": "x86_64",
       "wine": [
         "9da7ee0cbf38",
-        "7ba27a50b555"
+        "7ba27a50b555",
+        "489dad889343"
       ],
       "standard": false,
       "packages": {

@@ -60,7 +60,7 @@ final class HighballLibraryImportTests: XCTestCase {
         let review = try HighballLibrary(home: highball.home, destination: peat)
         let item = try XCTUnwrap(review.environments.first)
         XCTAssertEqual(item.name, "Games (Highball)")
-        XCTAssertEqual(item.engine.id, "x64-crossover26.3-r39", "A fresh import replaces a retired download within the same family")
+        XCTAssertEqual(item.engine.id, "x64-crossover26.3-r40", "A fresh import replaces a retired download within the same family")
         XCTAssertEqual(review.downloads.map(\.id), [item.engine.id])
         try XCTSkipUnless(item.canClone, "Needs a local APFS volume")
         try review.apply()

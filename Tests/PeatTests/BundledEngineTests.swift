@@ -108,12 +108,12 @@ final class BundledEngineTests: XCTestCase {
             let wanted = try one(pin)
             let offered = all.filter { EngineManifest.satisfies(current: $0, wanted: wanted) && $0.runs(onMacOS: "27.0") }
                 .max { (EngineManifest.revision(of: $0.id) ?? 0) < (EngineManifest.revision(of: $1.id) ?? 0) }
-            XCTAssertEqual(offered?.id, "x64-crossover26.3-r39", "a pin on \(pin) can use shared renderers")
+            XCTAssertEqual(offered?.id, "x64-crossover26.3-r40", "a pin on \(pin) can use shared renderers")
         }
         let forzaPin = try one("x64-crossover26.3-r18")
         let forOffer = all.filter { EngineManifest.satisfies(current: $0, wanted: forzaPin) && $0.runs(onMacOS: "27.0") }
             .max { (EngineManifest.revision(of: $0.id) ?? 0) < (EngineManifest.revision(of: $1.id) ?? 0) }
-        XCTAssertEqual(forOffer?.id, "x64-crossover26.3-r39", "Forza Horizon 6's pin gets the newest D3DMetal 4 revision")
+        XCTAssertEqual(forOffer?.id, "x64-crossover26.3-r40", "Forza Horizon 6's pin gets the newest D3DMetal 4 revision")
         XCTAssertFalse(EngineManifest.satisfies(current: try one("x64-crossover26.3-r21"), wanted: forzaPin), "r21 lacks D3DMetal 4")
     }
 
@@ -333,6 +333,46 @@ final class BundledEngineTests: XCTestCase {
         XCTAssertEqual(r36.baseEnv?["D3DM_MTL4"], "0")
     }
 
+    func testCrossOverR40KeepsTheSharedRuntimeAndRendererChoices() throws {
+        let catalog = try BundledData.shared
+        let before = try XCTUnwrap(catalog.engines.first { $0.id == "x64-crossover26.3-r39" })
+        let after = try XCTUnwrap(catalog.engines.first { $0.id == "x64-crossover26.3-r40" })
+        let wine = try XCTUnwrap(after.components["wine"])
+        XCTAssertNotEqual(wine.sha256, before.components["wine"]?.sha256)
+        XCTAssertEqual(Set(after.components.keys), Set(before.components.keys))
+        for (role, component) in before.components where role != "wine" {
+            XCTAssertEqual(after.components[role]?.sha256, component.sha256, role)
+        }
+        let packages = catalog.rendererPackages
+        let previous = Set(before.compatibleRenderers(in: packages).map(\.id))
+        XCTAssertTrue(previous.contains("dxvk-1.10.3-peat-r1"))
+        XCTAssertEqual(Set(after.compatibleRenderers(in: packages).map(\.id)), previous)
+        XCTAssertNil(after.baseEnv?["HB_MF_SYSMEM_VIDEO"])
+        XCTAssertNil(after.baseEnv?["HB_AOE4"])
+    }
+
+    func testNativeR7AndKosmicKrispR6ShareWineAndKeepSeparateDrivers() throws {
+        let all = try manifests()
+        let native = try XCTUnwrap(all.first { $0.id == "arm64-wine11.18-r7" })
+        let kk = try XCTUnwrap(all.first { $0.id == "arm64-kk-wine11.18-r6" })
+        let wine = try XCTUnwrap(native.components["wine"])
+        for profile in [native, kk] {
+            XCTAssertEqual(profile.channel, "preview")
+            for role in ["wine", "frameworks"] {
+                let part = try XCTUnwrap(profile.components[role])
+                XCTAssertEqual(part.sha256, wine.sha256)
+                XCTAssertEqual(part.url, wine.url)
+            }
+        }
+        XCTAssertNotNil(native.components["moltenvk"])
+        XCTAssertNil(native.components["kosmickrisp"])
+        XCTAssertNil(native.baseEnv?["VK_DRIVER_FILES"])
+        XCTAssertNil(kk.components["moltenvk"])
+        let driver = try XCTUnwrap(kk.components["kosmickrisp"])
+        XCTAssertEqual(kk.components["vulkan"]?.sha256, driver.sha256)
+        XCTAssertEqual(kk.baseEnv?["VK_DRIVER_FILES"], "${renderers}/kosmickrisp/kosmickrisp_icd.json")
+    }
+
     /// Under D3DMetal and DXMT on macOS 27 Steam's browser draws in its own process: without it
     /// D3DMetal's separate GPU process dies on setDisplaySyncEnabled, and in both modes the in-game
     /// overlay stays hidden. DXVK doesn't get the flag, since it makes Steam's window flicker there
@@ -436,7 +476,7 @@ final class BundledEngineTests: XCTestCase {
             XCTAssertTrue(audio.url.absoluteString.hasPrefix("https://github.com/gauthierpiarrette/highball-engine/releases/download/audiobuf-"),
                           "\(current)'s audio library must come from Peat's own release page: \(audio.url)")
         }
-        XCTAssertEqual(try BundledData.shared.defaultEngine.id, "x64-crossover26.3-r39")
+        XCTAssertEqual(try BundledData.shared.defaultEngine.id, "x64-crossover26.3-r40")
         // r22 and r23 are r21 and r20 with only the driver changed: the retina fix rides one new
         // archive, and every other download is reused.
         for (fixed, before) in [("x64-sikarugir10.0_6-r22", "x64-sikarugir10.0_6-r21"), ("x64-sikarugir10.0_6-r23", "x64-sikarugir10.0_6-r20")] {
