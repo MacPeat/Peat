@@ -1015,7 +1015,7 @@ struct Epic: AsyncParsableCommand {
             _ = try await store.ensureInstalled()
             let b = try BottleStore().get(bottle)
             let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "epic:\(app)",
-                                                    entry: cliGameDB.byEpicAppName[app])
+                                                    entry: store.databaseEntry(forApp: app, in: cliGameDB))
             let info = try store.launchInfo(app, offline: offline)
             let result = try await runner.start(info.executable, arguments: info.arguments,
                                                 renderer: renderer, extraEnvironment: info.environment,
@@ -1125,7 +1125,7 @@ struct GOG: AsyncParsableCommand {
                   let task = game.launchTask(choice: GOGSettings.load(store).launchChoice[id]),
                   let launch = GOGStore.launch(task, in: game) else { fail("GOG game \(id) is not installed in \(b.name)") }
             let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "gog:\(id)",
-                                                    entry: cliGameDB.byTitle[GameDB.normalizedTitle(game.title)])
+                                                    entry: store.databaseEntry(for: game, in: cliGameDB))
             let saves = GOGSaves(store: store)
             let settings = GOGSettings.load(store)   // the game page's choices hold here too
             var folders: [(GOGSaves.Location, URL)] = []

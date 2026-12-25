@@ -224,6 +224,21 @@ public struct EpicStore: Sendable {
         return try JSONDecoder().decode([Game].self, from: Data(out.utf8))
     }
 
+    /// Match the library tile using the last cached title when a row omits its Epic app name.
+    public func databaseEntry(forApp appName: String, in db: GameDB) -> GameDBEntry? {
+        if let row = db.byEpicAppName[appName] { return row }
+        struct Snapshot: Decodable {
+            struct Owned: Decodable { var appName: String; var title: String }
+            var epicOwned: [Owned]?
+        }
+        let title = (try? Data(contentsOf: paths.home.appending(path: "library-cache.json")))
+            .flatMap { try? JSONDecoder().decode(Snapshot.self, from: $0) }?
+            .epicOwned?.first { $0.appName == appName }?.title
+        guard let title else { return nil }
+        return db.entry(for: LibraryItem(source: .epic, id: "epic:\(appName)", title: title, bottleName: nil,
+                                         installed: true, epicAppName: appName))
+    }
+
     public struct InstalledGame: Codable, Sendable, Hashable {
         public let app_name: String
         public let install_path: String?

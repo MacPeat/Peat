@@ -149,11 +149,12 @@ struct GameDetailView: View {
     }
     private var running: GameSession? { state.session(for: item) }
     private var verdict: GamePageCopy.Verdict { GamePageCopy.verdict(entry, myChip: state.machineChip) }
-    /// Include a recipe Play is about to apply. An optional recipe contributes a mode only once applied.
+    /// Play follows changes to a bundled recipe on its next launch. A local recipe stays as applied.
     private var recipeRenderer: Renderer? {
         guard entry?.nativeVulkan != true else { return nil }
-        if let recipe = applicableRecipe, !recipe.isOptIn, !recipeApplied { return recipe.gameRenderer }
-        return bottle?.settings.launchRenderer(for: entry)
+        guard let recipe = applicableRecipe else { return bottle?.settings.launchRenderer(for: entry) }
+        guard !recipe.isOptIn || bottle?.settings.recipes.contains(recipe.id) == true else { return nil }
+        return recipe.gameRenderer
     }
     private var willDo: [GamePageCopy.WillDo] {
         GamePageCopy.willDo(entry, recipe: applicableRecipe, applied: recipeApplied, bottleRenderer: bottle?.settings.renderer ?? .dxvk,

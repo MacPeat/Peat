@@ -809,7 +809,8 @@ final class AppState {
             var settings = bottle.settings
             let moved = PeatKit.Recipe.scopeLeakedEnvironment(of: recipe, in: &settings)
             let synced = PeatKit.Recipe.syncScopedEnvironment(of: recipe, in: &settings)
-            if !moved.isEmpty || !synced.isEmpty {
+            let rendererChanged = PeatKit.Recipe.syncGameRenderer(of: recipe, in: &settings)
+            if !moved.isEmpty || !synced.isEmpty || rendererChanged {
                 bottle.settings = settings
                 try? bottle.save()
                 if !moved.isEmpty {

@@ -167,8 +167,9 @@ public struct RecipeDocument: Identifiable, Sendable {
     }
 
     private static func validate(_ recipe: Recipe) throws {
-        guard !recipe.title.isBlank, recipe.kind == .game || (recipe.gameRenderer == nil && recipe.previewRoute == nil) else {
-            throw PeatError.invalid("A title is required. Only games can set gameRenderer or previewRoute.")
+        try recipe.validateRendererScope()
+        guard !recipe.title.isBlank, recipe.kind == .game || recipe.previewRoute == nil else {
+            throw PeatError.invalid("A title is required. Only games can set previewRoute.")
         }
         if let memory = recipe.minMemoryGB, !(1...65536).contains(memory) { throw PeatError.invalid("Invalid minMemoryGB.") }
         let labels = [recipe.blocked?.reason, recipe.flaky?.reason, recipe.lastVerified?.date, recipe.previewRoute?.note]
