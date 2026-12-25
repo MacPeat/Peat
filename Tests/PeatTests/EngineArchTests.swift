@@ -186,6 +186,23 @@ final class EngineArchTests: XCTestCase {
         XCTAssertNil(try? FileManager.default.destinationOfSymbolicLink(atPath: intelRoot.appending(path: "engine/bin/wine").path))
     }
 
+    func testLinkedCommandUsesTheLoaderInItsOwnAppBeforeInstalledCopies() throws {
+        let root = tempRoot("linked-cli")
+        let app = root.appending(path: "Review/Peat.app", directoryHint: .isDirectory)
+        let installed = root.appending(path: "Applications/Peat.app", directoryHint: .isDirectory)
+        let executable = app.appending(path: "Contents/MacOS/Peat")
+        let link = root.appending(path: "peat")
+        try touch(executable)
+        try touch(WineLoaderHelper.binary(inAppBundle: app))
+        try touch(WineLoaderHelper.binary(inAppBundle: installed))
+        try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: "Review/Peat.app/Contents/MacOS/Peat")
+        let found = try XCTUnwrap(InstalledPeat.enclosingApp(executable: link))
+        let loader = try XCTUnwrap(WineLoaderHelper.locate(environment: [:], appBundle: found, applications: [installed]))
+        XCTAssertEqual(loader.path, WineLoaderHelper.binary(inAppBundle: app).resolvingSymlinksInPath().path)
+        XCTAssertNil(InstalledPeat.enclosingApp(executable: root.appending(path: "standalone")))
+        XCTAssertNil(InstalledPeat.enclosingApp(executable: nil))
+    }
+
     func testTheHelperIsFoundInTheEnvironmentThenTheAppThenApplications() throws {
         let app = tempRoot("App").appendingPathExtension("app"), installed = tempRoot("Installed").appendingPathExtension("app")
         let nowhere = URL(fileURLWithPath: "/nonexistent/Peat.app")

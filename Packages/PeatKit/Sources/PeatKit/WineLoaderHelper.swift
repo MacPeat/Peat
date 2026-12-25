@@ -29,7 +29,7 @@ public enum WineLoaderHelper {
     /// then inside an installed Peat.app, wherever it is (InstalledPeat). nil when no copy
     /// is on this Mac, which is the CLI on a Mac without the app.
     public static func locate(environment: [String: String] = ProcessInfo.processInfo.environment,
-                              appBundle: URL? = Bundle.main.bundleURL,
+                              appBundle: URL? = InstalledPeat.enclosingApp() ?? Bundle.main.bundleURL,
                               applications: [URL]? = nil) -> URL? {
         var candidates: [URL] = []
         if let p = environment[environmentKey], !p.isEmpty {

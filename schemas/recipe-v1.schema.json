@@ -73,6 +73,8 @@
       "type": "object",
       "additionalProperties": false,
       "required": ["engine", "steps"],
+      "if": {"required": ["gameRenderer"]},
+      "then": {"properties": {"steps": {"$ref": "#/$defs/gameRendererSteps"}}},
       "properties": {
         "engine": {"$ref": "#/$defs/id"},
         "renderer": {"anyOf": [{"$ref": "#/$defs/mode"},{"type": "null"}]},
@@ -110,7 +112,24 @@
   },
   "if": {"properties": {"kind": {"const": "game"}}},
   "else": {"properties": {"gameRenderer": false, "previewRoute": false}},
+  "dependentSchemas": {
+    "gameRenderer": {
+      "properties": {
+        "steps": {"$ref": "#/$defs/gameRendererSteps"},
+        "previewRoute": {
+          "description": "A preview inherits the game's mode unless it supplies its own environment default.",
+          "type": "object",
+          "if": {"properties": {"renderer": {"type": "null"}}},
+          "then": {"properties": {"steps": {"$ref": "#/$defs/gameRendererSteps"}}}
+        }
+      }
+    }
+  },
   "$defs": {
+    "gameRendererSteps": {
+      "type": "array",
+      "items": {"type": "object", "properties": {"type": {"not": {"const": "renderer"}}}}
+    },
     "string": {"type": "string"},
     "bool": {"type": "boolean"},
     "text": {"type": "string", "pattern": "\\S"},

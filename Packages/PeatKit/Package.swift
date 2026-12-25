@@ -12,7 +12,7 @@ let package = Package(
     dependencies: [
         .package(path: "../PeatCatalog"),
         .package(url: "https://github.com/facebook/zstd.git", from: "1.6.0"),
-        .package(url: "https://github.com/MacPeat/peat-compatibility.git", from: "2.3.0"),
+        .package(url: "https://github.com/MacPeat/peat-compatibility.git", revision: "74d4b8dee7c0af98d2a9723b3cf5b2303410d457"),
         .package(url: "https://github.com/apple/swift-argument-parser.git", from: "1.8.2")
     ],
     targets: [

@@ -905,16 +905,6 @@ struct Report: AsyncParsableCommand {
 
 // MARK: - helpers
 
-/// Resolve symlinks so a CLI launched from PATH hands Play to its own app.
-private func enclosingApp() -> URL? {
-    var url = Bundle.main.executableURL?.resolvingSymlinksInPath()
-    while let current = url, current.path != "/" {
-        if current.pathExtension == "app" { return current }
-        url = current.deletingLastPathComponent()
-    }
-    return nil
-}
-
 private let cliGameDB = GameDB(directories: GameDB.defaultDirectories())
 
 /// CLI launches use the same per-game package as Play. An explicit command-line
@@ -1015,7 +1005,7 @@ struct Epic: AsyncParsableCommand {
             _ = try await store.ensureInstalled()
             let b = try BottleStore().get(bottle)
             let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "epic:\(app)",
-                                                    entry: cliGameDB.byEpicAppName[app])
+                                                    entry: store.databaseEntry(forApp: app, in: cliGameDB))
             let info = try store.launchInfo(app, offline: offline)
             let result = try await runner.start(info.executable, arguments: info.arguments,
                                                 renderer: renderer, extraEnvironment: info.environment,
@@ -1125,7 +1115,7 @@ struct GOG: AsyncParsableCommand {
                   let task = game.launchTask(choice: GOGSettings.load(store).launchChoice[id]),
                   let launch = GOGStore.launch(task, in: game) else { fail("GOG game \(id) is not installed in \(b.name)") }
             let (runner, renderer) = try gameLaunch(in: b, requested: self.renderer, itemID: "gog:\(id)",
-                                                    entry: cliGameDB.byTitle[GameDB.normalizedTitle(game.title)])
+                                                    entry: store.databaseEntry(for: game, in: cliGameDB))
             let saves = GOGSaves(store: store)
             let settings = GOGSettings.load(store)   // the game page's choices hold here too
             var folders: [(GOGSaves.Location, URL)] = []
@@ -1329,7 +1319,7 @@ struct Play: AsyncParsableCommand {
         let url = PlayLink.url(for: target, token: PlayLink.token(in: paths))
         let open = Process()
         open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
-        open.arguments = ["-g"] + (enclosingApp().map { ["-a", $0.path] } ?? []) + [url.absoluteString]
+        open.arguments = ["-g"] + (InstalledPeat.enclosingApp().map { ["-a", $0.path] } ?? []) + [url.absoluteString]
         try open.run()
         open.waitUntilExit()
         guard open.terminationStatus == 0 else { fail("macOS could not open the Peat app (open exited with \(open.terminationStatus))") }

@@ -349,6 +349,17 @@ public struct Recipe: Codable, Sendable, Identifiable {
     public var minMemoryGB: Int?
     public var steps: [Step]
 
+    /// Validate the selected route before importing it or changing an environment.
+    func validateRendererScope() throws {
+        guard gameRenderer != nil else { return }
+        guard kind == .game else {
+            throw PeatError.invalid("Only a game recipe can set gameRenderer (\(id)).")
+        }
+        for case .renderer in steps {
+            throw PeatError.invalid("A recipe with gameRenderer cannot also change the environment with a renderer step (\(id)).")
+        }
+    }
+
     /// The recipe's memory floor and this Mac's memory in GB when the Mac is under it, nil otherwise.
     public func memoryShortfall(memoryMB: Int) -> (needGB: Int, haveGB: Int)? {
         guard let need = minMemoryGB, memoryMB < need * 1024 else { return nil }
@@ -594,14 +605,12 @@ public struct RecipeRunner: Sendable {
     private mutating func apply(_ recipe: Recipe, revision: String?,
                                 resolve: (@Sendable (String) -> Recipe?)?,
                                 log: (@Sendable (String) -> Void)?) async throws -> [String] {
+        try recipe.validateRendererScope()
         try await WineRunner(paths: paths, engine: engine, bottle: bottle).prepareForLaunch()
         if let b = recipe.blocked {
             var msg = "'\(recipe.title)' is blocked on this engine: \(b.reason)"
             if let t = b.tracking { msg += " Tracked at \(t)" }
             throw PeatError.invalid(msg)
-        }
-        if recipe.gameRenderer != nil, recipe.kind != .game {
-            throw PeatError.invalid("Only a game recipe can set gameRenderer (\(recipe.id)).")
         }
         var notes: [String] = []
         // Dependencies first. A recipe that declares requires: ["steam", "dotnet48"] means the game
@@ -869,9 +878,7 @@ public struct RecipeRunner: Sendable {
         }
         // Commit only after the steps succeeded. Reapplying without a mode clears this game's
         // old request. Play checks availability and the licence on the engine in use at launch.
-        if recipe.kind == .game {
-            bottle.settings.gameRenderers[recipe.id] = recipe.gameRenderer
-        }
+        Recipe.syncGameRenderer(of: recipe, in: &bottle.settings)
         if !bottle.settings.recipes.contains(recipe.id) { bottle.settings.recipes.append(recipe.id) }
         bottle.settings.setLocalRevision(revision, for: recipe.id)
         try bottle.save()
@@ -981,6 +988,15 @@ public extension Recipe {
             moved.append(name)
         }
         return moved
+    }
+
+    /// Only the recipe writes this entry. Follow its current route, including a removed
+    /// mode, without touching the player's choice or the environment's default.
+    @discardableResult
+    static func syncGameRenderer(of recipe: Recipe, in settings: inout BottleSettings) -> Bool {
+        guard recipe.kind == .game, settings.gameRenderers[recipe.id] != recipe.gameRenderer else { return false }
+        settings.gameRenderers[recipe.id] = recipe.gameRenderer
+        return true
     }
 
     /// Brings the variables a game recipe scoped to its game in line with the recipe as it is

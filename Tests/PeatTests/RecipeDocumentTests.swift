@@ -21,6 +21,36 @@ final class RecipeDocumentTests: XCTestCase {
         XCTAssertFalse(json.contains(#""url""#))
     }
 
+    func testImportChecksRendererScopeOnEachRouteIncludingInheritedModes() throws {
+        let data = try BundledData.shared
+        let engine = data.defaultEngine.id
+        let step = #"{"type":"renderer","renderer":"dxmt"}"#
+        let note = #"{"type":"note","text":"Hello"}"#
+        func document(steps: String, preview: String = "") -> Data {
+            Data("""
+            {"schemaVersion":1,"id":"\(aoe)","kind":"game","title":"Test","gameRenderer":"dxvk",
+             "steps":[\(steps)]\(preview)}
+            """.utf8)
+        }
+        func route(_ fields: String) -> String {
+            #","previewRoute":{"engine":"\#(engine)",\#(fields)"steps":[\#(step)]}"#
+        }
+        for invalid in [document(steps: step),
+                        document(steps: note, preview: route("")),
+                        document(steps: note, preview: route(#""renderer":null,"#)),
+                        document(steps: note, preview: route(#""renderer":"dxmt","gameRenderer":"dxvk","#))] {
+            XCTAssertThrowsError(try data.importRecipe(invalid)) { error in
+                guard case PeatError.invalid(let message) = error else {
+                    return XCTFail("Unexpected error \(error)")
+                }
+                XCTAssertTrue(message.contains("gameRenderer"), message)
+            }
+        }
+        let ownRoute = try data.importRecipe(document(steps: note, preview: route(#""renderer":"dxmt","#)))
+        XCTAssertEqual(ownRoute.recipe.gameRenderer, .dxvk)
+        XCTAssertNil(try XCTUnwrap(ownRoute.recipe.route).gameRenderer)
+    }
+
     func testRejectsIncompatibleVersionsUnsafeStepsAndUnknownReferences() throws {
         let data = try BundledData.shared
         let valid = #"{"schemaVersion":1,"id":"my-fix","kind":"tweak","title":"Test","steps":[{"type":"note","text":"Hello"}]}"#

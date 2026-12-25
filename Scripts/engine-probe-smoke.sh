@@ -30,15 +30,14 @@ if [ ! -x "$PROBE" ] && [ ! -f "$PROBE" ]; then
   command -v x86_64-w64-mingw32-gcc >/dev/null || { echo "engine-probe: no mingw to build $PROBE"; exit 3; }
   x86_64-w64-mingw32-gcc -O1 -o "$PROBE" spike/lasterr/lasterr.c || { echo "engine-probe: build of $PROBE failed"; exit 1; }
 fi
-# The newest Wine 11 manifest this build ships.
+# Install the bundled profile directly. A custom import cannot reuse a catalog ID.
 engine_id=$("$HB" engine list --bundled | grep -E '^x64-crossover26\.3-r[0-9]+$' | sort -V | tail -1)
-manifest="$WORK/probe.json"
-"$HB" engine manifest "$engine_id" > "$manifest" || exit 1
+[[ -n "$engine_id" ]] || { echo "engine-probe: no CrossOver profile in the catalog"; exit 1; }
 rev=${engine_id##*-r}
 [ "$rev" -ge 11 ] 2>/dev/null || { echo "engine-probe: $engine_id predates patch 0011 (lasterr not applicable)"; exit 3; }
 if ! $HB engine list 2>/dev/null | cut -f1 | grep -qx "$engine_id"; then
-  echo "engine-probe: installing $engine_id from $manifest"
-  $HB engine install "$manifest" > "$OUT/install.txt" 2>&1 || { tail -3 "$OUT/install.txt"; echo "engine-probe: could not install $engine_id"; exit 3; }
+  echo "engine-probe: installing $engine_id from the bundled catalog"
+  "$HB" engine install --profile "$engine_id" > "$OUT/install.txt" 2>&1 || { tail -3 "$OUT/install.txt"; echo "engine-probe: could not install $engine_id"; exit 3; }
 fi
 bottle="probe-$engine_id"
 # One probe environment per shipped revision; the ones for earlier revisions go.

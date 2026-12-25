@@ -35,6 +35,13 @@ grep -A3 'segname __PAGEZERO' loader.txt | grep 'vmsize 0x0000000170000000'
 grep -A6 'cmd LC_BUILD_VERSION' loader.txt | grep 'minos 27.0'
 grep -A6 'cmd LC_BUILD_VERSION' loader.txt | grep 'sdk 11.0'
 grep 'sectname __info_plist' loader.txt
+# ntdll finds the low-memory layout through dlsym. Check the final export
+# table because a Release link can discard the symbol even with the right layout.
+xcrun dyld_info -exports "$WINE" > loader-exports.txt
+grep -Eq '[[:space:]]_wine_main_preload_info$' loader-exports.txt || {
+  echo "WineLoader is missing the wine_main_preload_info export" >&2
+  exit 1
+}
 "$HELPERS/cabextract" --version | grep '1\.11'
 test "$("$RESOURCES/tools/lipo" -archs "$WINE")" = arm64
 test "$(plutil -extract CFBundleIconName raw -o - "$INFO")" = PeatIcon
@@ -49,6 +56,17 @@ if "$CLI" config home > config.log 2>&1; then exit 1; fi
 grep -qF 'Unset PEAT_HOME' config.log
 "$CLI" engine list --bundled > engines
 test "$(head -1 engines)" = "$ENGINE_ID"
+# The CLI is a symlink outside the app. Repair a manifest-only native engine
+# and check that it links this build's loader even if another Peat is installed.
+native=$(grep -E '^arm64-wine[0-9.]+-r[0-9]+$' engines | tail -1)
+fixture="$PEAT_HOME/engines/$native"
+mkdir -p "$fixture"
+"$CLI" engine manifest "$native" > "$fixture/manifest.json"
+"$CLI" engine list > installed.txt
+test "$fixture/engine/lib/wine/aarch64-unix/wine" -ef "$WINE" || {
+  echo "The linked CLI did not select this app's WineLoader" >&2
+  exit 1
+}
 "$CLI" recipe list > recipes
 for recipe in steam battle-net diablo-iv vcrun2022 dotnet48; do
   grep -Fx "$recipe" recipes

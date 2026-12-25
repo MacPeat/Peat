@@ -8,6 +8,47 @@ final class PackageResourcesTests: XCTestCase {
     private let url = "https://example.test/installer.exe"
     private let checksum = String(repeating: "a", count: 64)
 
+    func testSteamFontFixesResolveThroughTheBundledGameDatabase() throws {
+        let catalog = try BundledData.shared
+        let games = GameDB(directories: GameDB.defaultDirectories())
+        for (appID, id) in [(1859910, "legend-of-mortal"), (3097560, "liars-bar")] {
+            let game = try XCTUnwrap(games[appID])
+            XCTAssertEqual(game.id, id)
+            let recipe = try XCTUnwrap(catalog.recipes[game.id])
+            XCTAssertEqual(recipe.requires, ["steam", "corefonts"])
+            XCTAssertNil(recipe.engine)
+            XCTAssertNil(recipe.renderer)
+            XCTAssertNil(recipe.gameRenderer)
+            for step in recipe.steps {
+                guard case .note = step else { return XCTFail("Unexpected change in \(id)") }
+            }
+        }
+        XCTAssertNotNil(catalog.recipes["corefonts"])
+    }
+
+    func testBannerlordOverlayFixIsLimitedToTheLauncherAndGame() throws {
+        let games = GameDB(directories: GameDB.defaultDirectories())
+        let game = try XCTUnwrap(games[261550])
+        let recipe = try XCTUnwrap(BundledData.shared.recipes[game.id])
+        XCTAssertEqual(recipe.id, "mount-blade-ii-bannerlord")
+        var overrides: [String: Set<String>] = [:]
+        for step in recipe.steps {
+            switch step {
+            case let .registry(key, name, type, data):
+                XCTAssertEqual(type, "REG_SZ")
+                XCTAssertEqual(data, "")
+                overrides[key, default: []].insert(name)
+            case .note: break
+            default: XCTFail("Unexpected step in the Bannerlord overlay fix")
+            }
+        }
+        let dlls: Set<String> = ["gameoverlayrenderer", "gameoverlayrenderer64"]
+        XCTAssertEqual(overrides, [
+            #"HKCU\Software\Wine\AppDefaults\TaleWorlds.MountAndBlade.Launcher.exe\DllOverrides"#: dlls,
+            #"HKCU\Software\Wine\AppDefaults\Bannerlord.exe\DllOverrides"#: dlls
+        ])
+    }
+
     private func resolve(_ route: Object, source: Object? = nil) throws -> Object {
         try BundledData.resolve(route, id: "fixture", profiles: ["stable", "preview"],
                                 installers: ["setup": source ?? ["url": url, "sha256": checksum]])

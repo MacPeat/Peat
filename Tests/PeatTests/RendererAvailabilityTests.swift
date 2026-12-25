@@ -357,6 +357,23 @@ final class RendererAvailabilityTests: EnglishCopyTestCase {
 
     // MARK: A recipe
 
+    func testGameRendererAndRendererStepAreRejectedBeforeAnyChanges() async throws {
+        let b = Bottle(url: root, settings: bottle(renderer: .dxmt).settings)
+        var runner = RecipeRunner(engine: try engine(accepted: true), bottle: b)
+        let recipe = Recipe(id: "one", kind: .game, title: "One", gameRenderer: .d3dmetal,
+                            steps: [.environment(name: "FLAG", value: "1"), .renderer(.dxvk)])
+        do {
+            _ = try await runner.apply(recipe)
+            XCTFail("Expected a conflicting renderer step to fail")
+        } catch PeatError.invalid(let message) {
+            XCTAssertTrue(message.contains("gameRenderer"))
+        }
+        XCTAssertEqual(runner.bottle.settings.renderer, .dxmt)
+        XCTAssertTrue(runner.bottle.settings.gameRenderers.isEmpty)
+        XCTAssertTrue(runner.bottle.settings.gameEnvironment.isEmpty)
+        XCTAssertTrue(runner.bottle.settings.recipes.isEmpty)
+    }
+
     func testGameRendererSurvivesReloadAndOnlyChangesThatGamesLaunch() async throws {
         let eng = try engine(accepted: true)
         let bottle = Bottle(url: root, settings: bottle(renderer: .dxmt, explicit: true).settings)

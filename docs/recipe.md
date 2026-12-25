@@ -52,7 +52,7 @@ peat recipe apply Games "$id"         # built-in recipe
 | `title`, `steps` | A nonempty title and 1–256 ordered steps. Use one of the step types below. |
 | `requires` | Unique built-in launcher or tweak IDs. Missing tweaks run first. Launchers record where a game comes from. A dependency never selects a local file. |
 | `engine`, `minMemoryGB` | Optional profile ID and memory guidance. An optional `previewRoute` supplies its own engine and steps for a game on that engine line. |
-| `renderer`, `gameRenderer` | Environment default and game-only request, respectively. A player's explicit per-game choice wins. |
+| `renderer`, `gameRenderer` | Environment default and game-only request, respectively. A player's explicit per-game choice wins. A route with `gameRenderer` cannot also include a `renderer` step. |
 | `optIn`, `blocked`, `flaky` | Optional installation and availability metadata. Local imports always require explicit application. |
 | `installedMarkers`, `knownIssues`, `lastVerified` | Optional installation evidence and compatibility history. Historical engine IDs can name retired builds. |
 
