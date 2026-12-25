@@ -40,5 +40,19 @@
     "license": "MIT (Mesa), Apache-2.0 (steamac)",
     "version": "Mesa at ce576c29 with steamac's 49 KosmicKrisp patches and kosmickrisp-arm64/highball 0001-0007",
     "note": "The same archive as the vulkan component; its licences and NOTICE are inside."
+  },
+  "343953c91455": {
+    "kind": "runtime",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/kosmickrisp-arm64-20261225T141826Z-peat/kosmickrisp-arm64-20261225T141826Z-peat.tar.gz",
+    "size": 2534859,
+    "sha256": "343953c91455cd3ac0c354e344994749ccf7e065cec3315ad24fac3405da752a",
+    "order": 1,
+    "license": "MIT (Mesa), Apache-2.0 (steamac)",
+    "version": "Mesa ce576c29, steamac and Highball patches through 0013",
+    "note": "Packaged with the Vulkan loader, licenses and build information.",
+    "extract": {
+      "into": "renderers/kosmickrisp",
+      "subpath": "renderers/kosmickrisp"
+    }
   }
 }

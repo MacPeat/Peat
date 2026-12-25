@@ -1,0 +1,36 @@
+{
+  "id": "arm64-kk-wine11.18-r6",
+  "displayName": "Wine 11.18 native arm64 (preview, KosmicKrisp) r6",
+  "arch": "arm64",
+  "minMacOS": "27.0",
+  "requires": [],
+  "channel": "preview",
+  "direct3D9": "wined3d",
+  "notes": [
+    "Optional KosmicKrisp preview using the same Wine and FEX build as arm64-wine11.18-r7. Keeps its separate graphics stack.",
+    "Wine source and patches at https://github.com/MacPeat/peat-runtimes/releases/tag/engine-arm64-wine-11.18-20261225T143549Z-peat",
+    "KosmicKrisp source and patches at https://github.com/MacPeat/peat-runtimes/releases/tag/kosmickrisp-arm64-20261225T141826Z-peat"
+  ],
+  "appDefaults": {
+    "steamwebhelper.exe": {
+      "CommandLineAppend": "--no-sandbox --disable-gpu-sandbox"
+    }
+  },
+  "baseEnv": {
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "DXVK_RELAX_FEATURES": "1",
+    "VK_DRIVER_FILES": "${renderers}/kosmickrisp/kosmickrisp_icd.json",
+    "VK_LOADER_LAYERS_DISABLE": "~implicit~",
+    "MESA_SHADER_CACHE_DIR": "${environment}/.highball-mesa-cache",
+    "MESA_SHADER_CACHE_MAX_SIZE": "4G"
+  },
+  "licenses": {},
+  "packages": {
+    "wine": "db90b303932a",
+    "frameworks": "db90b303932a",
+    "vulkan": "343953c91455",
+    "kosmickrisp": "343953c91455",
+    "renderers": "1b101d93ad23"
+  }
+}

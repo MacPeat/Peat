@@ -40,5 +40,19 @@
     "license": "Apache-2.0",
     "version": "Khronos Vulkan loader 1.4.363 with MoltenVK's vkGetMTLDeviceMVK added",
     "note": "The name Wine's winevulkan opens on this line, replacing the engine's own MoltenVK (so it installs after the wine component). VK_DRIVER_FILES in baseEnv points it at KosmicKrisp. build-kosmickrisp-arm64 run 41866377298 (KosmicKrisp with highball patches through 0008)."
+  },
+  "343953c91455": {
+    "kind": "runtime",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/kosmickrisp-arm64-20261225T141826Z-peat/kosmickrisp-arm64-20261225T141826Z-peat.tar.gz",
+    "size": 2534859,
+    "sha256": "343953c91455cd3ac0c354e344994749ccf7e065cec3315ad24fac3405da752a",
+    "order": 1,
+    "license": "Apache-2.0",
+    "version": "Vulkan loader 9e9518d2 (Metal device query)",
+    "note": "This preview uses the Khronos loader in place of MoltenVK and selects KosmicKrisp via VK_DRIVER_FILES.",
+    "extract": {
+      "into": "engine/lib/libMoltenVK.dylib",
+      "subpath": "lib/libMoltenVK.dylib"
+    }
   }
 }

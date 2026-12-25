@@ -1,0 +1,49 @@
+{
+  "arch": "x86_64",
+  "baseEnv": {
+    "DYLD_FALLBACK_FRAMEWORK_PATH": "${frameworks}",
+    "DYLD_FALLBACK_LIBRARY_PATH": "${frameworks}:${frameworks}/GStreamer.framework/Versions/1.0/lib",
+    "GST_PLUGIN_PATH": "${frameworks}/GStreamer.framework/Versions/1.0/lib/gstreamer-1.0",
+    "WINEDEBUG": "fixme-all",
+    "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN": "1"
+  },
+  "displayName": "Wine 11.0 (CrossOver 26.3)",
+  "id": "x64-crossover26.3-r40",
+  "minMacOS": "27.0",
+  "notes": [
+    "Updates TCP connection reporting and Media Foundation video support. The system memory video path requires HB_MF_SYSMEM_VIDEO=1.",
+    "The Age of Empires IV driver compatibility patch is active only for verified launches with HB_AOE4=1. Other programs cannot load the private ADL module by name.",
+    "Wine sources and patches at https://github.com/MacPeat/peat-runtimes/releases/tag/engine-wine-11.0-20261225T151953Z-peat"
+  ],
+  "requires": [
+    "rosetta2"
+  ],
+  "direct3D9": "wined3d",
+  "appDefaults": {
+    "Battle.net.exe": {
+      "CommandLineAppend": "--in-process-gpu --use-gl=swiftshader"
+    }
+  },
+  "rendererAppDefaults": {
+    "d3dmetal": {
+      "steamwebhelper.exe": {
+        "CommandLineAppend": "--in-process-gpu"
+      }
+    },
+    "dxmt": {
+      "steamwebhelper.exe": {
+        "CommandLineAppend": "--in-process-gpu"
+      }
+    }
+  },
+  "packages": {
+    "moltenvk": "662d7c064ad5",
+    "runtime": "2719268fdd01",
+    "wine": "489dad889343",
+    "winetricks": "f35c29737ca0",
+    "nvapi-stub": "cbda8aeee87e",
+    "audiobuf": "617b8feb3651-2",
+    "x87sidecar": "fb439f6eeeb8"
+  },
+  "runtimeFamily": "wine"
+}

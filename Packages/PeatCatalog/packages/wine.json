@@ -344,5 +344,29 @@
     "size": 335446165,
     "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261104T101332Z-wine11-sse-0025-0029-concrt140/engine-wine-11.0-20261104T101332Z-wine11-sse-0025-0029-concrt140.tar.gz",
     "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-11-04, patches through 0029, 32-bit DLLs with SSE2 maths"
+  },
+  "489dad889343": {
+    "kind": "engine",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-wine-11.0-20261225T151953Z-peat/engine-wine-11.0-20261225T151953Z-peat.tar.gz",
+    "size": 335793301,
+    "sha256": "489dad889343fbf3c6381d5b14b7bfb35e9221ac70007e3e2dd60749892c1a50",
+    "version": "Wine 11.0 (CrossOver 26.3)",
+    "license": "LGPL-2.1+",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    }
+  },
+  "db90b303932a": {
+    "kind": "engine",
+    "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-arm64-wine-11.18-20261225T143549Z-peat/engine-arm64-wine-11.18-20261225T143549Z-peat.tar.gz",
+    "size": 402943258,
+    "sha256": "db90b303932a64a923b159bdc103cba3cb7714c27abd315dbc4d67c50cf74437",
+    "version": "Wine 11.18 native arm64 (preview)",
+    "license": "LGPL-2.1+",
+    "extract": {
+      "into": "engine",
+      "subpath": "engine"
+    }
   }
 }
