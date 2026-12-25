@@ -35,6 +35,13 @@ grep -A3 'segname __PAGEZERO' loader.txt | grep 'vmsize 0x0000000170000000'
 grep -A6 'cmd LC_BUILD_VERSION' loader.txt | grep 'minos 27.0'
 grep -A6 'cmd LC_BUILD_VERSION' loader.txt | grep 'sdk 11.0'
 grep 'sectname __info_plist' loader.txt
+# ntdll finds the low-memory layout through dlsym. Check the final export
+# table because a Release link can discard the symbol even with the right layout.
+xcrun dyld_info -exports "$WINE" > loader-exports.txt
+grep -Eq '[[:space:]]_wine_main_preload_info$' loader-exports.txt || {
+  echo "WineLoader is missing the wine_main_preload_info export" >&2
+  exit 1
+}
 "$HELPERS/cabextract" --version | grep '1\.11'
 test "$("$RESOURCES/tools/lipo" -archs "$WINE")" = arm64
 test "$(plutil -extract CFBundleIconName raw -o - "$INFO")" = PeatIcon
