@@ -1207,9 +1207,19 @@ struct GameDetailView: View {
                 if let emulated = state.displayModeEmulation(for: item) {
                     GameSettingRow(title: L("Display mode")) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Toggle(L("Emulate display mode changes"), isOn: Binding(
-                                get: { emulated }, set: { state.setDisplayModeEmulation($0, for: item) }))
+                            // Two values give the native checkbox its mixed state. The first click
+                            // from that state enables emulation for the whole game.
+                            let set: @MainActor @Sendable (Bool) -> Void = { on in
+                                state.setDisplayModeEmulation(emulated == .mixed || on, for: item)
+                            }
+                            Toggle(L("Emulate display mode changes"),
+                                   sources: [Binding(get: { emulated != .off }, set: set), Binding(get: { emulated == .on }, set: set)],
+                                   isOn: \.self)
                                 .toggleStyle(.checkbox)
+                            if emulated == .mixed {
+                                Text(L("On for only some of this game's programs. A click turns it on for all of them."))
+                                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                            }
                             Text(L("For a game that opens small, off-centre, or refuses its fullscreen mode. The Mac cannot switch its display for it, so Wine pretends and scales the picture instead. A recipe may have set this already."))
                                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                         }
@@ -1330,12 +1340,21 @@ struct GameDetailView: View {
                             .help(state.uninstallWaitsFor(item).map { String(format: L("Available once “%@” has finished."), $0) }
                                   ?? L("Steam and the Epic tools do their own uninstalling, so their libraries stay right."))
                     }
-                    if MacAppStub.existing(for: item.title) != nil {
-                        Button(L("Remove the Mac app")) { state.removeMacApp(title: item.title) }.controlSize(.small)
-                            .help(L10n.format("Moves this game's Mac app in ~/Applications/%@ to the Trash.", PeatIdentity.name))
+                    if state.hasMacApp(libraryID: item.id) {
+                        Button(L("Update the Mac app")) { state.makeMacApp(for: item) }.controlSize(.small)
+                        Button(L("Remove the Mac app")) { state.removeMacApp(libraryID: item.id) }.controlSize(.small)
+                            .help(L("Moves this game's Mac shortcut to the Trash."))
                     } else if PlayLink.target(for: item) != nil {
                         Button(L("Make a Mac app…")) { state.makeMacApp(for: item) }.controlSize(.small)
-                            .help(L10n.format("A real app in ~/Applications/%@ with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Peat first.", PeatIdentity.name))
+                            .help(L("Creates a Mac app with this game's icon in your shortcut folder. Open it from the Dock, Spotlight or Launchpad to start the game without opening Peat first."))
+                    }
+                }
+                if item.installed {
+                    GameSettingRow(title: L("Saves")) {
+                        Button(L("Copy save folder…")) { state.copyGameSaves(for: item, in: bottle) }
+                            .controlSize(.small)
+                            .disabled(state.busy || running != nil)
+                            .help(L("Choose the game's local save folder and make a separate copy. Quit the game first."))
                     }
                 }
                 if let log = state.lastLaunchLog(for: item) {

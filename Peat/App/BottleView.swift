@@ -11,10 +11,12 @@ struct BottleView: View {
 
     @State private var editingPin: Pin?
 
-    /// Pins that aren't one of the known launchers (dropped .exe files, custom programs).
-    /// The filter itself lives in the Kit so the unified library shares one definition.
+    /// Include launchers the player pinned without applying a launcher recipe.
     private var customPins: [Pin] {
-        bottle.settings.pins.filter { !LibraryIndex.isLauncherPin($0) }
+        bottle.settings.pins.filter { pin in
+            !LibraryIndex.hidesLauncherPin(pin, in: bottle,
+                exists: FileManager.default.fileExists(atPath: pin.executableURL(driveC: bottle.driveC).path))
+        }
     }
 
     var body: some View {
@@ -85,8 +87,8 @@ struct BottleView: View {
                             state.openOrInstall(meta, in: bottle)
                         }
                         .contextMenu {
-                            if MacAppStub.existing(for: meta.name) != nil {
-                                Button(L("Remove the Mac app")) { state.removeMacApp(title: meta.name) }
+                            if state.hasMacApp(libraryID: PlayLink.Target.launcher(id: meta.id).libraryID) {
+                                Button(L("Remove the Mac app")) { state.removeMacApp(libraryID: PlayLink.Target.launcher(id: meta.id).libraryID) }
                             } else {
                                 Button(L("Make a Mac app…")) { state.makeMacApp(forLauncher: meta.id, short: meta.name) }
                             }

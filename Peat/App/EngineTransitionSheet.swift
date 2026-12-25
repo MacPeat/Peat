@@ -13,6 +13,7 @@ struct EngineTransitionSheet: View {
     /// The steps as they were when Switch was pressed: afterwards the environment is on the new
     /// engine and the engine is installed, so a fresh plan would drop the steps that just ran.
     @State private var frozen: EngineSwitchPlan?
+    @State private var fromID: String?
 
     private var bottle: Bottle? { state.bottles.first { $0.name == transition.bottleName } }
     private var target: EngineManifest? {
@@ -34,7 +35,7 @@ struct EngineTransitionSheet: View {
                 PeatTheme.eyebrow(L("Engine"))
                 Text(String(format: L("Switch '%@' to %@"), transition.bottleName, targetName))
                     .peatHeading(PeatTheme.heading)
-                if let currentID = bottle?.settings.engineID, !started {
+                if let currentID = fromID ?? bottle?.settings.engineID {
                     let current = state.engineMenu(currentID: currentID)?.assignmentLabel ?? currentID
                     Text(String(format: L("From %@ to %@"), current, targetName))
                         .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -86,15 +87,10 @@ struct EngineTransitionSheet: View {
                 Spacer()
                 if !started {
                     Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                    Button(L("Switch")) {
-                        if state.startEngineTransition(transition) {
-                            frozen = livePlan
-                            started = true
-                        }
-                    }
-                    .keyboardShortcut(.defaultAction)
-                    .peatProminentButton()
-                    .disabled(state.busy || bottle == nil || target == nil)
+                    Button(L("Switch"), action: beginSwitch)
+                        .keyboardShortcut(.defaultAction)
+                        .peatProminentButton()
+                        .disabled(state.busy || bottle == nil || target == nil)
                 } else if state.engineSwitchSucceeded == nil {
                     Button(L("Hide")) { dismiss() }.keyboardShortcut(.cancelAction)
                 } else {
@@ -110,11 +106,17 @@ struct EngineTransitionSheet: View {
         .onChange(of: state.debugStartEngineTransition) { _, go in
             guard go, !started else { return }
             state.debugStartEngineTransition = false
-            if state.startEngineTransition(transition) {
-                frozen = livePlan
-                started = true
-            }
+            beginSwitch()
         }
+    }
+
+    private func beginSwitch() {
+        let original = bottle?.settings.engineID
+        let steps = livePlan
+        guard state.startEngineTransition(transition) else { return }
+        fromID = original
+        frozen = steps
+        started = true
     }
 
     private var targetName: String {

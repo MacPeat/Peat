@@ -30,6 +30,7 @@ final class LibraryTests: XCTestCase {
 
     func testAggregationAcrossSourcesAndBottles() {
         var a = bottle("a"); let b = bottle("b")
+        a.settings.recipes = ["steam"]
         a.settings.pins = [Pin(name: "Steam", path: "s/steam.exe"),          // launcher: excluded
                            Pin(name: "MyGame", path: "Games/my.exe")]        // custom: included
         let items = LibraryIndex.build(
@@ -155,6 +156,41 @@ final class LibraryTests: XCTestCase {
         XCTAssertTrue(LibraryIndex.isLauncherPin(Pin(name: "Steam", path: "x")))
         XCTAssertTrue(LibraryIndex.isLauncherPin(Pin(name: "Battle.net", path: "x")))
         XCTAssertFalse(LibraryIndex.isLauncherPin(Pin(name: "MyGame", path: "x")))
+    }
+
+    /// highball-db#1772: Ubisoft Connect installed and pinned by hand, named like the launcher,
+    /// with no recipe recorded. The launcher's tile says Install there, so the pin must show.
+    func testLauncherNamedPinShowsUnlessItsTileStandsForIt() {
+        var a = bottle("a")
+        let connect = Pin(name: "Ubisoft Connect", path: "Program Files (x86)/Ubisoft/Ubisoft Game Launcher/UbisoftConnect.exe")
+        a.settings.pins = [connect]
+        XCTAssertFalse(LibraryIndex.hidesLauncherPin(connect, in: a, exists: true), "pinned by hand: a program like any other")
+        XCTAssertTrue(LibraryIndex.hidesLauncherPin(connect, in: a, exists: false), "a stopped install's leftover stays out")
+        var items = LibraryIndex.build(bottles: [a], steamByBottle: [:], epicOwned: [], epicInstalls: [:])
+        XCTAssertEqual(items.map(\.id), ["pin:a:\(connect.id.uuidString)"])
+        a.settings.recipes = ["ubisoft-connect"]
+        XCTAssertTrue(LibraryIndex.hidesLauncherPin(connect, in: a, exists: true), "the launcher's tile opens it")
+        items = LibraryIndex.build(bottles: [a], steamByBottle: [:], epicOwned: [], epicInstalls: [:])
+        XCTAssertTrue(items.isEmpty)
+        XCTAssertFalse(LibraryIndex.hidesLauncherPin(Pin(name: "UbisoftConnect", path: "x"), in: a, exists: true))
+        XCTAssertTrue(LibraryIndex.hidesLauncherPin(Pin(name: "Rockstar Launcher", path: "x"), in: bottle("b"), exists: false))
+    }
+
+    func testManuallyAddedLauncherIsCheckedPerInstallation() throws {
+        var manual = bottle("Manual"), managed = bottle("Managed"), missing = bottle("Missing")
+        let pin = Pin(name: "Ubisoft Connect", path: "Ubisoft/UbisoftConnect.exe")
+        manual.settings.pins = [pin]
+        managed.settings.pins = [pin]
+        managed.settings.recipes = ["ubisoft-connect"]
+        missing.settings.pins = [pin]
+
+        let items = LibraryIndex.build(bottles: [manual, managed, missing], steamByBottle: [:],
+                                       epicOwned: [], epicInstalls: [:], pinExists: { env, _ in env.name != "Missing" })
+        let entry = try XCTUnwrap(items.first)
+        XCTAssertEqual(items.count, 1)
+        XCTAssertEqual(entry.bottleName, manual.name)
+        XCTAssertEqual(entry.pinID, pin.id)
+        XCTAssertTrue(entry.installed)
     }
 
     func testLibraryStoreRoundTripAndPrune() throws {

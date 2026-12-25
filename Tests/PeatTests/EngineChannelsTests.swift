@@ -151,6 +151,39 @@ final class EngineChannelsTests: XCTestCase {
         XCTAssertNil(try recipe(engine: "arm64-line-r9").engineMacOSFloor(bundled: [r5], macOS: "15.0"))
     }
 
+    /// Peat's historical Wine 11 r37 lacks the D3DMetal 4 component that r36 included.
+    /// A modular engine can supply the same component through its standard renderer package.
+    func testTheMacOSAskGoesByWhatTheEnvironmentsEngineCarries() throws {
+        let bundled = try BundledData.shared.engines
+        func engine(_ id: String) throws -> EngineManifest {
+            try XCTUnwrap(bundled.first { $0.id == id })
+        }
+        let r35 = try engine("x64-crossover26.3-r35")
+        let r36 = try engine("x64-crossover26.3-r36")
+        let r37 = try engine("x64-crossover26.3-r37")
+        let modular = try engine("x64-crossover26.3-r39")
+        let otherLine = try engine("x64-sikarugir10.0_6-r30")
+        let game = try recipe(engine: r36.id)
+        for current in [r37, r35, otherLine] {
+            XCTAssertEqual(game.macOSAsk(current: current, bundled: bundled, macOS: "26.6.2"), "27.0", "\(current.id) lacks D3DMetal 4")
+            XCTAssertNil(game.macOSAsk(current: current, bundled: bundled, macOS: "27.0"), "\(current.id) on macOS 27 goes to the engine ask")
+        }
+        XCTAssertTrue(EngineManifest.isAtOrAfter(current: r37.id, wanted: r36.id), "the revision number alone said r37 was on r36")
+        XCTAssertEqual(game.macOSAsk(current: nil, bundled: bundled, macOS: "26.6.2"), "27.0", "an engine that is not installed asks")
+        XCTAssertNil(game.macOSAsk(current: r36, bundled: bundled, macOS: "26.6.2"), "an environment on the pin plays as it is")
+        XCTAssertTrue(EngineManifest.satisfies(current: modular, wanted: r36))
+        XCTAssertNil(game.macOSAsk(current: modular, bundled: bundled, macOS: "26.6.2"))
+        // A pin that runs on this macOS never asks, whatever the environment runs.
+        XCTAssertNil(try recipe(engine: r35.id).macOSAsk(current: otherLine, bundled: bundled, macOS: "26.6.2"))
+        // Forza Horizon 6's kind of pin, an earlier D3DMetal 4 revision: r37 does not carry it either.
+        let d3dmetal4 = try manifest(id: "x64-line-r18", channel: nil, minMacOS: "27.0")
+        var later = try manifest(id: "x64-line-r37", channel: nil, minMacOS: "14.0")
+        later.components = [:]
+        var withD3DMetal = d3dmetal4
+        withD3DMetal.components = r36.components
+        XCTAssertEqual(try recipe(engine: "x64-line-r18").macOSAsk(current: later, bundled: [withD3DMetal, later], macOS: "26.0"), "27.0")
+    }
+
     func testEveryEngineThePlayersHaveTodayHasNoChannel() throws {
         for m in try BundledData.shared.engines {
             if m.isNativeARM64 { continue }

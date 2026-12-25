@@ -4,6 +4,19 @@ import PeatKit
 /// Downloading a build must never switch the engine or renderer assigned to a game.
 struct EnginePane: View {
     @Environment(AppState.self) private var state
+
+    var body: some View {
+        if let missing = state.homeUnavailable {
+            ContentUnavailableView(L("Your Peat folder is not connected"), systemImage: "externaldrive.badge.questionmark",
+                description: Text(String(format: L("Peat keeps its engines and environments in %@, and that location is not available right now. Connect the drive and relaunch, or go back to the default location on this Mac."), missing.path)))
+        } else {
+            EngineDownloadsPane()
+        }
+    }
+}
+
+private struct EngineDownloadsPane: View {
+    @Environment(AppState.self) private var state
     @State private var removing: InstalledEngine?
     @State private var sizes: [String: String] = [:]
 
