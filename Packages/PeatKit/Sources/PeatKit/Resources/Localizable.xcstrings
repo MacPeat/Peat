@@ -877,6 +877,60 @@
         }
       }
     },
+    "Choose the folder that contains %@’s saves. Quit the game before copying." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le dossier qui contient les sauvegardes de %@. Quittez le jeu avant la copie."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择包含 %@ 存档的文件夹。请先退出游戏再复制。"
+          }
+        }
+      }
+    },
+    "Choose the game's local save folder and make a separate copy. Quit the game first." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le dossier de sauvegarde local du jeu pour en faire une copie. Quittez d’abord le jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择游戏的本地存档文件夹并创建副本。请先退出游戏。"
+          }
+        }
+      }
+    },
+    "Choose the game's save folder, not an entire drive or Windows user folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez le dossier de sauvegarde du jeu, et non un disque entier ou un dossier utilisateur Windows."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择游戏存档文件夹，不能选择整个驱动器或 Windows 用户文件夹。"
+          }
+        }
+      }
+    },
     "Choose the Highball data folder that contains the bottles folder." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1215,6 +1269,78 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已连接"
+          }
+        }
+      }
+    },
+    "Copy %@ from %@?" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier %@ depuis %@ ?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要从 %2$@ 复制 %1$@ 吗？"
+          }
+        }
+      }
+    },
+    "Copy save folder…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier le dossier de sauvegarde…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制存档文件夹…"
+          }
+        }
+      }
+    },
+    "Copy saves" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier les sauvegardes"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制存档"
+          }
+        }
+      }
+    },
+    "Copying saves for %@" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie des sauvegardes de %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在复制 %@ 的存档"
           }
         }
       }
@@ -2065,6 +2191,24 @@
         }
       }
     },
+    "On for only some of this game's programs. A click turns it on for all of them." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activé pour une partie seulement des programmes de ce jeu. Un clic l'active pour tous."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅对此游戏的部分程序开启。点按一次即可全部开启。"
+          }
+        }
+      }
+    },
     "Only 64-bit Windows 10 and 11 CrossOver bottles are supported." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2263,6 +2407,42 @@
         }
       }
     },
+    "Save copy created" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie des sauvegardes créée"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已创建存档副本"
+          }
+        }
+      }
+    },
+    "Saved copies stay on this Mac until you delete them in Finder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les copies restent sur ce Mac jusqu’à leur suppression dans le Finder."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存档副本将保留在这台 Mac 上，直至你在访达中将其删除。"
+          }
+        }
+      }
+    },
     "Select a Windows environment." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -2313,6 +2493,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "共享文件夹和驱动器 · %@"
+          }
+        }
+      }
+    },
+    "Show saved copies in Finder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les copies dans le Finder"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在访达中显示存档副本"
           }
         }
       }
@@ -2583,6 +2781,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "引擎已更改。请重新打开 MetalVR。"
+          }
+        }
+      }
+    },
+    "The selected folder has no files to copy." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le dossier choisi ne contient aucun fichier à copier."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选文件夹中没有可复制的文件。"
           }
         }
       }
@@ -2943,6 +3159,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启动器"
+          }
+        }
+      }
+    },
+    "Links to folders, missing files or files outside the selected folder will be skipped: %lld." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liens ignorés (dossier, fichier absent ou hors du dossier choisi) : %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将跳过指向文件夹、缺失文件或所选文件夹外文件的链接：%lld 个。"
           }
         }
       }
@@ -4693,6 +4927,24 @@
         }
       }
     },
+    "This folder contains Peat’s save copies. Choose the game’s save folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier contient les copies des sauvegardes de Peat. Choisissez le dossier de sauvegarde du jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹包含 Peat 的存档副本。请选择游戏的存档文件夹。"
+          }
+        }
+      }
+    },
     "This game" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -4761,6 +5013,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 ID 与“%@”相同。内置版本会保留。保存本地覆盖版本不会更改任何环境。"
+          }
+        }
+      }
+    },
+    "This is inside Peat’s save copies. Choose the game’s save folder." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier se trouve parmi les copies des sauvegardes de Peat. Choisissez le dossier de sauvegarde du jeu."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹位于 Peat 的存档副本中。请选择游戏的存档文件夹。"
           }
         }
       }

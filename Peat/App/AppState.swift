@@ -255,7 +255,7 @@ final class AppState {
         // draws, is not asking for another graphics mode: it asked for a fullscreen size the Mac
         // did not switch to, and every mode behaves the same (highball#67, #103). The log says
         // which of the two happened, so offer the matching display setting.
-        if displayModeEmulation(for: item) == false, let log = lastLaunchLog(for: item),
+        if let emulated = displayModeEmulation(for: item), emulated != .on, let log = lastLaunchLog(for: item),
            DisplayModeEmulation.looksUnswitched(log: log) {
             modesetTrial = ModesetTrial(itemID: item.id, title: item.title)
             return
@@ -2674,6 +2674,74 @@ final class AppState {
         }
     }
 
+    @objc private func showManualSaveCopies() {
+        NSWorkspace.shared.open(SaveBackups(root: paths.saveBackups).manualFolder)
+    }
+
+    func copyGameSaves(for item: LibraryItem, in bottle: Bottle) {
+        guard !busy, item.installed, session(for: item) == nil else { return }
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.prompt = L("Copy saves")
+        panel.message = String(format: L("Choose the folder that contains %@’s saves. Quit the game before copying."), item.title)
+        let backups = SaveBackups(root: paths.saveBackups)
+        let usersInBottle = UserFolders.userDirectories(driveC: bottle.driveC)
+        panel.directoryURL = usersInBottle.lazy.flatMap { user in
+            EnvironmentSaves.folders.map { user.appending(path: $0, directoryHint: .isDirectory) }
+        }.first { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true } ?? bottle.driveC
+        if FileManager.default.fileExists(atPath: backups.manualFolder.path) {
+            let showCopies = NSButton(title: L("Show saved copies in Finder"), target: self, action: #selector(showManualSaveCopies))
+            showCopies.sizeToFit()
+            panel.accessoryView = showCopies
+            panel.isAccessoryViewDisclosed = true
+        }
+        guard panel.runModal() == .OK, let source = panel.url,
+              !busy, session(for: item) == nil else { return }
+
+        let candidate = source.resolvingSymlinksInPath().standardizedFileURL.path
+        let driveC = bottle.driveC.resolvingSymlinksInPath().standardizedFileURL.path
+        let users = driveC + "/users"
+        let isTooBroad = candidate == "/" || candidate == users || users.hasPrefix(candidate + "/")
+            || usersInBottle.contains {
+                $0.resolvingSymlinksInPath().standardizedFileURL.path == candidate
+            }
+        do { try backups.validateManualSource(source) } catch { fail(error); return }
+        guard !isTooBroad else {
+            fail(PeatError.failed(L("Choose the game's save folder, not an entire drive or Windows user folder.")))
+            return
+        }
+
+        runBusy(String(format: L("Copying saves for %@"), item.title), stop: .cancelTask(label: L("Stop"))) {
+            async let scan = backups.prepareGameSaveCopy(from: source)
+            let plan = try await scan
+            try Task.checkCancellation()
+            let skipped = String(format: L("Links to folders, missing files or files outside the selected folder will be skipped: %lld."), Int64(plan.skippedLinks))
+            guard !plan.isEmpty else {
+                let empty = L("The selected folder has no files to copy.")
+                throw PeatError.failed(plan.skippedLinks == 0 ? empty : empty + " " + skipped)
+            }
+            if plan.needsConfirmation {
+                let size = ByteCountFormatter.string(fromByteCount: plan.bytes, countStyle: .file)
+                let alert = NSAlert()
+                alert.messageText = String(format: L("Copy %@ from %@?"), size, source.lastPathComponent)
+                alert.informativeText = L("Saved copies stay on this Mac until you delete them in Finder.")
+                if plan.skippedLinks > 0 { alert.informativeText += " " + skipped }
+                alert.addButton(withTitle: L("Cancel"))
+                alert.addButton(withTitle: L("Copy saves"))
+                guard alert.runModal() == .alertSecondButtonReturn else { throw CancellationError() }
+            }
+            guard self.session(for: item) == nil else { throw CancellationError() }
+            async let copying = backups.copyGameSaves(plan, title: item.title)
+            guard let copy = try await copying else { throw PeatError.failed(L("The selected folder has no files to copy.")) }
+            self.appendLog("copied saves for \(item.title) to \(copy.path)")
+            self.busyDoneOverride = DoneState(title: L("Save copy created"), ctaTitle: L("Show in Finder"), cta: {
+                NSWorkspace.shared.activateFileViewerSelecting([copy])
+            })
+            NSWorkspace.shared.activateFileViewerSelecting([copy])
+        }
+    }
+
     /// The program an item runs: the largest .exe in a Steam or Epic game's folder, a pin's own.
     /// Finding it walks the game's folder, so the answer is kept per item until the next
     /// library refresh: views ask on every evaluation.
@@ -2681,14 +2749,36 @@ final class AppState {
     /// Installed games whose folder holds no program the search recognises, kept for the same
     /// span: without it a page would walk such a folder five levels deep on every evaluation.
     private var executableMisses: Set<LibraryItem.InstallationID> = []
-    /// Both are dropped whenever the install records change, not only at a full refresh: a game's page opened while
+    /// Clear these caches whenever the install records change. A game's page opened while
     /// the game downloaded found no program yet, and that answer stood until the app restarted, so the per-program
     /// settings, Display mode among them, stayed hidden once the install finished (one way the switch went missing
     /// after a reinstall in highball-db#429).
     private func forgetProgramExecutables() {
         executableCache.removeAll()
         executableMisses.removeAll()
+        programsCache.removeAll()
     }
+
+    /// Each Steam installation has its own launch entries and game folder. Cache its
+    /// programs alongside the executable until the next install or library refresh.
+    private var programsCache: [LibraryItem.InstallationID: (write: [URL], read: [URL])] = [:]
+    func programExecutables(for item: LibraryItem) -> [URL] { gamePrograms(for: item).write }
+    /// The ones the switch reads its state from (GamePrograms.statePrograms): the first of those
+    /// and the largest program.
+    private func gamePrograms(for item: LibraryItem) -> (write: [URL], read: [URL]) {
+        if let hit = programsCache[item.installationID] { return hit }
+        let guess = programExecutable(for: item)
+        var write = guess.map { [$0] } ?? []
+        if item.source == .steam, let appID = item.steamAppID, let folder = programFolder(for: item),
+           let bottle = bottles.first(where: { $0.name == item.bottleName }), let root = SteamLibrary.steamRoot(of: bottle) {
+            let launch = (try? SteamAppInfo.read(steamRoot: root, only: [appID]))?[appID]?.windowsLaunchExecutables ?? []
+            write = GamePrograms.programs(in: folder, launchExecutables: launch, guess: guess)
+        }
+        let found = (write: write, read: GamePrograms.statePrograms(write, guess: guess))
+        if !write.isEmpty || programFolder(for: item) != nil { programsCache[item.installationID] = found }
+        return found
+    }
+
     func programExecutable(for item: LibraryItem) -> URL? {
         if let hit = executableCache[item.installationID] { return hit }
         if executableMisses.contains(item.installationID) { return nil }
@@ -2753,44 +2843,65 @@ final class AppState {
     /// registry is the state, `registryVersion` makes views re-read it after a write.
     private(set) var registryVersion = 0
     /// user.reg is a megabyte in a used bottle; keep the answer until the file changes.
-    private var displayModeCache: [String: (modified: Date, on: Bool)] = [:]
+    private var displayModeCache: [String: (modified: Date, state: DisplayModeEmulation.State)] = [:]
     func displayModeEmulation(in bottle: Bottle, executable exe: URL) -> Bool {
+        displayModeState(in: bottle, executables: [exe], reading: [exe]) == .on
+    }
+    /// For a game's programs: written together (programExecutables), read from the ones
+    /// GamePrograms.statePrograms names.
+    private func displayModeState(in bottle: Bottle, executables: [URL], reading: [URL]) -> DisplayModeEmulation.State {
         _ = registryVersion
-        let reg = bottle.url.appending(path: "user.reg")
-        let modified = (try? reg.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-        let key = bottle.name + "|" + exe.lastPathComponent
+        let modified = Self.userRegModified(bottle)
+        let key = Self.displayModeKey(bottle, executables)
         // A write made while the environment runs sits in Wine's server until it saves user.reg,
         // seconds later or at exit, so the file still says off and the box sprang back
         // unchecked (highball-db#350: "it doesn't let me check the box"). What was just written
         // stands until the file is newer than the write.
-        if let written = displayModeWritten[key], written.at > modified { return written.on }
-        if let hit = displayModeCache[key], hit.modified == modified { return hit.on }
-        let on = DisplayModeEmulation.isOn(in: bottle, executable: exe)
-        displayModeCache[key] = (modified, on)
-        return on
+        if let written = displayModeWritten[key], written.at > modified { return written.on ? .on : .off }
+        let cacheKey = key + "#" + reading.map(\.lastPathComponent).joined(separator: "|")
+        if let hit = displayModeCache[cacheKey], hit.modified == modified { return hit.state }
+        let state = DisplayModeEmulation.state(in: bottle, executables: reading)
+        displayModeCache[cacheKey] = (modified, state)
+        return state
     }
-    func displayModeEmulation(for item: LibraryItem) -> Bool? {
-        guard let bottleName = item.bottleName, let bottle = bottles.first(where: { $0.name == bottleName }),
-              let exe = programExecutable(for: item) else { return nil }
-        return displayModeEmulation(in: bottle, executable: exe)
+    private static func displayModeKey(_ bottle: Bottle, _ executables: [URL]) -> String {
+        bottle.name + "|" + executables.map(\.lastPathComponent).joined(separator: "|")
+    }
+    private static func userRegModified(_ bottle: Bottle) -> Date {
+        let reg = bottle.url.appending(path: "user.reg")
+        return (try? reg.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+    }
+    /// What the game's box shows: on, off, or partly on when only some of the programs it reads
+    /// have the value (DisplayModeEmulation.State). Nil when the game has no program to set.
+    func displayModeEmulation(for item: LibraryItem) -> DisplayModeEmulation.State? {
+        guard let bottleName = item.bottleName, let bottle = bottles.first(where: { $0.name == bottleName }) else { return nil }
+        let programs = gamePrograms(for: item)
+        return programs.write.isEmpty ? nil : displayModeState(in: bottle, executables: programs.write, reading: programs.read)
     }
     @ObservationIgnored private var displayModeWritten: [String: (on: Bool, at: Date)] = [:]
     func setDisplayModeEmulation(_ on: Bool, in bottle: Bottle, executable exe: URL) {
-        guard let engine = engine(for: bottle) else { return }
-        let key = bottle.name + "|" + exe.lastPathComponent
+        setDisplayModeEmulation(on, in: bottle, executables: [exe])
+    }
+    func setDisplayModeEmulation(_ on: Bool, in bottle: Bottle, executables: [URL]) {
+        guard let engine = engine(for: bottle), !executables.isEmpty else { return }
+        let key = Self.displayModeKey(bottle, executables)
+        // The game page's box hands each click to both of its sources (GameDetailView), so the
+        // same value asked again while the write for it still stands is that click, not a new one.
+        if let written = displayModeWritten[key], written.on == on, written.at > Self.userRegModified(bottle) { return }
+        let names = executables.map(\.lastPathComponent).joined(separator: ", ")
         displayModeWritten[key] = (on, Date())
         registryVersion += 1
         Task { @MainActor in
             let runner = WineRunner(paths: paths, engine: engine, bottle: bottle)
             do {
-                try await DisplayModeEmulation.set(on, in: runner, executable: exe)
+                try await DisplayModeEmulation.set(on, in: runner, executables: executables)
                 // Wine builds the list of display modes when the environment starts, so the
                 // emulated ones appear only after a restart. Nothing is stopped under a game.
                 if !sessionRuns(in: bottle) {
                     Task.detached { try? runner.kill() }
-                    appendLog("\(exe.lastPathComponent): emulated display mode changes \(on ? "on" : "off") in \(bottle.name); stopped the environment's background processes so its next start lists the modes.")
+                    appendLog("\(names): emulated display mode changes \(on ? "on" : "off") in \(bottle.name); stopped the environment's background processes so its next start lists the modes.")
                 } else {
-                    appendLog("\(exe.lastPathComponent): emulated display mode changes \(on ? "on" : "off") in \(bottle.name); applies once the game running there has quit and the environment restarts.")
+                    appendLog("\(names): emulated display mode changes \(on ? "on" : "off") in \(bottle.name); applies once the game running there has quit and the environment restarts.")
                 }
             } catch {
                 displayModeWritten[key] = nil
@@ -2800,9 +2911,8 @@ final class AppState {
         }
     }
     func setDisplayModeEmulation(_ on: Bool, for item: LibraryItem) {
-        guard let bottleName = item.bottleName, let bottle = bottles.first(where: { $0.name == bottleName }),
-              let exe = programExecutable(for: item) else { return }
-        setDisplayModeEmulation(on, in: bottle, executable: exe)
+        guard let bottleName = item.bottleName, let bottle = bottles.first(where: { $0.name == bottleName }) else { return }
+        setDisplayModeEmulation(on, in: bottle, executables: programExecutables(for: item))
     }
 
     /// Whether the item's program needs Direct3D 12 (`ProgramNeeds.wantsDirect3D12`), remembered
