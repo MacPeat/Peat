@@ -1352,7 +1352,7 @@ struct GameDetailView: View {
                 }
                 if item.installed {
                     GameSettingRow(title: L("Saves")) {
-                        Button(L("Copy save folder…")) { state.copyGameSaves(for: item, in: bottle) }
+                        Button(L("Back Up Local Saves…")) { state.copyGameSaves(for: item, in: bottle) }
                             .controlSize(.small)
                             .disabled(state.busy || running != nil)
                             .help(L("Choose the game's local save folder and make a separate copy. Quit the game first."))

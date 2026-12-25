@@ -1291,38 +1291,38 @@
         }
       }
     },
-    "Copy save folder…" : {
+    "Back Up Local Saves…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copier le dossier de sauvegarde…"
+            "value" : "Créer une copie des sauvegardes locales…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "复制存档文件夹…"
+            "value" : "备份本地存档…"
           }
         }
       }
     },
-    "Copy saves" : {
+    "Back Up" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Copier les sauvegardes"
+            "value" : "Créer une copie"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "复制存档"
+            "value" : "备份"
           }
         }
       }

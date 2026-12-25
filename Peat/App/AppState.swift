@@ -2684,7 +2684,7 @@ final class AppState {
         let panel = NSOpenPanel()
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
-        panel.prompt = L("Copy saves")
+        panel.prompt = L("Back Up")
         panel.message = String(format: L("Choose the folder that contains %@’s saves. Quit the game before copying."), item.title)
         let backups = SaveBackups(root: paths.saveBackups)
         let usersInBottle = UserFolders.userDirectories(driveC: bottle.driveC)
@@ -2729,7 +2729,7 @@ final class AppState {
                 alert.informativeText = L("Saved copies stay on this Mac until you delete them in Finder.")
                 if plan.skippedLinks > 0 { alert.informativeText += " " + skipped }
                 alert.addButton(withTitle: L("Cancel"))
-                alert.addButton(withTitle: L("Copy saves"))
+                alert.addButton(withTitle: L("Back Up"))
                 guard alert.runModal() == .alertSecondButtonReturn else { throw CancellationError() }
             }
             guard self.session(for: item) == nil else { throw CancellationError() }
