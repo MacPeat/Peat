@@ -1,13 +1,12 @@
 {
-  "originHash" : "747b16de8a8d0a88e1c3a78fd9769cea610a0ba2616cf027af0a2d5db2f067cc",
+  "originHash" : "4e74dd8b603727d4212417aea526466aaad05ad0ca22540d1fc67137babf4b5a",
   "pins" : [
     {
       "identity" : "peat-compatibility",
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/MacPeat/peat-compatibility.git",
       "state" : {
-        "revision" : "80550b809a667c27b5cc0ce4692e75fc08aa313c",
-        "version" : "2.3.0"
+        "revision" : "cbf9d185de0633c184265b16e7b9f57b8e459405"
       }
     },
     {
