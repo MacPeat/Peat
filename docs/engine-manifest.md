@@ -43,7 +43,24 @@ peat renderer select Games dxmt example-dxmt-a444716
 peat renderer select Games dxmt standard
 ```
 
-### Remove a shared renderer version
+## Keep or update an engine
+
+In **Settings → Environments**, choose the environment and select **Keep This Version** to pin its current revision, including the newest one. This keeps its Wine build, support libraries and renderer versions together. The choice applies to every program in that environment. You can still change individual renderer versions or choose another engine manually.
+
+Clear **Keep This Version** to see update offers. Peat keeps using the current versions until you confirm **Review Update… → Update**. The review shows which components change, which programs are affected and whether Windows setup will run again. The previous engine stays installed. To switch back, choose **Engine → Version** and review the switch.
+
+Use the CLI to list assignments and available engine revisions, pin an environment or resume offers. The last command creates a new environment pinned to an installed build.
+
+```sh
+peat bottle list
+peat bottle set Games engine-pin on
+peat bottle set Games engine-pin off
+peat bottle create Arcade --engine x64-crossover26.3-r40 --pin-engine
+```
+
+The environment stores automatic renderer choices in `resolvedRendererPackages` in `bottle.json`. Existing environments record their installed versions when first loaded. Explicit environment pins in `rendererPackages` and per-game choices remain separate. Downloading a package for a different environment leaves the recorded choices intact.
+
+## Remove a shared renderer version
 
 Open **Settings → Engines → Shared renderers**. Each renderer lists the current release first. Installed versions have their own rows marked **In use** or **Unused**. **Previous build** marks a release that Peat has superseded, even if its version number is higher. A previous build can still be in use.
 
@@ -97,7 +114,7 @@ An engine or renderer that depends on a retired archive in `installedOnlyArchive
 
 `builtInGraphics` gives the version labels for a family’s current profiles. A renderer shared between Wine installations gets its version from `rendererPackages`. Both setup and launch resolve compatibility against the Wine checksum and architecture. Choosing a backend during creation records an explicit preference. An optional download must finish before Peat creates the environment or changes an existing preference.
 
-The app checks for a newer standard when a compatible shared backend is already installed. An environment with an exact pin continues using the pinned package. Peat installs the new version alongside existing versions and leaves Wine and the Windows prefix untouched.
+When the recommended version of an installed shared renderer changes, an unpinned environment can offer a renderer-only update. After you confirm, Peat installs the new packages side by side and changes the environment’s recorded versions together. Wine and the Windows prefix stay untouched. An exact renderer pin keeps its selected version.
 
 D3DMetal 4.0 beta 4 comes from a [mirror of Apple’s GPTK redistributable](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). Peat checks the catalog SHA-256, verifies Apple’s signatures on the two frameworks and shared library, and keeps `License.rtf` and `Acknowledgements.rtf` with the overlay. The x86_64 Direct3D 12 export table matches the existing timestamp shim.
 

@@ -3721,20 +3721,308 @@
         }
       }
     },
-    "Pin this version" : {
+    "Keep This Version" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Épingler cette version"
+            "value" : "Conserver cette version"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "固定此版本"
+            "value" : "保留此版本"
+          }
+        }
+      }
+    },
+    "Keep the engine and renderer versions for this environment and hide update offers. You can still change versions manually." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Conservez les versions du moteur et des moteurs de rendu de cet environnement et masquez les propositions de mise à jour. Vous pourrez toujours changer de version manuellement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留此环境中的引擎和渲染器版本，并隐藏更新提示。你仍可手动更换版本。"
+          }
+        }
+      }
+    },
+    "Engine and renderer versions stay fixed for this environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les versions du moteur et des moteurs de rendu restent fixes pour cet environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境的引擎和渲染器版本将保持不变。"
+          }
+        }
+      }
+    },
+    "Peat asks before updating this environment." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat demande votre accord avant de mettre à jour cet environnement."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Peat 会在更新此环境前征得你的同意。"
+          }
+        }
+      }
+    },
+    "%@ is available." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ est disponible."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 已推出。"
+          }
+        }
+      }
+    },
+    "Renderer updates are available." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Des mises à jour des moteurs de rendu sont disponibles."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染器有可用更新。"
+          }
+        }
+      }
+    },
+    "Review Update…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Examiner la mise à jour…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看更新…"
+          }
+        }
+      }
+    },
+    "Update Renderers for ‘%@’" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour les moteurs de rendu de « %@ »"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新“%@”的渲染器"
+          }
+        }
+      }
+    },
+    "All programs in this environment will use the new versions the next time they start. The engine revision and your explicit renderer choices stay the same." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les programmes de cet environnement utiliseront les nouvelles versions au prochain démarrage. La révision du moteur et les moteurs de rendu choisis manuellement restent les mêmes."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此环境中的所有程序将在下次启动时使用新版本。引擎版本和你手动选择的渲染器保持不变。"
+          }
+        }
+      }
+    },
+    "Updating renderers" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mise à jour des moteurs de rendu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新渲染器"
+          }
+        }
+      }
+    },
+    "Update" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新"
+          }
+        }
+      }
+    },
+    "Update the Engine for ‘%@’" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour le moteur de « %@ »"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新“%@”的引擎"
+          }
+        }
+      }
+    },
+    "Support libraries" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bibliothèques de prise en charge"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持库"
+          }
+        }
+      }
+    },
+    "What changes" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Composants modifiés"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "变更的组件"
+          }
+        }
+      }
+    },
+    "Download the required renderer versions" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Télécharger les versions requises des moteurs de rendu"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下载所需的渲染器版本"
+          }
+        }
+      }
+    },
+    "The engine changed. Review the current version and try again." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le moteur a changé. Vérifiez la version actuelle et réessayez."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎已更改。请检查当前版本并重试。"
+          }
+        }
+      }
+    },
+    "Renderers updated" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Moteurs de rendu mis à jour"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "渲染器已更新"
           }
         }
       }
@@ -12487,7 +12775,7 @@
         }
       }
     },
-    "Install again" : {
+    "Install Again" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
@@ -14913,24 +15201,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为 %@ 创建新环境"
-          }
-        }
-      }
-    },
-    "New environment…" : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouvel environnement…"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "新建环境…"
           }
         }
       }
@@ -18313,7 +18583,7 @@
         }
       }
     },
-    "Review switch…" : {
+    "Review Switch…" : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {

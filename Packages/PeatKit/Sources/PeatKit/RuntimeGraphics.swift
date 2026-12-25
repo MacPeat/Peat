@@ -32,16 +32,34 @@ extension InstalledEngine {
         return copy
     }
 
-    /// A catalog update can change the standard while the Wine build stays
-    /// the same. Only upgrade an existing shared backend an environment follows.
-    public func standardRendererUpdate(in packages: [RendererPackage], installed: Set<String>) -> RendererPackage? {
-        guard manifest.family == .wine else { return nil }
+    /// Record the versions actually used, including helpers such as DXMT for
+    /// 32-bit D3DMetal games. Exact overrides remain separate so a game's
+    /// Recommended choice can bypass them. No downloads or license changes.
+    func automaticRendererPackages() -> [String: String]? {
+        guard manifest.family == .wine, let packages = try? BundledData.shared.rendererPackages else { return nil }
+        let resolver = manifest.resolver(packages: packages)
+        let installed = Set(packages.filter(rendererStore.installed).map(\.id))
+        var result: [String: String] = [:]
+        for mode in Self.backendOrder {
+            result[mode.rawValue] = resolver.select(mode, installed: installed.contains)?.id
+        }
+        return result
+    }
+
+    /// A new standard can be offered even after another environment downloaded
+    /// it. Ignore unused backends and deliberate renderer or engine pins.
+    public func proposedRendererUpdates(for settings: BottleSettings, in packages: [RendererPackage],
+                                        installed: Set<String>) -> [RendererPackage] {
+        guard manifest.family == .wine, settings.engineID == id, !settings.engineVersionPinned else { return [] }
         let compatible = manifest.compatibleRenderers(in: packages)
-        let present = Set(compatible.filter { installed.contains($0.id) }.map(\.mode))
-        return compatible.first {
-            $0.isStandard && !installed.contains($0.id) && present.contains($0.mode)
-                && rendererPins[$0.mode.rawValue] == nil
-                && !FileManager.default.fileExists(atPath: rendererStore.removalMarker($0).path)
+        let resolver = manifest.resolver(packages: compatible)
+        return compatible.filter { package in
+            let key = package.mode.rawValue
+            guard package.isStandard, !package.isInstalledOnly, settings.rendererPackages[key] == nil,
+                  let previous = resolver.select(package.mode, pin: settings.resolvedRendererPackages?[key],
+                                                 installed: installed.contains),
+                  previous.id != package.id else { return false }
+            return installed.contains(package.id) || !FileManager.default.fileExists(atPath: rendererStore.removalMarker(package).path)
         }
     }
 

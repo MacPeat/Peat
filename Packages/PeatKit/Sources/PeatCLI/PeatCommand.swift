@@ -256,7 +256,7 @@ struct RendererCommand: AsyncParsableCommand {
             var b = try BottleStore().get(bottle)
             let engine = try EngineStore().engine(b.settings.engineID)
             if id == "standard" {
-                b.settings.rendererPackages.removeValue(forKey: mode.rawValue)
+                b.settings.selectRendererVersion(.recommended, for: mode, in: engine)
             } else {
                 guard engine.selecting([mode.rawValue: id]).selectedPackage(for: mode)?.id == id else {
                     fail("'\(id)' must be installed and compatible with \(engine.id) and \(mode.rawValue)")
@@ -280,8 +280,14 @@ struct Bottle: AsyncParsableCommand {
             let bottles = try store.list()
             let damaged = (try? store.damaged()) ?? []
             if bottles.isEmpty && damaged.isEmpty { print("no bottles"); return }
+            let catalog = try BundledData.shared
+            let engines = try EngineStore().installedEngines()
+            let visible = EngineChannels.visibleManifests(in: catalog)
             for b in bottles {
-                print("\(b.name)\tengine=\(b.settings.engineID)\trenderer=\(b.settings.renderer.rawValue)\tpins=\(b.settings.pins.count)\trecipes=\(b.settings.recipes.joined(separator: ","))")
+                let menu = EngineMenu(catalog: catalog, visible: visible, installed: engines, currentID: b.settings.engineID)
+                let update = menu.proposedUpdate(for: b.settings).map { "\tengine-update=\($0.id)" } ?? ""
+                let pin = b.settings.engineVersionPinned ? "on" : "off"
+                print("\(b.name)\tengine=\(b.settings.engineID)\trenderer=\(b.settings.renderer.rawValue)\tpins=\(b.settings.pins.count)\trecipes=\(b.settings.recipes.joined(separator: ","))\tengine-pin=\(pin)\(update)")
             }
             // A folder that isn't a loadable bottle used to be silently skipped, which is how a
             // half-deleted bottle became invisible and unreachable (#38).
@@ -292,6 +298,7 @@ struct Bottle: AsyncParsableCommand {
     struct Create: AsyncParsableCommand {
         @Argument var name: String
         @Option(help: "Engine ID. Prefer the catalog default when installed.") var engine: String?
+        @Flag(help: "Keep this engine revision and its renderer versions. Hide update offers.") var pinEngine = false
         @Option(help: "Choose a renderer explicitly. Recipes won't override it.") var renderer: PeatKit.Renderer?
         @Option(help: "Apply this recipe after creation (id or path).") var recipe: String?
 
@@ -300,8 +307,8 @@ struct Bottle: AsyncParsableCommand {
             let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: BundledData.shared.defaultEngine.id)
             guard let eng else { fail("no engine installed") }
             print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
-            let pinEngine = try engine.map { try BundledData.shared.isHistoricalEngine($0) } ?? false
-            let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer, pinEngineVersion: pinEngine)
+            let historical = try engine.map { try BundledData.shared.isHistoricalEngine($0) } ?? false
+            let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer, pinEngineVersion: pinEngine || historical)
             print("created \(bottle.url.path)")
             if let recipe {
                 var r = RecipeRunner(engine: eng, bottle: bottle)
@@ -338,7 +345,7 @@ struct Bottle: AsyncParsableCommand {
     }
 
     struct Set: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Change a bottle setting: engine, renderer, winver, sync, hud, avx, dpi, retina on|off, dxvkasync, framegen, framegenadaptive, framegenflow, framegenperformance, framegenforcevsync, dlloverrides, keepfiles on|off, env KEY=VALUE (empty VALUE removes)")
+        static let configuration = CommandConfiguration(abstract: "Change a bottle setting: engine, engine-pin on|off, renderer, winver, sync, hud, avx, dpi, retina on|off, dxvkasync, framegen, framegenadaptive, framegenflow, framegenperformance, framegenforcevsync, dlloverrides, keepfiles on|off, env KEY=VALUE (empty VALUE removes)")
         @Argument var name: String
         @Argument var setting: String
         @Argument var value: String
@@ -347,7 +354,13 @@ struct Bottle: AsyncParsableCommand {
             let bs = BottleStore()
             var b = try bs.get(name)
             switch setting {
+            case "engine-pin":
+                guard value == "on" || value == "off" else { throw ValidationError("engine-pin expects on or off") }
+                try bs.setEngineVersionPinned(value == "on", for: name, engineID: b.settings.engineID)
+                print("ok")
+                return
             case "engine":
+                guard value != b.settings.engineID else { print("ok"); return }
                 try b.requireMetalVRStopped()
                 // Point the bottle at another installed engine. Run `bottle repair` afterwards only
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
@@ -355,12 +368,17 @@ struct Bottle: AsyncParsableCommand {
                 let old = try EngineStore().engine(b.settings.engineID)
                 guard old.manifest.arch == eng.manifest.arch else { fail("create a separate environment for a different CPU architecture") }
                 try await RendererStore().prepare(for: eng.manifest, pins: b.settings.rendererPackages)
-                b.settings.adaptGraphics(to: eng)
-                b.settings.engineID = eng.id
-                b.settings.engineVersionPinned = try BundledData.shared.isHistoricalEngine(eng.id)
+                let latest = try bs.get(name)
+                try latest.requireMetalVRStopped()
+                guard latest.settings.hasSameEngineSelection(as: b.settings) else {
+                    throw ValidationError("The engine changed. Review the current version and try again.")
+                }
+                b = latest
+                let historical = try BundledData.shared.isHistoricalEngine(eng.id)
+                b.settings.selectEngine(eng, pinned: b.settings.engineVersionPinned || historical)
             case "renderer":
                 guard let r = PeatKit.Renderer(rawValue: value) else { fail("bad renderer") }
-                let engine = try EngineStore().engine(b.settings.engineID).selecting(b.settings.rendererPackages)
+                let engine = try EngineStore().engine(b.settings.engineID).selecting(b.rendererPackages)
                 if r.availability(in: engine) == .notShipped { fail(r.unavailableReason(in: engine) ?? "unsupported renderer") }
                 b.settings.renderer = r
                 b.settings.rendererExplicit = true   // recipes must not clobber this (#29)

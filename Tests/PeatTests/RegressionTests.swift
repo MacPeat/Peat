@@ -1055,8 +1055,6 @@ extension RegressionTests {
                      "no revision of the line runs below its floor, so the bottle stays where it is")
     }
 
-    // The same incident, second half: cleanup removed an engine the running build had never heard
-    // of. Only the superseded default may go, and only when nothing runs on it.
     /// Hayden (Discord, 2026-10-23): no way to clear old engines out. Settings offers the ones no
     /// environment uses, never the default, oldest first.
     func testSettingsOffersOnlyEnginesNoEnvironmentUses() throws {
@@ -1073,29 +1071,29 @@ extension RegressionTests {
                       "every engine in use: nothing to offer")
     }
 
-    func testUpdateRemovesOnlyTheEngineItSuperseded() throws {
-        func engine(_ id: String) throws -> InstalledEngine {
-            let json = #"{"id":"\#(id)","displayName":"e","arch":"x86_64","minMacOS":"14.0","components":{}}"#
-            return InstalledEngine(manifest: try JSONDecoder().decode(EngineManifest.self, from: Data(json.utf8)),
-                                   root: URL(fileURLWithPath: "/tmp/\(id)"))
+    func testReviewedUpdateKeepsPreviousAndUnknownEnginesForRollback() throws {
+        let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: home) }
+        let paths = PeatPaths(home: home)
+        let catalog = try BundledData.shared
+        let old = try XCTUnwrap(catalog.engines.first { $0.id == "x64-crossover26.3-r39" })
+        let fresh = catalog.defaultEngine
+        var unknown = fresh
+        unknown.id = "installed-by-newer-peat"
+        for manifest in [old, fresh, unknown] {
+            let root = paths.engine(manifest.id)
+            try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+            try manifest.save(to: root.appending(path: "manifest.json"))
         }
-        let old = try engine("x64-sikarugir10.0_6-r1")
-        let fresh = try engine("x64-sikarugir10.0_6-r2")
-        let newer = try engine("x64-crossover26.3-r5")     // installed by a newer Peat
-        let all = [old, fresh, newer]
-
-        XCTAssertEqual(EngineStore.engineToRemoveAfterUpdate(oldID: old.id, freshID: fresh.id,
-                                                            referencedIDs: [], installed: all)?.id, old.id,
-                       "the superseded default goes when no bottle is on it")
-        XCTAssertNil(EngineStore.engineToRemoveAfterUpdate(oldID: old.id, freshID: fresh.id,
-                                                          referencedIDs: [old.id], installed: all),
-                     "a bottle still runs on it: it stays")
-        // The engine this build does not know is never even a candidate.
-        for referenced in [Set<String>(), Set([newer.id])] {
-            XCTAssertNotEqual(EngineStore.engineToRemoveAfterUpdate(oldID: old.id, freshID: fresh.id,
-                                                                   referencedIDs: referenced, installed: all)?.id,
-                              newer.id, "THE BUG: an unrecognised newer engine must never be removed")
-        }
+        let store = EngineStore(paths: paths)
+        var settings = BottleSettings(name: "Games", engineID: old.id)
+        settings.selectEngine(try store.engine(fresh.id), pinned: false)
+        XCTAssertEqual(settings.engineID, fresh.id)
+        XCTAssertEqual(Set(try store.installedEngines().map(\.id)), [old.id, fresh.id, unknown.id])
+        settings.selectEngine(try store.engine(old.id), pinned: true)
+        XCTAssertEqual(settings.engineID, old.id)
+        XCTAssertTrue(settings.engineVersionPinned)
+        XCTAssertEqual(Set(try store.installedEngines().map(\.id)), [old.id, fresh.id, unknown.id])
     }
 
     // The crash alert's second way out: the default engine when the bottle is not on it, else the

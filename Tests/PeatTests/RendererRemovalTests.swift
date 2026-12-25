@@ -154,10 +154,11 @@ final class RendererRemovalTests: XCTestCase {
         let manifest = try BundledData.shared.defaultEngine
         let engine = InstalledEngine(manifest: manifest, root: store.paths.engine(manifest.id))
         let packages = try store.availablePackages()
-        XCTAssertEqual(engine.standardRendererUpdate(in: packages, installed: [previous])?.id, current)
+        let settings = BottleSettings(name: "Games", engineID: engine.id)
+        XCTAssertEqual(engine.proposedRendererUpdates(for: settings, in: packages, installed: [previous]).first?.id, current)
         _ = try environment(store, mode: .wined3d)
         try store.remove(current)
-        XCTAssertNil(engine.standardRendererUpdate(in: packages, installed: [previous]))
+        XCTAssertTrue(engine.proposedRendererUpdates(for: settings, in: packages, installed: [previous]).isEmpty)
         XCTAssertEqual(engine.selectedPackage(for: .dxmt)?.id, previous)
         _ = try environment(store, mode: .dxmt)
         XCTAssertThrowsError(try store.remove(previous))

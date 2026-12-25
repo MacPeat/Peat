@@ -14,26 +14,71 @@ struct EngineTransitionSheet: View {
     /// engine and the engine is installed, so a fresh plan would drop the steps that just ran.
     @State private var frozen: EngineSwitchPlan?
     @State private var fromID: String?
+    @State private var pinVersion: Bool?
+    @State private var reviewedChanges: String?
 
+    private var isUpdate: Bool { transition.updateFromID != nil }
     private var bottle: Bottle? { state.bottles.first { $0.name == transition.bottleName } }
+    private var keepVersion: Bool {
+        pinVersion ?? (!isUpdate && (bottle?.settings.engineVersionPinned == true
+            || state.engineMenu()?.isHistorical(transition.targetID) == true))
+    }
     private var target: EngineManifest? {
         state.engines.first { $0.id == transition.targetID }?.manifest
             ?? AppState.knownManifests.first { $0.id == transition.targetID }
     }
-    private var installed: Bool { state.engines.contains { $0.id == transition.targetID } }
+    private var installed: Bool { state.engines.contains { $0.id == transition.targetID && $0.isComplete } }
+    private var setupRenderers: [RendererPackage] {
+        guard let target, let bottle else { return [] }
+        return target.setupRenderers(in: state.rendererPackages, pins: bottle.settings.rendererPackages)
+    }
     private var plan: EngineSwitchPlan { frozen ?? livePlan }
     private var livePlan: EngineSwitchPlan {
         let current = bottle.flatMap { b in state.engines.first { $0.id == b.settings.engineID }?.manifest }
         let refreshes = target.map { EngineManifest.needsPrefixRefresh(from: current, to: $0) } ?? true
-        return EngineSwitchPlan(engineInstalled: installed, refreshesWindows: refreshes)
+        return EngineSwitchPlan(engineInstalled: installed, refreshesWindows: refreshes,
+                                downloadsRenderers: setupRenderers.contains { !state.installedRendererIDs.contains($0.id) })
     }
     private var programs: [String] { bottle.map { state.programNames(in: $0) } ?? [] }
 
+    private var changes: String {
+        guard let target, let bottle,
+              let current = state.engines.first(where: { $0.id == bottle.settings.engineID })?.manifest else { return "" }
+        let components = EngineSwitchPlan.changedComponents(from: current, to: target)
+        var names = components.map { key -> String in
+            switch key {
+            case "wine": return "Wine"
+            case "runtime": return L("Support libraries")
+            case "winetricks": return "Winetricks"
+            case "vulkan": return "Vulkan"
+            default: return Renderer(rawValue: key).map(target.rendererTypeName) ?? key
+            }
+        }
+        for package in setupRenderers {
+            let previous = bottle.rendererPackages[package.mode.rawValue]
+            guard previous != package.id else { continue }
+            if let old = state.rendererPackages.first(where: { $0.id == previous }) {
+                names.append("\(old.displayName) → \(package.displayName)")
+            } else {
+                names.append(package.displayName)
+            }
+        }
+        let summary = names.formatted(.list(type: .and))
+        // A rebuild can have the same Wine label. Include the catalog's
+        // short release note when one is available for this update.
+        if isUpdate, let note = AppState.knownManifests.first(where: { $0.id == target.id })?.notes?.first,
+           !note.isEmpty, note.count <= 220 {
+            return [summary, note].filter { !$0.isEmpty }.joined(separator: "\n")
+        }
+        return summary
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
                 PeatTheme.eyebrow(L("Engine"))
-                Text(String(format: L("Switch '%@' to %@"), transition.bottleName, targetName))
+                Text(isUpdate ? L10n.format("Update the Engine for ‘%@’", transition.bottleName)
+                              : L10n.format("Switch '%@' to %@", transition.bottleName, targetName))
                     .peatHeading(PeatTheme.heading)
                 if let currentID = fromID ?? bottle?.settings.engineID {
                     let current = state.engineMenu(currentID: currentID)?.assignmentLabel ?? currentID
@@ -42,6 +87,8 @@ struct EngineTransitionSheet: View {
                 }
             }
 
+            let summary = reviewedChanges ?? changes
+            if !summary.isEmpty { section(L("What changes"), summary) }
             section(L("What moves"), programs.isEmpty
                     ? L("The environment and everything in it. Programs installed later run on the new engine too.")
                     : String(format: L("Everything in this environment moves to the new engine, including %@."), programList))
@@ -71,6 +118,9 @@ struct EngineTransitionSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .peatPanel()
 
+            if !started && !isUpdate {
+                KeepEngineVersionToggle(isOn: Binding(get: { keepVersion }, set: { pinVersion = $0 }))
+            }
             if started, state.engineSwitchSucceeded == false {
                 Text(L("The switch did not finish. The environment keeps the engine it had, and the message at the bottom of the window says why."))
                     .font(.callout).foregroundStyle(PeatTheme.error).fixedSize(horizontal: false, vertical: true)
@@ -87,7 +137,7 @@ struct EngineTransitionSheet: View {
                 Spacer()
                 if !started {
                     Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                    Button(L("Switch"), action: beginSwitch)
+                    Button(isUpdate ? L("Update") : L("Switch"), action: beginSwitch)
                         .keyboardShortcut(.defaultAction)
                         .peatProminentButton()
                         .disabled(state.busy || bottle == nil || target == nil)
@@ -113,7 +163,9 @@ struct EngineTransitionSheet: View {
     private func beginSwitch() {
         let original = bottle?.settings.engineID
         let steps = livePlan
-        guard state.startEngineTransition(transition) else { return }
+        let summary = changes
+        guard state.startEngineTransition(transition, pinVersion: keepVersion) else { return }
+        reviewedChanges = summary
         fromID = original
         frozen = steps
         started = true
@@ -147,6 +199,7 @@ struct EngineTransitionSheet: View {
         case .download:
             let size = target.map(GamePageCopy.downloadSize) ?? ""
             return size.isEmpty ? L("Download the engine") : String(format: L("Download the engine, about %@"), size)
+        case .downloadRenderers: return L("Download the required renderer versions")
         case .stopPrograms: return L("Stop what runs in this environment and switch")
         case .windowsSetup: return L("Run the Windows setup again, a minute or two")
         case .done: return L("Ready to play")

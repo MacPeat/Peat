@@ -893,6 +893,7 @@ struct CreateBottleSheet: View {
     @State private var name: String
     @State private var installSteam = true
     @State private var engineID: String?
+    @State private var pinVersion: Bool?
     @State private var renderer: Renderer?
     @State private var rendererPackageID: String?
     @State private var attempted = false
@@ -927,11 +928,14 @@ struct CreateBottleSheet: View {
                 Text(problem).font(.caption).foregroundStyle(PeatTheme.warning).frame(maxWidth: 380, alignment: .leading)
             }
             if let menu, let selected, let manifest {
+                let keepVersion = Binding(get: { pinVersion ?? menu.isHistorical(selected.id) }, set: { pinVersion = $0 })
                 EngineChooser(menu: menu, selected: selected) { id in
                     if engineID != id { renderer = nil; rendererPackageID = nil }
                     engineID = id
                 }
                 .disabled(state.busy)
+                KeepEngineVersionToggle(isOn: keepVersion)
+                    .disabled(state.busy)
                 GraphicsBackendPicker(bottle: nil, manifest: manifest, options: graphics,
                                       automatic: L("Automatic"),
                                       selection: renderer, pins: pins) { mode, version in
@@ -971,7 +975,7 @@ struct CreateBottleSheet: View {
                     attempted = true
                     state.errorMessage = nil
                     state.createBottle(name: name, recipeID: installSteam ? "steam" : nil, engineID: id, renderer: renderer,
-                                       rendererPackageID: rendererPackageID) { [name] in
+                                       rendererPackageID: rendererPackageID, pinVersion: pinVersion) { [name] in
                         dismiss()
                         onCreated?(name)
                     }

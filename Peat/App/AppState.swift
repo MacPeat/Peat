@@ -272,45 +272,6 @@ final class AppState {
         rendererTrial = nil
     }
 
-    /// A component-only engine update (same Wine) applies itself, once per launch, when nothing
-    /// runs in any environment: the move kills a bottle's Wine processes, so a running game or
-    /// Steam client makes it wait for the next launch (EngineStore.autoUpdateAllowed).
-    private var autoUpdateTried = false
-    private var rendererUpdatesTried = Set<String>()
-    private func maybeAutoUpdateRuntimes(_ packages: [RendererPackage]) {
-        #if DEBUG
-        // HB_DEBUG_NO_ENGINE_UPDATE=1 keeps a scratch build from downloading and applying an engine
-        // update in the home it is pointed at: one launched for screenshots on the test Mac pulled
-        // a whole engine into its real home (2026-10-06).
-        if ProcessInfo.processInfo.environment["HB_DEBUG_NO_ENGINE_UPDATE"] != nil { return }
-        #endif
-        guard !busy, !needsOnboarding, runningSessions.isEmpty else { return }
-        // Each shared release installs side by side. A cancelled download can
-        // be retried in Engine settings without the next refresh restarting it.
-        for bottle in bottles {
-            guard let engine = engines.first(where: { $0.id == bottle.settings.engineID }),
-                  let package = engine.selecting(bottle.rendererPackages)
-                    .standardRendererUpdate(in: packages, installed: installedRendererIDs),
-                  rendererUpdatesTried.insert(package.id).inserted else { continue }
-            downloadRenderer(package)
-            return
-        }
-        guard !autoUpdateTried,
-              let update = engineUpdate, let current = defaultEngine,
-              EngineStore.autoUpdateAllowed(from: current.manifest, to: update) else { return }
-        autoUpdateTried = true
-        let prefixes = bottles.map(\.url)
-        Task { [weak self] in
-            let steamUp = await Task.detached { !WineRunner.runningSteamPrefixes(in: prefixes).isEmpty }.value
-            await MainActor.run {
-                guard let self else { return }
-                if steamUp { self.appendLog("engine \(update.id) is ready; it applies itself once Steam is closed"); self.autoUpdateTried = false; return }
-                self.appendLog("engine \(update.id) is the same Wine as \(current.id): applying it now, no click needed")
-                self.updateEngine()
-            }
-        }
-    }
-
     /// The engine the crash alert offers next to the renderer suggestion, if another one is installed.
     func alternateEngine(for bottle: Bottle) -> InstalledEngine? {
         EngineStore.alternateEngine(for: bottle.settings.engineID, installed: engines, defaultID: defaultEngine?.id)
@@ -793,8 +754,8 @@ final class AppState {
         // Simulator 2024 set up on r3 when its recipe moved to r5, 2026-10-19). The engine ask further down comes only
         // before a recipe is applied, so nothing else would offer the revision the database verifies now. Asked once
         // per environment and revision; the environment's Engine setting can move it any time after.
-        if let recipe = applicableRecipe(for: item), !recipe.isOptIn, bottle.settings.recipes.contains(recipe.id),
-           let engine = engine(for: bottle),
+        if !bottle.settings.engineVersionPinned, let recipe = applicableRecipe(for: item), !recipe.isOptIn,
+           bottle.settings.recipes.contains(recipe.id), let engine = engine(for: bottle),
            let wanted = recipe.previewRevisionToOffer(current: engine.manifest, known: Self.knownManifests),
            Self.firstPreviewMoveAsk(bottle: bottle.name, engine: wanted.id) {
             pendingPreviewMove = (recipe, bottle, engine.manifest, wanted, item, renderer)
@@ -1488,15 +1449,15 @@ final class AppState {
         steamOwnedRefresh()
         recoverEpicInstalls { [self] in epicRefresh() }
         gogRefresh()
-        maybeAutoUpdateRuntimes(catalog?.rendererPackages ?? [])
         if gameDB.byAppID.isEmpty {
             gameDB = GameDB(directories: GameDB.defaultDirectories())
         }
     }
 
     func engine(for bottle: Bottle) -> InstalledEngine? {
-        let installed = try? engineStore.engine(bottle.settings.engineID)
-        return (installed ?? defaultEngine)?.selecting(bottle.rendererPackages)
+        // A missing assignment requires a repair or an explicit switch. Using the
+        // default here could start the prefix with a different Wine build.
+        try? engineStore.engine(bottle.settings.engineID).selecting(bottle.rendererPackages)
     }
 
     /// The engine new bottles get and the sidebar shows: the one the bundled manifest names when
@@ -1509,23 +1470,6 @@ final class AppState {
 
     static var bundledManifestID: String? {
         bundledManifest?.id
-    }
-
-    /// The bundled manifest when it names an engine that is not installed yet while another one
-    /// is: an engine update is available. New installs never see this (onboarding installs the
-    /// bundled engine directly).
-    var engineUpdate: EngineManifest? {
-        guard !engines.isEmpty, let m = Self.bundledManifest,
-              // An installed copy missing its Wine files counts as not installed: it fails every
-              // launch (highball#118), and installing it again over itself is the repair.
-              !engines.contains(where: { $0.id == m.id && $0.isComplete }),
-              // A new catalog default is a separate download for other Wine
-              // families. Never present CrossOver as an update to Sikarugir.
-              engines.contains(where: {
-                  $0.manifest.arch == m.arch && $0.manifest.importedFromSettings != true &&
-                      EngineManifest.line(of: $0.id) == EngineManifest.line(of: m.id)
-              }) else { return nil }
-        return m
     }
 
     func disableEngineImports() {
@@ -1598,105 +1542,15 @@ final class AppState {
         }
     }
 
-    /// Installs the bundled engine next to the current one. Bottles move to it only when the Wine
-    /// build is unchanged (a component-only update, like r1's MoltenVK): nothing to re-run, nothing
-    /// that can regress. When the Wine build differs, every bottle stays on its engine and the
-    /// old engine stays installed as long as any bottle runs on it; the owner switches a bottle
-    /// from its settings, one at a time, and can switch back. New bottles get the new engine.
-    /// Licenses already accepted on the old engine carry over; the download cache makes an
-    /// update cost only the components that actually changed.
-    func updateEngine() {
-        guard let manifest = engineUpdate, let old = defaultEngine else { return }
-        let oldID = old.id
-        let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
-        let title = String(format: L("Updating engine to %@"), manifest.id)
-        runBusy(title, expected: L("usually a few minutes"),
-                done: DoneState(title: L("Engine updated"), ctaTitle: nil, cta: nil),
-                stop: .cancelTask(label: L("Stop"))) { [self] in
-            await MainActor.run { self.engineSwitchStep = .download }
-            let fresh = try await engineStore.install(manifest, accepted: accepted) { name, received, total in
-                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
-            }
-            await MainActor.run { self.appendLog("engine \(fresh.id) installed") }
-            // Whether the prefix survives is a question about THIS bottle's engine, not about the
-            // default engine's own step. Comparing old (the previous default) to fresh moved a
-            // bottle sitting on a different Wine build across builds whenever the default's own
-            // update happened to be component-only: on 2026-09-09 a 0.8.9 build walked bottles
-            // from the Wine 11 engine onto its Wine 10 default because r1 to r2 was same-Wine.
-            let installedNow = try engineStore.installedEngines()
-            let known = Self.knownManifests
-            let shipped = Set(known.flatMap { $0.components.keys })
-            // Bottles whose engine offers something the new default does not (the GPTK 4 line's
-            // D3DMetal 4): they go to their own line's newest revision instead, after this loop.
-            var leftBehind: [(Bottle, InstalledEngine)] = []
-            for var bottle in try bottleStore.list() where bottle.settings.engineID != fresh.id && !bottle.settings.engineVersionPinned {
-                guard !bottle.metalVRInUse else { continue }
-                guard let bottleEngine = installedNow.first(where: { $0.id == bottle.settings.engineID }) else {
-                    await MainActor.run { self.appendLog("bottle '\(bottle.name)' stays on \(bottle.settings.engineID): that engine is not installed here, so this build cannot tell whether its Wine matches") }
-                    continue
-                }
-                guard EngineStore.canMoveBottle(on: bottleEngine.manifest, to: fresh.manifest) else {
-                    await MainActor.run { self.appendLog("bottle '\(bottle.name)' stays on \(bottle.settings.engineID): the new engine has a different Wine build; switch it from the bottle's settings when you want") }
-                    continue
-                }
-                let lost = EngineStore.componentsLost(from: bottleEngine.manifest, to: fresh.manifest, shipped: shipped)
-                guard lost.isEmpty else {
-                    await MainActor.run { self.appendLog("bottle '\(bottle.name)' stays on \(bottle.settings.engineID) for now: \(fresh.id) does not carry its \(lost.joined(separator: ", "))") }
-                    leftBehind.append((bottle, bottleEngine))
-                    continue
-                }
-                let runnerOld = WineRunner(paths: paths, engine: bottleEngine, bottle: bottle)
-                _ = try? runnerOld.kill()
-                try? await Task.sleep(for: .seconds(2))
-                bottle.settings.engineID = fresh.id
-                if !bottle.supportsDLSS(engine: fresh) { bottle.settings.dlssEnabled = false }
-                try bottle.save()
-                await MainActor.run { self.appendLog("bottle '\(bottle.name)' moved to \(fresh.id) (same Wine, no prefix refresh needed)") }
-            }
-            for (stayed, bottleEngine) in leftBehind {
-                var bottle = stayed
-                guard !bottle.metalVRInUse else { continue }
-                guard let next = EngineStore.successor(for: bottleEngine.manifest, among: known, shipped: shipped) else { continue }
-                let target: InstalledEngine
-                if let have = try engineStore.installedEngines().first(where: { $0.id == next.id && $0.isComplete }) {
-                    target = have
-                } else {
-                    target = try await engineStore.install(next, accepted: accepted) { name, received, total in
-                        Task { @MainActor in self.reportDownload(name, received: received, total: total) }
-                    }
-                }
-                let runnerOld = WineRunner(paths: paths, engine: bottleEngine, bottle: bottle)
-                _ = try? runnerOld.kill()
-                try? await Task.sleep(for: .seconds(2))
-                bottle.settings.engineID = target.id
-                try bottle.save()
-                await MainActor.run { self.appendLog("bottle '\(bottle.name)' moved to \(target.id), the newer revision of its own engine (same Wine, nothing it had is lost)") }
-            }
-            // Clean up only the engine this update superseded. Anything else stays, including an
-            // engine this build has never heard of: a newer Peat may have installed it, and
-            // deleting it throws away a 300 MB download and strands every bottle on it.
-            let referenced = Set(try bottleStore.list().map(\.settings.engineID))
-            if let stale = EngineStore.engineToRemoveAfterUpdate(
-                oldID: oldID, freshID: fresh.id, referencedIDs: referenced,
-                installed: try engineStore.installedEngines()) {
-                try? FileManager.default.removeItem(at: stale.root)
-                await MainActor.run { self.appendLog("old engine \(stale.id) removed (no bottle uses it)") }
-            }
-            if referenced.contains(oldID) {
-                await MainActor.run { self.appendLog("engine \(oldID) kept: bottles still run on it") }
-            }
-        }
-    }
-
     /// Moves one bottle to another installed engine, on its owner's request. Re-runs the Windows
-    /// first boot only when the Wine build differs (the same rule as an engine update), then the
+    /// first boot only when Wine or a component requires it, then the
     /// per-bottle setup that boot resets. Switching back is the same call the other way.
-    func moveBottle(_ bottle: Bottle, to target: InstalledEngine, done: DoneState? = nil) {
+    func moveBottle(_ bottle: Bottle, to target: InstalledEngine, pinVersion: Bool? = nil, done: DoneState? = nil) {
         guard bottle.settings.engineID != target.id, !busy else { return }
         let title = String(format: L("Moving '%@' to %@"), bottle.name, target.id)
         runBusy(title, expected: L("a minute or two when the Windows setup re-runs"),
                 done: done ?? DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil)) { [self] in
-            try await performMove(bottle, to: target)
+            try await performMove(bottle, to: target, pinVersion: pinVersion)
         }
     }
 
@@ -1705,17 +1559,26 @@ final class AppState {
     /// old (an engine download ran in between) and saving it would revert edits made meanwhile.
     /// The source engine is resolved strictly: when its directory is gone, nothing is known
     /// about the Wine that built the prefix, so the prefix is refreshed.
-    private func performMove(_ stale: Bottle, to target: InstalledEngine) async throws {
-        guard var bottle = try? bottleStore.get(stale.name) else { throw PeatError.invalid("bottle '\(stale.name)' no longer exists") }
+    private func performMove(_ stale: Bottle, to target: InstalledEngine, pinVersion: Bool?) async throws {
+        func checkedSource() throws -> Bottle {
+            try Task.checkCancellation()
+            let current = try bottleStore.get(stale.name)
+            guard current.settings.hasSameEngineSelection(as: stale.settings) else {
+                throw PeatError.failed(L("The engine changed. Review the current version and try again."))
+            }
+            try current.requireMetalVRStopped()
+            return current
+        }
+        var bottle = try checkedSource()
         guard bottle.settings.engineID != target.id else { return }
-        try bottle.requireMetalVRStopped()
-        guard bottle.settings.engineID == stale.settings.engineID,
-              bottle.settings.highball == stale.settings.highball, bottle.settings.crossOver == stale.settings.crossOver else {
-            throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
-        }
+        let pinned = pinVersion ?? (bottle.settings.engineVersionPinned || engineMenu()?.isHistorical(target.id) == true)
         try await RendererStore(paths: paths).prepare(for: target.manifest, pins: bottle.settings.rendererPackages) { name, received, total in
-            Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            Task { @MainActor in
+                self.engineSwitchStep = .downloadRenderers
+                self.reportDownload(name, received: received, total: total)
+            }
         }
+        bottle = try checkedSource()
         let sourceID = bottle.settings.engineID
         let source = try? engineStore.engine(sourceID)
         let refresh = EngineManifest.needsPrefixRefresh(from: source?.manifest, to: target.manifest)
@@ -1731,20 +1594,12 @@ final class AppState {
         if refresh {
             stage = String(format: L("Refreshing bottle '%@'"), bottle.name)
             engineSwitchStep = .windowsSetup
-            bottle.settings.engineID = target.id
-            bottle.settings.adaptGraphics(to: target)
+            bottle.settings.selectEngine(target, pinned: pinned)
             let runner = WineRunner(paths: paths, engine: target, bottle: bottle)
             try await BottleStore.refreshPrefix(runner: runner, bottle: bottle)
         }
-        try Task.checkCancellation()
-        var latest = try bottleStore.get(bottle.name)
-        guard latest.settings.engineID == sourceID,
-              latest.settings.highball == stale.settings.highball, latest.settings.crossOver == stale.settings.crossOver else {
-            throw PeatError.invalid("the engine for '\(bottle.name)' changed during the switch")
-        }
-        latest.settings.engineID = target.id
-        latest.settings.engineVersionPinned = engineMenu()?.isHistorical(target.id) == true
-        latest.settings.adaptGraphics(to: target)
+        var latest = try checkedSource()
+        latest.settings.selectEngine(target, pinned: pinned)
         if !latest.supportsDLSS(engine: target) { latest.settings.dlssEnabled = false }
         try latest.save()
         appendLog("bottle '\(bottle.name)' moved to \(target.id)")
@@ -2086,6 +1941,7 @@ final class AppState {
     struct EngineTransition: Identifiable {
         let bottleName: String
         let targetID: String
+        var updateFromID: String? = nil
         var id: String { bottleName + ">" + targetID }
     }
     var engineTransition: EngineTransition?
@@ -2426,10 +2282,28 @@ final class AppState {
         return EngineMenu(catalog: catalog, visible: Self.knownManifests, installed: engines, currentID: currentID)
     }
 
+    func setEnginePinned(_ pinned: Bool, for bottle: Bottle) {
+        guard !busy else { return }
+        do {
+            try bottleStore.setEngineVersionPinned(pinned, for: bottle.name, engineID: bottle.settings.engineID)
+            refresh()
+        } catch { fail(error, bottle: bottle) }
+    }
+
+    func updateRenderers(_ packages: [RendererPackage], for bottle: Bottle) {
+        runBusy(L("Updating renderers"), done: DoneState(title: L("Renderers updated"), ctaTitle: nil, cta: nil),
+                stop: .cancelTask(label: L("Stop"))) { [self] in
+            try await bottleStore.applyRendererUpdates(packages, to: bottle) { name, received, total in
+                Task { @MainActor in self.reportDownload(name, received: received, total: total) }
+            }
+        }
+    }
+
     /// An explicit selection applies to this environment only; nil uses the creation default.
     /// An engine that is not installed downloads first, carrying accepted licences forward.
     func createBottle(name: String, recipeID: String?, engineID: String? = nil, renderer: Renderer? = nil,
-                      rendererPackageID: String? = nil, completed: @escaping @MainActor () -> Void = {}) {
+                      rendererPackageID: String? = nil, pinVersion: Bool? = nil,
+                      completed: @escaping @MainActor () -> Void = {}) {
         guard !busy else {
             fail(PeatError.failed(L("Peat is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
         }
@@ -2446,7 +2320,7 @@ final class AppState {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
-        let pinEngine = engineMenu()?.isHistorical(target.id) == true
+        let pinEngine = pinVersion ?? (engineMenu()?.isHistorical(target.id) == true)
         runBusy(String(format: L("Creating the %@ environment — first boot takes about 90 seconds"), name),
                 done: DoneState(title: String(format: L("The %@ environment is ready"), name), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop")), afterSuccess: completed) { [self] in
@@ -6563,11 +6437,7 @@ final class AppState {
     /// does not get (EngineChannels; a preview line ships hidden). A bottle can move to any of
     /// them; one that is not installed downloads first.
     static var knownManifests: [EngineManifest] {
-        let defaults = UserDefaults.standard
-        let beta = defaults.bool(forKey: UpdateChannels.betaDefaultsKey)
-        let preview = defaults.bool(forKey: EngineChannels.previewDefaultsKey)
-        let optedIn = previewOptIns
-        return bundledManifests.filter { EngineChannels.visible($0, beta: beta, preview: preview, optedIn: optedIn) }
+        (try? EngineChannels.visibleManifests(in: BundledData.shared)) ?? []
     }
 
     /// Preview engines the player took from Play for a game (EngineChannels.optInDefaultsKey).
@@ -6653,12 +6523,17 @@ final class AppState {
     /// Starts the switch the engine page confirmed. The work is the same move as before, on the
     /// activity strip like every long operation; the page only watches it.
     @discardableResult
-    func startEngineTransition(_ t: EngineTransition) -> Bool {
+    func startEngineTransition(_ t: EngineTransition, pinVersion: Bool) -> Bool {
         guard !busy, let bottle = bottles.first(where: { $0.name == t.bottleName }) else { return false }
-        engineSwitchStep = nil
+        if let sourceID = t.updateFromID {
+            guard engineMenu(currentID: sourceID)?.proposedUpdate(for: bottle.settings)?.id == t.targetID else { return false }
+        }
+        engineSwitchStep = engines.contains { $0.id == t.targetID } ? nil : .download
         engineSwitchSucceeded = nil
-        moveBottle(bottle, toEngineID: t.targetID, done: DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil))
-        guard busy, engineTransition != nil else { return false }
+        let title = t.updateFromID == nil ? L("Engine switched") : L("Engine updated")
+        moveBottle(bottle, toEngineID: t.targetID, pinVersion: pinVersion, done: DoneState(title: title, ctaTitle: nil, cta: nil))
+        // Settings presents this sheet locally. Only the main window sets engineTransition.
+        guard busy else { return false }
         // moveBottle returns at once; the outcome is read when the operation ends.
         Task { @MainActor [weak self] in
             while let self, self.busy { try? await Task.sleep(for: .milliseconds(300)) }
@@ -6670,11 +6545,12 @@ final class AppState {
         return true
     }
 
-    /// The programs an environment has, by name, for the switch page: installed Steam games,
-    /// then the programs added by hand.
+    /// Include each storefront's local installations in this environment,
+    /// even if the library displays a different copy of a game.
     func programNames(in bottle: Bottle) -> [String] {
         let games = (gamesByBottle[bottle.name] ?? []).filter(\.isInstalled).map(\.name)
-        return games + bottle.settings.pins.map(\.name)
+        let installed = libraryInstallations.filter { $0.bottleName == bottle.name && $0.installed }.map(\.title)
+        return Set(games + installed + bottle.settings.pins.map(\.name)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
     }
 
     /// What the bottle's Engine picker lists: installed engines, then known ones to download.
@@ -6688,7 +6564,7 @@ final class AppState {
 
     /// Moves a bottle to an engine by id, installing it first when it is only known from a
     /// bundled manifest. Licenses accepted on any installed engine carry over.
-    func moveBottle(_ bottle: Bottle, toEngineID id: String, done: DoneState? = nil) {
+    func moveBottle(_ bottle: Bottle, toEngineID id: String, pinVersion: Bool? = nil, done: DoneState? = nil) {
         guard !busy else { return }
         if let target = engines.first(where: { $0.id == id })?.manifest ?? Self.knownManifests.first(where: { $0.id == id }),
            !canMove(bottle, to: target) {
@@ -6699,7 +6575,10 @@ final class AppState {
            !target.runs(onMacOS: EngineManifest.currentMacOS) {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
-        if let installed = engines.first(where: { $0.id == id }) { moveBottle(bottle, to: installed, done: done); return }
+        if let installed = engines.first(where: { $0.id == id }), installed.isComplete {
+            moveBottle(bottle, to: installed, pinVersion: pinVersion, done: done)
+            return
+        }
         guard let manifest = Self.knownManifests.first(where: { $0.id == id }) else { return }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
         let title = String(format: L("Downloading engine %@"), manifest.id)
@@ -6710,7 +6589,7 @@ final class AppState {
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
             await MainActor.run { self.appendLog("engine \(fresh.id) installed"); self.refresh() }
-            try await performMove(bottle, to: fresh)
+            try await performMove(bottle, to: fresh, pinVersion: pinVersion)
         }
     }
 

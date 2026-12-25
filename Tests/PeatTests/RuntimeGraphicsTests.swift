@@ -48,12 +48,14 @@ final class RuntimeGraphicsTests: XCTestCase {
         XCTAssertEqual(dxvk.versions.map(\.id), [current.id, previous.id])
         XCTAssertEqual(dxvk.recommendedID, current.id)
         XCTAssertEqual(dxvk.defaultInstalledID, previous.id)
-        XCTAssertEqual(engine.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id])?.id, current.id)
+        var settings = BottleSettings(name: "Games", engineID: engine.id)
+        XCTAssertEqual(engine.proposedRendererUpdates(for: settings, in: data.rendererPackages, installed: [previous.id]).first?.id, current.id)
         try stage(current)
         XCTAssertEqual(engine.selectedPackage(for: .dxvk)?.id, current.id)
         XCTAssertEqual(pinned.selectedPackage(for: .dxvk)?.id, previous.id)
         XCTAssertNil(engine.rendererDir("d9vk-modern"))
-        XCTAssertNil(pinned.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id]))
+        settings.rendererPackages["dxvk"] = previous.id
+        XCTAssertTrue(engine.proposedRendererUpdates(for: settings, in: data.rendererPackages, installed: [previous.id]).isEmpty)
     }
 
     func testMetalVulkanIsSeparateFromStandardRenderers() async throws {
@@ -141,8 +143,10 @@ final class RuntimeGraphicsTests: XCTestCase {
         try FileManager.default.createDirectory(at: store.directory(previous).appending(path: "dxmt/wine"),
                                                 withIntermediateDirectories: true)
         XCTAssertEqual(engine.selectedPackage(for: .dxmt)?.id, previous.id)
-        XCTAssertEqual(engine.standardRendererUpdate(in: versions, installed: [previous.id])?.id, current.id)
-        XCTAssertNil(pinned.standardRendererUpdate(in: versions, installed: [previous.id]))
+        var settings = BottleSettings(name: "Games", engineID: engine.id)
+        XCTAssertEqual(engine.proposedRendererUpdates(for: settings, in: versions, installed: [previous.id]).first?.id, current.id)
+        settings.rendererPackages["dxmt"] = previous.id
+        XCTAssertTrue(engine.proposedRendererUpdates(for: settings, in: versions, installed: [previous.id]).isEmpty)
         try FileManager.default.createDirectory(at: store.directory(current).appending(path: "dxmt/wine"),
                                                 withIntermediateDirectories: true)
         XCTAssertEqual(engine.selectedPackage(for: .dxmt)?.id, current.id)
@@ -217,9 +221,12 @@ final class RuntimeGraphicsTests: XCTestCase {
             let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
             XCTAssertEqual(engine.selectedPackage(for: .d3dmetal)?.id, d3d.id)
             let pinned = engine.selecting(["d3dmetal": previous.id])
-            XCTAssertEqual(engine.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id])?.id, d3d.id)
-            XCTAssertNil(pinned.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id]))
-            XCTAssertNil(engine.standardRendererUpdate(in: data.rendererPackages, installed: [previous.id, d3d.id]))
+            var settings = BottleSettings(name: "Games", engineID: engine.id)
+            XCTAssertEqual(engine.proposedRendererUpdates(for: settings, in: data.rendererPackages, installed: [previous.id]).first?.id, d3d.id)
+            settings.rendererPackages["d3dmetal"] = previous.id
+            XCTAssertTrue(engine.proposedRendererUpdates(for: settings, in: data.rendererPackages, installed: [previous.id]).isEmpty)
+            settings.rendererPackages = [:]
+            XCTAssertTrue(engine.proposedRendererUpdates(for: settings, in: data.rendererPackages, installed: [previous.id, d3d.id]).isEmpty)
             XCTAssertEqual(pinned.selectedPackage(for: .d3dmetal)?.id, previous.id)
             XCTAssertEqual(pinned.graphicsName(.d3dmetal), "D3DMetal 4.0 beta 3")
             XCTAssertFalse(engine.canRun(.mullion))

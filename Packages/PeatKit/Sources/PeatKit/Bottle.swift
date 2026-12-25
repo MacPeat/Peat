@@ -428,14 +428,18 @@ public struct BottleSettings: Codable, Sendable {
     public internal(set) var highball: LibraryImport.Origin?
     public internal(set) var crossOver: LibraryImport.Origin?
     var importOrigin: LibraryImport.Origin? { crossOver ?? highball }
-    /// Older environments remain eligible for compatible updates until explicitly pinned.
+    /// Suppress offers for the whole revision. Unpinning never installs an update.
     public var engineVersionPinned = false
     public var renderer: Renderer = .dxmt
     /// True once the user explicitly chose a renderer (settings picker, CLI set/create flag).
     /// Recipes then keep their hands off it: a launcher recipe silently replacing an explicit
     /// choice cost a debugging session (issue #29, the AC-on-DXMT black screen).
     public var rendererExplicit: Bool = false
+    /// Versions deliberately chosen in the renderer picker, independent of the engine.
     public var rendererPackages: [String: String] = [:]
+    /// Automatic choices accepted with this revision. A shared download for a
+    /// different environment must not change this one, even while unpinned.
+    public internal(set) var resolvedRendererPackages: [String: String]?
     public var windowsVersion: WindowsVersion = .win10
     public var sync: SyncMode = .msync
     public var metalHUD: Bool = false
@@ -537,7 +541,7 @@ public struct BottleSettings: Codable, Sendable {
     public func usesLocalRecipe(_ id: String) -> Bool { localRecipeRevisions?[id] != nil }
     public var created: Date = Date()
 
-    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, highball, crossOver, engineVersionPinned, renderer, rendererExplicit, rendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
+    enum CodingKeys: String, CodingKey { case formatVersion, name, engineID, highball, crossOver, engineVersionPinned, renderer, rendererExplicit, rendererPackages, resolvedRendererPackages, windowsVersion, sync, metalHUD, advertiseAVX, dxvkAsync, dlssEnabled, fpsCap, frameGen, frameGenAdaptive, frameGenFlowScale, frameGenPerformance, frameGenForceVsync, commandIsControl, commandIsControlSynced, dpiScale, retinaAt100, dllOverrides, dxvkAppConfig, dllOverridesSynced, engineAppDefaultsSynced, keepFilesInside, externalDrives, environment, gameEnvironment, gameRenderers, pins, recipes, localRecipeRevisions, created }
 
     /// The variables `gameID`'s recipe scoped to it; empty for a game without any, or with no id.
     public func environment(forGame gameID: String?) -> [String: String] {
@@ -576,6 +580,7 @@ public struct BottleSettings: Codable, Sendable {
         renderer = try c.decodeIfPresent(Renderer.self, forKey: .renderer) ?? .dxmt
         rendererExplicit = try c.decodeIfPresent(Bool.self, forKey: .rendererExplicit) ?? false
         rendererPackages = try c.decodeIfPresent([String: String].self, forKey: .rendererPackages) ?? [:]
+        resolvedRendererPackages = try c.decodeIfPresent([String: String].self, forKey: .resolvedRendererPackages)
         dxvkAppConfig = try c.decodeIfPresent([String: [String: String]].self, forKey: .dxvkAppConfig) ?? [:]
         windowsVersion = try c.decodeIfPresent(WindowsVersion.self, forKey: .windowsVersion) ?? .win10
         sync = try c.decodeIfPresent(SyncMode.self, forKey: .sync) ?? .msync
@@ -657,9 +662,13 @@ public struct Bottle: Sendable {
     }
 
     public var rendererPackages: [String: String] {
-        var pins = settings.rendererPackages
+        var pins = settings.resolvedRendererPackages ?? [:]
+        pins.merge(settings.rendererPackages) { _, choice in choice }
         if let gameRenderer, let version = gameRenderer.version {
-            pins[gameRenderer.mode.rawValue] = version.packageID
+            // Recommended bypasses an explicit environment override while
+            // keeping the version accepted with this engine revision.
+            let key = gameRenderer.mode.rawValue
+            pins[key] = version.packageID ?? settings.resolvedRendererPackages?[key]
         }
         return pins
     }
@@ -1381,6 +1390,33 @@ public extension Renderer {
 }
 
 extension BottleSettings {
+    /// Downloads can take minutes. Keep unrelated edits, but never commit
+    /// over a newer engine, renderer choice or pin made during the review.
+    public func hasSameEngineSelection(as other: Self) -> Bool {
+        engineID == other.engineID && engineVersionPinned == other.engineVersionPinned
+            && rendererPackages == other.rendererPackages && resolvedRendererPackages == other.resolvedRendererPackages
+            && highball == other.highball && crossOver == other.crossOver
+    }
+
+    /// Choosing Recommended explicitly adopts the installed version for
+    /// this mode only, even when keeping the rest of the revision.
+    public mutating func selectRendererVersion(_ version: RendererPreference.Version, for mode: Renderer,
+                                                in engine: InstalledEngine) {
+        rendererPackages[mode.rawValue] = version.packageID
+        if version == .recommended {
+            let defaults = engine.automaticRendererPackages()
+            if resolvedRendererPackages == nil { resolvedRendererPackages = defaults }
+            resolvedRendererPackages?[mode.rawValue] = defaults?[mode.rawValue]
+        }
+    }
+
+    /// Commit the engine and its renderer versions together after setup.
+    public mutating func selectEngine(_ engine: InstalledEngine, pinned: Bool) {
+        engineID = engine.id
+        engineVersionPinned = pinned
+        adaptGraphics(to: engine)
+    }
+
     /// Called only on an explicit runtime switch. Drop incompatible package
     /// pins and choose the new runtime's default when the old mode is absent.
     public mutating func adaptGraphics(to engine: InstalledEngine) {
@@ -1389,6 +1425,7 @@ extension BottleSettings {
         rendererPackages = rendererPackages.filter { mode, id in
             supported.contains { $0.id == id && $0.mode.rawValue == mode }
         }
+        resolvedRendererPackages = engine.automaticRendererPackages()
         let engine = engine.selecting(rendererPackages)
         if !rendererExplicit || renderer.availability(in: engine) == .notShipped {
             renderer = Renderer.defaultMode(for: engine)

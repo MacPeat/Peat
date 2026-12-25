@@ -12,6 +12,7 @@ public struct BottleStore: Sendable {
             .compactMap { url -> Bottle? in
                 guard !url.lastPathComponent.hasPrefix(".import-") else { return nil }
                 guard var b = try? Bottle.load(url) else { return nil }
+                resolveLegacyRenderers(in: &b)
                 // The folder is the bottle's identity (get/delete resolve by folder). A copied
                 // folder keeps the old internal name, which crashed the app and confused lookups
                 // (issue #13) — reconcile so "play copy" is simply a bottle called "play copy".
@@ -40,7 +41,26 @@ public struct BottleStore: Sendable {
     public func get(_ name: String) throws -> Bottle {
         // Every subcommand resolves through here, so the name guard belongs here too rather than
         // only on the destructive calls.
-        try Bottle.load(try Self.bottleURL(name, in: paths))
+        var bottle = try Bottle.load(try Self.bottleURL(name, in: paths))
+        resolveLegacyRenderers(in: &bottle)
+        return bottle
+    }
+
+    /// A pre-review environment already has a working selection. Capture it
+    /// before a shared download can change what the resolver would pick.
+    private func resolveLegacyRenderers(in bottle: inout Bottle) {
+        let id = bottle.settings.engineID
+        guard bottle.settings.resolvedRendererPackages == nil, EngineManifest.isManifestName(id) else { return }
+        let known = try? BundledData.shared.engines.first { $0.id == id }
+        guard known == nil || known?.family == .wine else { return }
+        // The installed Wine checksum controls compatibility, including for
+        // imports that have no entry in Peat's catalog.
+        let root = paths.engine(id)
+        let local = try? EngineManifest.load(from: root.appending(path: "manifest.json"))
+        guard let manifest = local ?? known, manifest.id == id,
+              let resolved = InstalledEngine(manifest: manifest, root: root).automaticRendererPackages() else { return }
+        bottle.settings.resolvedRendererPackages = resolved
+        bottle.settings.needsSave = true
     }
 
     /// `base` when no bottle has it, else the first "base 2", "base 3"… that is free.
@@ -134,6 +154,7 @@ public struct BottleStore: Sendable {
         try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
         var settings = BottleSettings(name: name, engineID: engine.id)
         settings.engineVersionPinned = pinEngineVersion
+        settings.resolvedRendererPackages = engine.automaticRendererPackages()
         settings.rendererPackages = pins
         settings.renderer = renderer ?? Renderer.defaultMode(for: engine)
         settings.rendererExplicit = renderer != nil
@@ -495,6 +516,47 @@ public struct BottleStore: Sendable {
     }
 
     public func update(_ bottle: Bottle) throws { try bottle.save() }
+
+    /// Change the update preference only for the revision the user saw.
+    public func setEngineVersionPinned(_ pinned: Bool, for name: String, engineID: String) throws {
+        var bottle = try get(name)
+        guard bottle.settings.engineID == engineID else {
+            throw PeatError.failed(L10n.translate("The engine changed. Review the current version and try again."))
+        }
+        bottle.settings.engineVersionPinned = pinned
+        try bottle.save()
+    }
+
+    /// When only shared packages changed, stage the entire reviewed set.
+    /// Changing one file in the store never activates a partial update.
+    public func applyRendererUpdates(_ packages: [RendererPackage], to reviewed: Bottle,
+                                     progress: DownloadProgress? = nil) async throws {
+        let store = RendererStore(paths: paths)
+        let engine = try EngineStore(paths: paths).engine(reviewed.settings.engineID)
+        func checkedBottle() throws -> Bottle {
+            try Task.checkCancellation()
+            let bottle = try get(reviewed.name)
+            try bottle.requireMetalVRStopped()
+            let available = try store.availablePackages()
+            let updates = engine.proposedRendererUpdates(for: bottle.settings, in: available,
+                                                         installed: Set(available.filter(store.installed).map(\.id)))
+            guard !packages.isEmpty, bottle.settings.resolvedRendererPackages != nil,
+                  bottle.settings.hasSameEngineSelection(as: reviewed.settings),
+                  updates.map(\.id) == packages.map(\.id) else {
+                throw PeatError.failed(L10n.translate("The engine changed. Review the current version and try again."))
+            }
+            return bottle
+        }
+        _ = try checkedBottle()
+        for package in packages {
+            try await store.install(package, progress: progress)
+        }
+        var bottle = try checkedBottle()
+        for package in packages {
+            bottle.settings.resolvedRendererPackages?[package.mode.rawValue] = package.id
+        }
+        try bottle.save()
+    }
 }
 
 /// A directory under `bottles/` that isn't a loadable bottle. Surfaced so the user can act on

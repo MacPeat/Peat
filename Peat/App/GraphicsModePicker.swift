@@ -94,7 +94,17 @@ struct GraphicsBackendPicker: View {
             Divider()
             RendererVersionMenu(groups: groups, selection: selection ?? automaticMode,
                                 pins: pins, isGame: isGame) { package, version in
-                installIfNeeded(package) { choose(package.mode, version) }
+                installIfNeeded(package) {
+                    // A game can opt into a newer recommendation without
+                    // changing the accepted version for its neighbours.
+                    if isGame, version == .recommended,
+                       let accepted = bottle?.settings.resolvedRendererPackages?[package.mode.rawValue],
+                       accepted != package.id {
+                        choose(package.mode, .pinned(package.id))
+                    } else {
+                        choose(package.mode, version)
+                    }
+                }
             }
         }
     }
@@ -133,7 +143,8 @@ struct GraphicsModePicker: View {
     private func choose(_ mode: Renderer?, version: RendererPreference.Version?) {
         var copy = live
         if let version, let mode {
-            copy.settings.rendererPackages[mode.rawValue] = version.packageID
+            guard let engine = state.engine(for: live) else { return }
+            copy.settings.selectRendererVersion(version, for: mode, in: engine)
             // Automatic environments can pin builds independently for recipes.
             // A custom-only mode needs both the renderer and its exact pin.
             if copy.settings.rendererExplicit || state.engine(for: live)?.graphicsChoices.contains(where: {
@@ -160,7 +171,7 @@ struct GraphicsModePicker: View {
             let name = engine.graphicsName(live.settings.renderer)
             GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
                                   automatic: L("Automatic"), selection: selection,
-                                  pins: live.settings.rendererPackages, choose: choose)
+                                  pins: live.rendererPackages, choose: choose)
                 .help(live.settings.rendererExplicit
                       ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
                       : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))

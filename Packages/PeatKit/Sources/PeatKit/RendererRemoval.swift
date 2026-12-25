@@ -22,6 +22,10 @@ extension RendererPackage {
         for bottle in bottles {
             let settings = bottle.settings
             used.formUnion(settings.rendererPackages.values)
+            let pins = bottle.rendererPackages
+            if settings.engineVersionPinned {
+                used.formUnion((settings.resolvedRendererPackages ?? [:]).values)
+            }
             let manifest = engines.first { $0.id == settings.engineID }?.manifest
                 ?? (try? BundledData.shared.engines.first { $0.id == settings.engineID })
             guard let manifest, manifest.family == .wine else { continue }
@@ -49,14 +53,14 @@ extension RendererPackage {
             modes.formUnion(settings.pins.compactMap(\.renderer))
             // An unavailable environment default falls back at launch. A
             // missing exact release still reserves its pin above.
-            if settings.renderer != .wined3d, selectedID(settings.renderer, pins: settings.rendererPackages) == nil {
-                if let fallback = manifest.adapter.fallbackOrder.first(where: { selectedID($0, pins: settings.rendererPackages) != nil }) {
+            if settings.renderer != .wined3d, selectedID(settings.renderer, pins: pins) == nil {
+                if let fallback = manifest.adapter.fallbackOrder.first(where: { selectedID($0, pins: pins) != nil }) {
                     modes.insert(fallback)
                 }
             } else {
                 modes.insert(settings.renderer)
             }
-            for mode in modes { record(mode, pins: settings.rendererPackages) }
+            for mode in modes { record(mode, pins: pins) }
             // Library choices follow the game across environments. Recommended
             // explicitly clears an environment pin for this one launch.
             for preference in preferences.values {
@@ -100,8 +104,7 @@ extension RendererStore {
         }
 
         if package.isStandard {
-            // Otherwise a remaining older release triggers a fresh download on
-            // the next refresh. New catalog versions still update normally.
+            // Don't immediately suggest reinstalling a deliberately removed version.
             try Data().write(to: removalMarker(package), options: .atomic)
         }
         if let failure = Purge.tree(at: root).first {

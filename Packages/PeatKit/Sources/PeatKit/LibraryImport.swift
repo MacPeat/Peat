@@ -340,6 +340,8 @@ public struct LibraryImport: Sendable {
             }) {
                 settings.engineVersionPinned = true
             }
+            settings.resolvedRendererPackages = InstalledEngine(manifest: item.engine, root: paths.engine(item.engine.id))
+                .automaticRendererPackages()
             Self.rebasePins(&settings, from: [item.source.url, item.prefix], to: final)
             let bottle = Bottle(url: folder, settings: settings)
             try bottle.save()

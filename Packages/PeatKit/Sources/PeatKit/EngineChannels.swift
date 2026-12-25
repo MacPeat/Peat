@@ -6,6 +6,13 @@ import Foundation
 /// installs that get beta builds, and no channel shows it to everyone. Opening a line to players is
 /// then a data change. An unknown channel stays hidden, so a typo cannot hand an engine to everyone.
 public enum EngineChannels {
+    public static func visibleManifests(in catalog: BundledData, defaults: UserDefaults = .standard) -> [EngineManifest] {
+        let beta = defaults.bool(forKey: UpdateChannels.betaDefaultsKey)
+        let preview = defaults.bool(forKey: previewDefaultsKey)
+        let optedIn = Set(defaults.stringArray(forKey: optInDefaultsKey) ?? [])
+        return catalog.engines.filter { visible($0, beta: beta, preview: preview, optedIn: optedIn) }
+    }
+
     public static let preview = "preview"
     public static let beta = "beta"
     /// The UserDefaults key that shows preview engines. No UI on purpose:
