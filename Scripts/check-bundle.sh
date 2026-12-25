@@ -56,6 +56,17 @@ if "$CLI" config home > config.log 2>&1; then exit 1; fi
 grep -qF 'Unset PEAT_HOME' config.log
 "$CLI" engine list --bundled > engines
 test "$(head -1 engines)" = "$ENGINE_ID"
+# The CLI is a symlink outside the app. Repair a manifest-only native engine
+# and check that it links this build's loader even if another Peat is installed.
+native=$(grep -E '^arm64-wine[0-9.]+-r[0-9]+$' engines | tail -1)
+fixture="$PEAT_HOME/engines/$native"
+mkdir -p "$fixture"
+"$CLI" engine manifest "$native" > "$fixture/manifest.json"
+"$CLI" engine list > installed.txt
+test "$fixture/engine/lib/wine/aarch64-unix/wine" -ef "$WINE" || {
+  echo "The linked CLI did not select this app's WineLoader" >&2
+  exit 1
+}
 "$CLI" recipe list > recipes
 for recipe in steam battle-net diablo-iv vcrun2022 dotnet48; do
   grep -Fx "$recipe" recipes

@@ -9,6 +9,18 @@ import CoreServices
 public enum InstalledPeat {
     public static let bundleID = PeatIdentity.bundleID
 
+    /// A command installed as a symlink can have its bin directory as Bundle.main's URL.
+    /// Resolve the executable so Play and the Wine loader use the same copy of Peat.
+    public static func enclosingApp(executable: URL? = Bundle.main.executableURL) -> URL? {
+        guard let executable else { return nil }
+        var directory = executable.resolvingSymlinksInPath().deletingLastPathComponent()
+        while directory.path != "/" {
+            if directory.pathExtension == "app" { return directory }
+            directory.deleteLastPathComponent()
+        }
+        return nil
+    }
+
     public static func apps() -> [URL] {
         var urls = [URL(fileURLWithPath: "/Applications/\(PeatIdentity.name).app"),
                     FileManager.default.homeDirectoryForCurrentUser.appending(path: "Applications/\(PeatIdentity.name).app")]
