@@ -34,9 +34,35 @@ struct GeneralPane: View {
                                      isOn: $achievementPopups, preview: state.previewAchievementPopup)
                 }
                 StoragePreferences()
+                ShortcutFolderPreferences()
                 if let updater { UpdatePreferences(updater: updater) }
             }
             .padding(28)
+        }
+    }
+}
+
+private struct ShortcutFolderPreferences: View {
+    @Environment(AppState.self) private var state
+
+    var body: some View {
+        PreferenceSection(title: L("Mac shortcut folder"),
+                          subtitle: L("New game and launcher shortcuts go here. Existing shortcuts stay where you put them.")) {
+            VStack(alignment: .leading, spacing: 10) {
+                Label {
+                    Text(verbatim: (state.shortcutFolder.path as NSString).abbreviatingWithTildeInPath)
+                        .font(.callout.monospaced()).textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    Image(systemName: "folder").foregroundStyle(PeatTheme.accent)
+                }
+                HStack {
+                    Button(L("Choose folder…")) { state.chooseShortcutFolder() }
+                    Button(L("Use default folder")) { state.shortcutFolderPath = nil }
+                        .disabled(state.shortcutFolderPath == nil)
+                }
+            }
+            .padding(.vertical, 12)
         }
     }
 }

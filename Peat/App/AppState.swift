@@ -764,13 +764,9 @@ final class AppState {
         // before applying a recipe, restarting the client or recording a play.
         if let issue = item.installationIssue { issue.openLauncher(in: self, bottle: found, for: item); return }
         var bottle = found
-        // A recipe whose engine needs a newer macOS than this Mac runs, on every revision the app ships (the arm64 line
-        // needs macOS 26.5, the D3DMetal 4 revisions macOS 27): say so before any question or download. Until 0.10.21
-        // Play offered such an engine on any macOS and nothing stopped its install. An environment already on that
-        // engine plays as it is.
-        if let recipe = gameRecipe(for: item), let id = recipe.engine,
-           let floor = recipe.engineMacOSFloor(bundled: Self.bundledManifests),
-           !(engine(for: bottle).map { EngineManifest.isAtOrAfter(current: $0.manifest.id, wanted: id) } ?? false) {
+        // A higher revision can still lack the components a recipe needs.
+        if let recipe = gameRecipe(for: item),
+           let floor = recipe.macOSAsk(current: engine(for: bottle)?.manifest, bundled: Self.bundledManifests) {
             pendingMacOS = (recipe, floor, item, bottle, renderer)
             return
         }
@@ -1012,7 +1008,7 @@ final class AppState {
         }
     }
 
-    /// Reads each bottle's owned Steam games off the main thread: appinfo.vdf runs to megabytes
+    /// Reads each bottle’s owned Steam games off the main thread. The app database runs to megabytes
     /// on a large library. Only a full refresh does this; the library changes rarely.
     func steamOwnedRefresh() {
         let bottles = self.bottles
@@ -1451,6 +1447,14 @@ final class AppState {
         engines = (try? engineStore.installedEngines()) ?? []
         lsfgShimDirs = Dictionary(engines.compactMap { e in e.resolveLsfgShimDir().map { (e.id, $0) } }, uniquingKeysWith: { a, _ in a })
         bottles = (try? bottleStore.list()) ?? []
+        let pins = Set(bottles.flatMap { bottle in
+            bottle.settings.pins.map { PlayLink.Target.pin(bottle: bottle.name, id: $0.id).libraryID }
+        })
+        if pins != shortcutPins {
+            shortcutPins = pins
+            shortcuts = shortcuts.filter { $0.key == $0.value.libraryID }
+            refreshShortcutIndex()
+        }
         damagedBottles = (try? bottleStore.damaged()) ?? []
         needsOnboarding = engines.isEmpty && homeUnavailable == nil   // an unplugged drive is not a first run
         rosettaInstalled = Self.rosettaWorks()
@@ -2596,16 +2600,78 @@ final class AppState {
         }
     }
 
-    /// Creates a game shortcut for the current edition and reveals it in Finder.
+    private static let shortcutFolderKey = "shortcutFolder"
+    var shortcutFolderPath = UserDefaults.standard.string(forKey: AppState.shortcutFolderKey) {
+        didSet {
+            let defaults = UserDefaults.standard
+            var previous = defaults.stringArray(forKey: Self.previousShortcutFoldersKey) ?? []
+            if let oldValue, !previous.contains(oldValue) { previous.append(oldValue) }
+            defaults.set(previous, forKey: Self.previousShortcutFoldersKey)
+            defaults.set(shortcutFolderPath, forKey: Self.shortcutFolderKey)
+            refreshShortcutIndex()
+        }
+    }
+    private static let previousShortcutFoldersKey = "previousShortcutFolders"
+    var shortcutFolder: URL {
+        shortcutFolderPath.map { URL(fileURLWithPath: $0, isDirectory: true) } ?? MacAppStub.folder()
+    }
+    private var shortcutFolders: [URL] {
+        let previous = UserDefaults.standard.stringArray(forKey: Self.previousShortcutFoldersKey) ?? []
+        var seen: Set<String> = []
+        return ([shortcutFolder, MacAppStub.folder()] + previous.map { URL(fileURLWithPath: $0, isDirectory: true) })
+            .filter { seen.insert($0.standardizedFileURL.path).inserted }
+    }
+    private let shortcutQueue = DispatchQueue(label: "\(PeatIdentity.bundleID).shortcuts", qos: .userInitiated)
+    private var shortcuts: [String: MacAppStub.Shortcut] = [:]
+    private var shortcutPins: Set<String> = []
+    private var removingShortcuts: Set<URL> = []
+
+    init() { refreshShortcutIndex() }
+
+    func refreshShortcutIndex() {
+        let folders = shortcutFolders, pins = shortcutPins
+        shortcutQueue.async {
+            let index = MacAppStub.index(in: folders, currentPins: pins)
+            DispatchQueue.main.async {
+                if self.shortcutPins == pins { self.shortcuts = index }
+            }
+        }
+    }
+
+    func chooseShortcutFolder() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true; panel.canChooseFiles = false; panel.canCreateDirectories = true
+        panel.directoryURL = shortcutFolder
+        panel.prompt = L("Use this folder")
+        panel.message = L("Choose where Peat creates new Mac shortcuts.")
+        if panel.runModal() == .OK, let url = panel.url { shortcutFolderPath = url.path }
+    }
+
+    func hasMacApp(libraryID: String) -> Bool {
+        guard let shortcut = shortcuts[libraryID] else { return false }
+        return !removingShortcuts.contains(shortcut.app)
+    }
+
     func makeMacApp(for item: LibraryItem) {
         guard let target = PlayLink.target(for: item) else { return }
+        writeMacApp(title: item.title, target: target,
+                    cover: coverStore.coverURL(for: item.id) ?? item.artworkTall, icon: programIcon(for: item))
+    }
+
+    private func writeMacApp(title: String, target: PlayLink.Target, cover: URL?, icon: URL? = nil) {
         let url = PlayLink.url(for: target, token: PlayLink.token(in: paths))
-        let cover = coverStore.coverURL(for: item.id) ?? item.artworkTall
-        do {
-            let app = try MacAppStub.write(title: item.title, libraryID: item.id, url: url, cover: cover, icon: programIcon(for: item))
-            appendLog("made \(app.lastPathComponent) in ~/Applications/\(PeatIdentity.name)")
-            NSWorkspace.shared.activateFileViewerSelecting([app])
-        } catch { fail(error) }
+        let folder = shortcutFolder, others = Array(shortcutFolders.dropFirst()), pins = shortcutPins
+        shortcutQueue.async {
+            do {
+                let app = try MacAppStub.write(title: title, libraryID: target.libraryID, url: url, cover: cover,
+                                               icon: icon, in: folder, otherFolders: others, currentPins: pins)
+                DispatchQueue.main.async {
+                    self.refreshShortcutIndex()
+                    self.appendLog("made shortcut at \(app.path)")
+                    NSWorkspace.shared.activateFileViewerSelecting([app])
+                }
+            } catch { DispatchQueue.main.async { self.fail(error) } }
+        }
     }
 
     /// The program an item runs: the largest .exe in a Steam or Epic game's folder, a pin's own.
@@ -2765,21 +2831,30 @@ final class AppState {
     /// A Mac app for a launcher (Steam, Epic, …) that opens it, installing it first if needed
     /// (issue #53). Peat's own icon stands in for a cover.
     func makeMacApp(forLauncher id: String, short: String) {
-        let url = PlayLink.url(for: .launcher(id: id), token: PlayLink.token(in: paths))
         let icon = Bundle.main.url(forResource: "AppIcon", withExtension: "png")
-        do {
-            let app = try MacAppStub.write(title: short, libraryID: "launcher:\(id)", url: url, cover: icon)
-            appendLog("made \(app.lastPathComponent) in ~/Applications/\(PeatIdentity.name)")
-            NSWorkspace.shared.activateFileViewerSelecting([app])
-        } catch { fail(error) }
+        writeMacApp(title: short, target: .launcher(id: id), cover: icon)
     }
 
     /// Trashes the Mac app for a game or a launcher (issue #97).
-    func removeMacApp(title: String) {
-        do {
-            try MacAppStub.remove(for: title)
-            appendLog("removed the Mac app for \(title) from ~/Applications/\(PeatIdentity.name)")
-        } catch { fail(error) }
+    func removeMacApp(libraryID: String) {
+        guard let shortcut = shortcuts[libraryID], removingShortcuts.insert(shortcut.app).inserted else { return }
+        shortcutQueue.async {
+            do {
+                let removed = try MacAppStub.remove(libraryID: shortcut.libraryID, at: shortcut.app)
+                DispatchQueue.main.async {
+                    self.shortcuts = self.shortcuts.filter { $0.value.app != shortcut.app }
+                    self.removingShortcuts.remove(shortcut.app)
+                    if removed { self.appendLog("removed shortcut at \(shortcut.app.path)") }
+                    self.refreshShortcutIndex()
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    self.removingShortcuts.remove(shortcut.app)
+                    self.refreshShortcutIndex()
+                    self.fail(error)
+                }
+            }
+        }
     }
 
     /// Opens Wine's Add/Remove Programs in the environment, the way to uninstall a Windows
@@ -5950,7 +6025,7 @@ final class AppState {
             guard let appID = item.steamAppID,
                   let root = (bottles.first { $0.name == item.bottleName } ?? defaultBottle).flatMap(SteamLibrary.steamRoot(of:)) else { return nil }
             estimate = await Task.detached { () -> DownloadEstimate? in
-                guard let app = (try? SteamAppInfo.read(root.appending(path: "appcache/appinfo.vdf"), only: [appID]))?[appID] else { return nil }
+                guard let app = (try? SteamAppInfo.read(steamRoot: root, only: [appID]))?[appID] else { return nil }
                 return SteamDownloadSize.estimate(appID: appID, app: app, packages: SteamPackageInfo.read(steamRoot: root), mac: mac)
             }.value
         default:

@@ -943,6 +943,14 @@ public extension Recipe {
         return revisions.contains { $0.runs(onMacOS: macOS) } ? nil : wanted.minMacOS
     }
 
+    /// Check the macOS floor before offering an engine download. A newer revision may lack
+    /// a required component, while Peat's modular Wine can provide it through a renderer package.
+    func macOSAsk(current: EngineManifest?, bundled: [EngineManifest], macOS: String = EngineManifest.currentMacOS) -> String? {
+        guard let floor = engineMacOSFloor(bundled: bundled, macOS: macOS) else { return nil }
+        guard let current, let id = engine, let wanted = bundled.first(where: { $0.id == id }) else { return floor }
+        return EngineManifest.satisfies(current: current, wanted: wanted) ? nil : floor
+    }
+
     /// The engine this recipe names when no manifest this build ships carries it and the
     /// environment is not already on it or a later revision of its line: the fix reached the
     /// database before the Peat that ships its engine (The Last Flame's r11 pin,

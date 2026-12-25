@@ -234,6 +234,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationDidBecomeActive(_ notification: Notification) {
+        appState?.refreshShortcutIndex()
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         appState?.stopEpicInstall()
         appState?.stopGOGInstall()

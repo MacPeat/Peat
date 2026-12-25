@@ -18,11 +18,21 @@ OUT="$ROOT/private/launch-window-smoke"; mkdir -p "$OUT"
 pid(){ echo "$test_pid"; }
 stop_test(){ kill "$test_pid" 2>/dev/null || true; }
 wins(){ osascript -e "tell application \"System Events\" to tell (first process whose unix id is $(pid)) to get name of every window" 2>/dev/null | tr -d '\n'; }
+# A busy Mac can take longer than the old fixed delay to restore the library.
+wait_for_main_window(){
+  local i
+  for ((i=0; i<20; i++)); do
+    kill -0 "$test_pid" 2>/dev/null || return 1
+    sleep 1
+    wins | grep -Fq "$NAME" && return 0
+  done
+  return 1
+}
 record(){
   jq -n --argjson passed "$1" --arg windows "$2" --arg date "$(date +%F)" \
     '{$passed,$date,epoch:(now|floor),$windows}' > "$OUT/latest.json"
 }
-"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; sleep 6
+"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; wait_for_main_window
 osascript -e "tell application \"System Events\" to set frontmost of (first process whose unix id is $(pid)) to true" >/dev/null 2>&1; sleep 1
 echo "after launch:        $(wins)"
 # Every step below goes through System Events, which answers with nothing for every app when
@@ -52,7 +62,7 @@ osascript -e "tell application \"System Events\" to tell (first process whose un
 echo "after closing main:  $(wins)"
 menu "Quit $NAME"; sleep 3
 stop_test; sleep 1
-"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; sleep 7
+"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; wait_for_main_window
 w=$(wins); echo "after relaunch:      $w"
 if ! echo "$w" | grep -Fq "$NAME"; then
   stop_test
@@ -66,7 +76,7 @@ osascript -e "tell application \"System Events\" to tell (first process whose un
 echo "settings only again: $(wins)"
 menu "Quit and Keep Windows"; sleep 3
 stop_test; sleep 1
-"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; sleep 7
+"$BIN" -PeatLanguage en >/dev/null 2>&1 & test_pid=$!; wait_for_main_window
 w=$(wins); echo "after kept relaunch: $w"
 # A plain quit with the main window open discards the kept state, so the next launch of any
 # Peat on this Mac (the installed one too) starts clean.

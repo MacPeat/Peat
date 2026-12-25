@@ -823,6 +823,24 @@
         }
       }
     },
+    "Choose folder…" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisir un dossier…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择文件夹…"
+          }
+        }
+      }
+    },
     "Choose one or more entries from this engine manifest." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -909,6 +927,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择版本…"
+          }
+        }
+      }
+    },
+    "Choose where Peat creates new Mac shortcuts." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez où Peat crée les nouveaux raccourcis Mac."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择 Peat 创建新 Mac 快捷方式的位置。"
           }
         }
       }
@@ -1233,6 +1269,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建 APFS 副本"
+          }
+        }
+      }
+    },
+    "Creates a Mac app with this game's icon in your shortcut folder. Open it from the Dock, Spotlight or Launchpad to start the game without opening Peat first." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crée une app Mac avec l’icône du jeu dans votre dossier de raccourcis. Ouvrez-la depuis le Dock, Spotlight ou le Launchpad pour lancer le jeu sans ouvrir Peat au préalable."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在快捷方式文件夹中创建一个带有此游戏图标的 Mac 应用。你可以从程序坞、聚焦或启动台直接启动游戏，无需先打开 Peat。"
           }
         }
       }
@@ -1849,6 +1903,24 @@
         }
       }
     },
+    "Mac shortcut folder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dossier des raccourcis Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mac 快捷方式文件夹"
+          }
+        }
+      }
+    },
     "MetalVR stopped unexpectedly. Check the headset connection and close any other VR server. See %@ for details." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
@@ -1935,6 +2007,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "64 位 Windows 注册表缺失或不兼容。"
+          }
+        }
+      }
+    },
+    "New game and launcher shortcuts go here. Existing shortcuts stay where you put them." : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouveaux raccourcis de jeux et de lanceurs sont créés ici. Les raccourcis existants restent en place."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新的游戏和启动器快捷方式会存放在这里。已有的快捷方式会保留在原处。"
           }
         }
       }
@@ -3681,6 +3771,42 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此配方将仅对此游戏使用 %@"
+          }
+        }
+      }
+    },
+    "Update the Mac app" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre à jour l’app Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更新 Mac 应用"
+          }
+        }
+      }
+    },
+    "Use default folder" : {
+      "extractionState" : "manual",
+      "generatesSymbol" : false,
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser le dossier par défaut"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认文件夹"
           }
         }
       }
@@ -6291,24 +6417,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 有更新的预览版引擎"
-          }
-        }
-      }
-    },
-    "A real app in ~/Applications/%@ with the game's own icon, for the Dock, Spotlight or Launchpad. It starts the game without opening Peat first." : {
-      "extractionState" : "manual",
-      "generatesSymbol" : false,
-      "localizations" : {
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Une vraie app dans ~/Applications/%@ avec l’icône du jeu, pour le Dock, Spotlight ou Launchpad. Elle lance le jeu sans ouvrir Peat d’abord."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在 ~/Applications/%@ 中生成带有该游戏图标的真正 Mac 应用，可放入程序坞、聚焦搜索或启动台。点击即可直接启动游戏，无需先打开 Peat。"
           }
         }
       }
@@ -14239,20 +14347,20 @@
         }
       }
     },
-    "Moves this game's Mac app in ~/Applications/%@ to the Trash." : {
+    "Moves this game's Mac shortcut to the Trash." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Place l’app Mac de ce jeu (dans ~/Applications/%@) dans la corbeille."
+            "value" : "Place le raccourci Mac de ce jeu dans la corbeille."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "将此游戏位于 ~/Applications/%@ 中的 Mac 应用移至废纸篓。"
+            "value" : "将该游戏的 Mac 快捷方式移到废纸篓。"
           }
         }
       }
