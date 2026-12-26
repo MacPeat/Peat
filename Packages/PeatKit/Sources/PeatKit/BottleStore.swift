@@ -155,7 +155,9 @@ public struct BottleStore: Sendable {
         var settings = BottleSettings(name: name, engineID: engine.id)
         settings.engineVersionPinned = pinEngineVersion
         settings.resolvedRendererPackages = engine.automaticRendererPackages()
-        settings.rendererPackages = pins
+        // A selected version is eligible for proposals. Only an explicit
+        // Keep This Version action suppresses them.
+        for (key, id) in pins { settings.resolvedRendererPackages?[key] = id }
         settings.renderer = renderer ?? Renderer.defaultMode(for: engine)
         settings.rendererExplicit = renderer != nil
         settings.windowsVersion = windowsVersion
@@ -533,7 +535,7 @@ public struct BottleStore: Sendable {
                                      progress: DownloadProgress? = nil) async throws {
         let store = RendererStore(paths: paths)
         let engine = try EngineStore(paths: paths).engine(reviewed.settings.engineID)
-        func checkedBottle() throws -> Bottle {
+        func checkedBottle() throws -> (Bottle, [RendererPackage]) {
             try Task.checkCancellation()
             let bottle = try get(reviewed.name)
             try bottle.requireMetalVRStopped()
@@ -545,15 +547,16 @@ public struct BottleStore: Sendable {
                   updates.map(\.id) == packages.map(\.id) else {
                 throw PeatError.failed(L10n.translate("The engine changed. Review the current version and try again."))
             }
-            return bottle
+            return (bottle, updates)
         }
-        _ = try checkedBottle()
-        for package in packages {
+        let (_, reviewedPackages) = try checkedBottle()
+        for package in reviewedPackages {
             try await store.install(package, progress: progress)
         }
-        var bottle = try checkedBottle()
-        for package in packages {
-            bottle.settings.resolvedRendererPackages?[package.mode.rawValue] = package.id
+        let (current, updates) = try checkedBottle()
+        var bottle = current
+        for package in updates {
+            bottle.settings.setRendererDefault(package.id, for: package.mode)
         }
         try bottle.save()
     }

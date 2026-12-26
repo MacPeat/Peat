@@ -632,11 +632,20 @@ public enum EnvironmentFit {
 public struct RendererPreference: Equatable, Sendable {
     public enum Version: Codable, Equatable, Sendable {
         case recommended
+        /// A version chosen for one installation, still eligible for later updates.
+        case selected(String)
         case pinned(String)
 
         public var packageID: String? {
-            if case let .pinned(id) = self { return id }
-            return nil
+            switch self {
+            case .recommended: nil
+            case let .selected(id), let .pinned(id): id
+            }
+        }
+
+        public var isKept: Bool {
+            if case .pinned = self { return true }
+            return false
         }
     }
 

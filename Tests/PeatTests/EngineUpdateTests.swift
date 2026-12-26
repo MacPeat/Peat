@@ -172,4 +172,241 @@ final class EngineUpdateTests: XCTestCase {
         XCTAssertEqual(bottle.rendererPackages["dxmt"], current)
         XCTAssertTrue(bottle.settings.engineVersionPinned)
     }
+
+    private func group(_ mode: Renderer, _ engine: InstalledEngine) throws -> RendererVersionGroup {
+        let catalog = try renderers.availablePackages()
+        let installed = Set(catalog.filter(renderers.installed).map(\.id))
+        return try XCTUnwrap(engine.manifest.rendererVersionGroups(in: catalog, installed: installed).first { $0.id == mode })
+    }
+
+    private func game(_ id: String, _ mode: Renderer? = .dxmt) -> RendererGame {
+        RendererGame(id: id, name: id, mode: mode, legacy: LibraryStore(paths: paths).rendererPreferences()[id])
+    }
+
+    func testGameThenEnvironmentUpdateIncludingTwoCopiesAndKeptVersions() async throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552", metal = "d3dmetal-4.0b3"
+        try stage(old, metal)
+        let engine = try fixture("Games")
+        _ = try fixture("Other")
+        _ = try bottles.list()
+        let before = try bottles.get("Games")
+        try stage(latest, "d3dmetal-4.0b4")
+        let versions = try group(.dxmt, engine)
+        let store = LibraryStore(paths: paths)
+        store.setRendererOverride(.dxmt, for: "steam:3", version: .pinned(old))
+        let games = [game("steam:1"), game("steam:2"), game("steam:3"), game("steam:4", .d3dmetal), game("steam:5", nil)]
+        let change = try XCTUnwrap(RendererChange(in: before, group: versions, games: games,
+                                                 game: games[0], action: .update, store: renderers))
+        XCTAssertEqual(change.affected.map(\.id), ["steam:1"])
+        XCTAssertNil(games[0].graphics(in: change.after).mode, "Automatic must remain Automatic")
+        XCTAssertEqual(games[0].graphics(in: change.after).versions["dxmt"], .selected(latest))
+        XCTAssertEqual(try bottles.get("Games").rendererPackages["dxmt"], old, "Review must have no side effects")
+        try await bottles.applyRendererChange(change)
+        let one = try bottles.get("Games")
+        XCTAssertEqual(one.settings.engineID, before.settings.engineID)
+        XCTAssertEqual(one.rendererPackages["dxmt"], old)
+        let launch = one.applying(games[0].graphics(in: one.settings))
+        XCTAssertEqual(engine.selecting(launch.rendererPackages).selectedPackage(for: .dxmt)?.id, latest)
+        XCTAssertEqual(games[0].package(in: try bottles.get("Other").settings), old)
+        XCTAssertNil(RendererChange(in: one, group: versions, games: games, game: games[0], action: .update, store: renderers))
+        XCTAssertNil(RendererChange(in: one, group: versions, games: games, game: games[2], action: .update, store: renderers))
+        XCTAssertThrowsError(try renderers.remove(latest), "Protect an accepted game-only update")
+        let all = try XCTUnwrap(RendererChange(in: one, group: versions, games: games, action: .update, store: renderers))
+        XCTAssertEqual(all.affected.map(\.id), ["steam:2"])
+        try await bottles.applyRendererChange(all)
+        let updated = try bottles.get("Games")
+        XCTAssertEqual(updated.settings.engineID, before.settings.engineID)
+        XCTAssertEqual(updated.rendererPackages["dxmt"], latest)
+        XCTAssertEqual(updated.rendererPackages["d3dmetal"], metal)
+        XCTAssertNil(games[0].graphics(in: updated.settings).versions["dxmt"])
+        XCTAssertEqual(games[2].package(in: updated.settings), old)
+        XCTAssertNil(RendererChange(in: updated, group: versions, games: games, action: .update, store: renderers))
+        XCTAssertEqual(try bottles.get("Other").rendererPackages, before.rendererPackages)
+    }
+
+    func testCatchUpOneOlderGameWhenDefaultIsCurrentAndKeepIsSeparate() async throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552"
+        try stage(old, latest)
+        let engine = try fixture("Games")
+        let versions = try group(.dxmt, engine)
+        let users = [game("steam:1"), game("steam:2")]
+        let start = try bottles.get("Games")
+        let pick = try XCTUnwrap(RendererChange(in: start, group: versions, games: users, game: users[0],
+                                               action: .choose(old), store: renderers))
+        try await bottles.applyRendererChange(pick)
+        var bottle = try bottles.get("Games")
+        XCTAssertEqual(users[0].graphics(in: bottle.settings).versions["dxmt"], .selected(old))
+        let update = try XCTUnwrap(RendererChange(in: bottle, group: versions, games: users, action: .update, store: renderers))
+        XCTAssertEqual(update.affected, [users[0]])
+        bottle.settings.chooseGameVersion(old, for: .dxmt, itemID: users[0].id, legacy: nil, keep: true)
+        try bottle.save()
+        XCTAssertNil(RendererChange(in: bottle, group: versions, games: users, action: .update, store: renderers))
+        do {
+            try await bottles.applyRendererChange(update)
+            XCTFail("An out-of-date review changed a kept version")
+        } catch PeatError.failed {}
+        bottle.settings.chooseGameVersion(old, for: .dxmt, itemID: users[0].id, legacy: nil, keep: false)
+        XCTAssertEqual(users[0].package(in: bottle.settings), old)
+        bottle.settings.keepRenderer(true, for: .dxmt, current: latest)
+        XCTAssertNil(RendererChange(in: bottle, group: versions, games: users, game: users[0], action: .update, store: renderers))
+        bottle.settings.keepRenderer(false, for: .dxmt, current: latest)
+        bottle.settings.engineVersionPinned = true
+        XCTAssertNil(RendererChange(in: bottle, group: versions, games: users, action: .update, store: renderers))
+        XCTAssertNil(RendererChange(in: bottle, group: versions, games: users, game: users[0], action: .update, store: renderers))
+        bottle.settings.engineVersionPinned = false
+        try bottle.save()
+        let follow = try XCTUnwrap(RendererChange(in: bottle, group: versions, games: users, game: users[0],
+                                                   action: .inherit, store: renderers))
+        try await bottles.applyRendererChange(follow)
+        XCTAssertNil(users[0].graphics(in: try bottles.get("Games").settings).versions["dxmt"])
+    }
+
+    func testEngineSetupMatchesReviewAndPreservesExplicitHolds() throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552", metal = "d3dmetal-4.0b3"
+        try stage(old, metal)
+        let previous = try fixture("Games", id: "x64-crossover26.3-r39")
+        let target = try fixture("Other", id: "x64-crossover26.3-r40")
+        var settings = try bottles.get("Games").settings
+        settings.keepRenderer(true, for: .d3dmetal, current: metal)
+        settings.chooseGameVersion(old, for: .dxmt, itemID: "steam:1", legacy: nil, keep: true)
+        settings.chooseGameVersion(latest, for: .dxmt, itemID: "steam:2", legacy: nil)
+        let plan = try target.rendererSetup(from: settings)
+        XCTAssertEqual(plan.after.defaultPackage(for: .dxmt), latest)
+        XCTAssertEqual(plan.after.defaultPackage(for: .d3dmetal), metal)
+        XCTAssertEqual(game("steam:1").package(in: plan.after), old)
+        XCTAssertEqual(game("steam:2").package(in: plan.after), latest)
+        XCTAssertNil(game("steam:2").graphics(in: plan.after).versions["dxmt"])
+        XCTAssertThrowsError(try settings.selectEngine(target, reviewed: plan), "Required packages are not staged yet")
+        XCTAssertEqual(settings.engineID, previous.id)
+        for package in plan.packages { try stage(package.id) }
+        var changed = settings
+        changed.engineVersionPinned = true
+        XCTAssertThrowsError(try changed.selectEngine(target, reviewed: plan))
+        XCTAssertEqual(changed.engineID, previous.id)
+        try settings.selectEngine(target, reviewed: plan)
+        XCTAssertEqual(settings.resolvedRendererPackages, plan.after.resolvedRendererPackages)
+        XCTAssertEqual(settings.gameGraphics, plan.after.gameGraphics)
+        XCTAssertEqual(settings.rendererPackages, plan.after.rendererPackages)
+        XCTAssertFalse(settings.engineVersionPinned)
+        settings.selectEngine(previous, pinned: false)
+        XCTAssertFalse(settings.engineVersionPinned)
+        XCTAssertEqual(game("steam:1").package(in: settings), old)
+    }
+
+    func testReleasingAnOldEnvironmentHoldDoesNotDowngradeRecommendedGames() async throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552"
+        try stage(old, latest)
+        let engine = try fixture("Games")
+        let library = LibraryStore(paths: paths)
+        library.setRendererOverride(.dxmt, for: "steam:1", version: .recommended)
+        let legacy = library.rendererPreferences()
+        var bottle = try bottles.get("Games")
+        bottle.settings.rendererPackages["dxmt"] = old
+        XCTAssertEqual(game("steam:1").package(in: bottle.settings), latest)
+        bottle.settings.keepRenderer(false, for: .dxmt, current: old, legacy: legacy)
+        try bottle.save()
+        let current = try bottles.get("Games")
+        XCTAssertEqual(game("steam:1").package(in: current.settings), latest)
+        XCTAssertEqual(game("steam:2").package(in: current.settings), old)
+        let update = try XCTUnwrap(RendererChange(in: current, group: try group(.dxmt, engine),
+                                                  games: [game("steam:1"), game("steam:2")], action: .update, store: renderers))
+        XCTAssertEqual(update.affected.map(\.id), ["steam:2"])
+        try await bottles.applyRendererChange(update)
+        XCTAssertEqual(game("steam:2").package(in: try bottles.get("Games").settings), latest)
+    }
+
+    func testManualDefaultOnlyChangesFollowersAndKeepsOtherModesInTheSameGame() async throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552", metal = "d3dmetal-4.0b3"
+        try stage(old, latest, metal)
+        let engine = try fixture("Games")
+        let users = [game("steam:1"), game("steam:2")]
+        var bottle = try bottles.get("Games")
+        bottle.settings.chooseGameVersion(latest, for: .dxmt, itemID: "steam:1", legacy: nil, keep: true)
+        bottle.settings.chooseGameVersion(metal, for: .d3dmetal, itemID: "steam:1", legacy: nil, keep: true)
+        var graphics = users[0].graphics(in: bottle.settings)
+        graphics.mode = .dxmt
+        bottle.settings.setGraphics(graphics, for: "steam:1")
+        try bottle.save()
+        let change = try XCTUnwrap(RendererChange(in: bottle, group: try group(.dxmt, engine), games: users,
+                                                  action: .choose(old), store: renderers))
+        XCTAssertEqual(change.affected, [users[1]])
+        try await bottles.applyRendererChange(change)
+        let saved = try bottles.get("Games")
+        XCTAssertEqual(saved.rendererPackages["dxmt"], old)
+        XCTAssertNil(saved.settings.rendererPackages["dxmt"])
+        XCTAssertEqual(saved.applying(users[0].graphics(in: saved.settings)).rendererPackages["dxmt"], latest)
+        XCTAssertEqual(users[0].graphics(in: saved.settings).versions["d3dmetal"], .pinned(metal))
+        XCTAssertEqual(users[0].graphics(in: saved.settings).mode, .dxmt)
+        XCTAssertNotNil(RendererChange(in: saved, group: try group(.dxmt, engine), games: users, action: .update, store: renderers))
+    }
+
+    func testReviewRechecksGameScopeAfterStagingAndPreservesUnrelatedEdits() async throws {
+        let old = "dxmt-a444716", latest = "dxmt-331c552"
+        try stage(old)
+        let engine = try fixture("Games")
+        let source = try bottles.get("Games")
+        let games = [game("steam:1")]
+        let change = try XCTUnwrap(RendererChange(in: source, group: try group(.dxmt, engine), games: games,
+                                                  action: .update, store: renderers))
+        // Another environment downloads the package without accepting it here.
+        try stage(latest)
+        let original = try Data(contentsOf: source.settingsURL)
+        do {
+            try await bottles.applyRendererChange(change, stillCurrent: { false })
+            XCTFail("The set of games changed while downloading")
+        } catch PeatError.failed {}
+        XCTAssertEqual(try Data(contentsOf: source.settingsURL), original)
+        let store = LibraryStore(paths: paths)
+        store.setRendererOverride(.dxmt, for: "steam:1", version: .pinned(old))
+        do {
+            try await bottles.applyRendererChange(change)
+            XCTFail("A legacy game preference changed while reviewing")
+        } catch PeatError.failed {}
+        XCTAssertEqual(try Data(contentsOf: source.settingsURL), original)
+        store.setRendererOverride(nil, for: "steam:1")
+        var otherEdit = source
+        otherEdit.settings.fpsCap = 72
+        try otherEdit.save()
+        try await bottles.applyRendererChange(change)
+        let current = try bottles.get("Games")
+        XCTAssertEqual(current.rendererPackages["dxmt"], latest)
+        XCTAssertEqual(current.settings.fpsCap, 72)
+    }
+
+    func testScopedChoicesSurviveRenameAndMoveWithAnEpicInstallation() throws {
+        _ = try fixture("Before")
+        _ = try fixture("Other")
+        let uuid = UUID()
+        let old = "pin:Before:\(uuid)"
+        var bottle = try bottles.get("Before")
+        bottle.settings.chooseGameVersion("dxmt-a444716", for: .dxmt, itemID: old, legacy: nil, keep: true)
+        bottle.settings.chooseGameVersion("d3dmetal-4.0b3", for: .d3dmetal, itemID: "epic:game", legacy: nil)
+        try bottle.save()
+        let renamed = try bottles.rename("Before", to: "After")
+        XCTAssertEqual(renamed.settings.graphics(for: "pin:After:\(uuid)", legacy: nil).versions["dxmt"], .pinned("dxmt-a444716"))
+        XCTAssertNil(try bottles.get("Other").settings.gameGraphics["epic:game"])
+        try bottles.moveGameGraphics("epic:game", from: renamed.name, to: "Other")
+        XCTAssertNil(try bottles.get(renamed.name).settings.gameGraphics["epic:game"])
+        XCTAssertEqual(try bottles.get("Other").settings.gameGraphics["epic:game"]?.versions["d3dmetal"], .selected("d3dmetal-4.0b3"))
+    }
+
+    func testAutomaticChoiceUsesTheGameRecommendationAcrossLaunchers() throws {
+        let row = try JSONDecoder().decode(GameDBEntry.self, from: Data(#"{"id":"test","title":"Test","status":"community","renderer":"d3dmetal"}"#.utf8))
+        let vulkan = try JSONDecoder().decode(GameDBEntry.self, from: Data(#"{"id":"test","title":"Test","status":"community","renderer":"d3dmetal","nativeVulkan":true}"#.utf8))
+        var settings = BottleSettings(name: "Games", engineID: "wine")
+        settings.renderer = .dxmt
+        var graphics = GameGraphics()
+        graphics.versions["d3dmetal"] = .selected("d3dmetal-4.0b4")
+        let recommended = graphics.renderer(in: settings, entry: row)
+        XCTAssertNil(recommended.request)
+        XCTAssertEqual(recommended.chosen, .d3dmetal)
+        XCTAssertEqual(settings.package(for: recommended.chosen, game: graphics), "d3dmetal-4.0b4")
+        settings.rendererExplicit = true
+        XCTAssertEqual(graphics.renderer(in: settings, entry: row).chosen, .dxmt)
+        XCTAssertEqual(graphics.renderer(in: settings, entry: row, recipe: .dxvk).chosen, .dxvk)
+        graphics.mode = .d3dmetal
+        XCTAssertEqual(graphics.renderer(in: settings, entry: row, recipe: .dxvk).chosen, .d3dmetal)
+        XCTAssertEqual(graphics.renderer(in: settings, entry: row, requested: .wined3d).chosen, .wined3d)
+        XCTAssertEqual(graphics.renderer(in: settings, entry: vulkan).chosen, .dxmt)
+    }
 }

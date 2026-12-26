@@ -25,6 +25,7 @@ public struct RendererStore: PackageStore {
         }
         for bottle in try BottleStore(paths: paths).list(persistUpdates: false) {
             ids.formUnion(bottle.settings.rendererPackages.values)
+            ids.formUnion(bottle.settings.gamePackageIDs)
             ids.formUnion((bottle.settings.resolvedRendererPackages ?? [:]).values)
         }
         ids.formUnion(LibraryStore(paths: paths).rendererPreferences().values.compactMap { $0.version?.packageID })

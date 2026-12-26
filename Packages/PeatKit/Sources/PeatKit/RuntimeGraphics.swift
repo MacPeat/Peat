@@ -58,7 +58,7 @@ extension InstalledEngine {
             guard package.isStandard, !package.isInstalledOnly, settings.rendererPackages[key] == nil,
                   let previous = resolver.select(package.mode, pin: settings.resolvedRendererPackages?[key],
                                                  installed: installed.contains),
-                  previous.id != package.id else { return false }
+                  !previous.requiresPin, previous.id != package.id else { return false }
             return installed.contains(package.id) || !FileManager.default.fileExists(atPath: rendererStore.removalMarker(package).path)
         }
     }

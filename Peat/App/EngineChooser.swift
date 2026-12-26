@@ -94,58 +94,17 @@ struct EngineChooser: View {
     }
 }
 
-struct EnvironmentEnginePicker: View {
-    @Environment(AppState.self) private var state
-    let bottle: Bottle
-    var isGame = false
-    @State private var choosing = false
-
-    var body: some View {
-        let id = bottle.settings.engineID
-        let menu = state.engineMenu(currentID: id)
-        let warning = L("Changing the engine affects every program in this environment. You’ll review the switch before anything changes.")
-        let name = menu?.assignmentLabel ?? id
-        VStack(alignment: .leading, spacing: isGame ? 4 : 0) {
-            if isGame {
-                HStack(spacing: 12) {
-                    Text(verbatim: name).font(.callout).fixedSize(horizontal: false, vertical: true)
-                    Button(L("Change…")) { choosing = true }
-                        .controlSize(.small).fixedSize()
-                        .accessibilityLabel(L("Choose an engine"))
-                        .accessibilityValue(name)
-                        .disabled(state.busy || menu?.groups.isEmpty != false)
-                        .help(warning)
-                }
-            } else {
-                Button { choosing = true } label: {
-                    SettingsRowLabel(title: L("Engine"), symbol: "gearshape.2", value: name, valueColor: PeatTheme.accent)
-                }
-                .buttonStyle(.plain)
-                .disabled(state.busy || menu?.groups.isEmpty != false)
-                .help(warning)
-            }
-            if let current = menu?.current, current.missing {
-                Button(L("Install Again")) { state.reinstallEngine(id) }
-                    .disabled(state.busy || !current.supported)
-                    .frame(maxWidth: .infinity, alignment: isGame ? .leading : .trailing)
-                    .padding(.bottom, isGame ? 0 : 8)
-            } else if let menu {
-                EnvironmentEngineUpdates(bottle: bottle, menu: menu)
-                    .padding(.leading, isGame ? 0 : 30)
-                    .padding(.bottom, isGame ? 0 : 12)
-            }
-            if isGame {
-                Text(warning).font(.caption).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .sheet(isPresented: $choosing) {
-            if let menu { ChangeEngineSheet(menu: menu, bottleName: bottle.name) }
-        }
-    }
-}
-
 extension EngineMenu {
+    /// Use the same family and revision for current and previous builds.
+    /// CPU variants still need a distinguishing label.
+    var versionLabel: String? {
+        guard let current, let currentName else { return nil }
+        if current.custom { return current.displayName }
+        let family = familyGroup(for: current.id)
+        return [currentName, (family?.variants.count ?? 0) > 1 ? current.cpuName : nil, current.revisionLabel]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
     var assignmentLabel: String? {
         guard let buildLabel else { return nil }
         return current?.missing == true ? "\(buildLabel) · \(L("Missing"))" : buildLabel

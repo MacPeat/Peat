@@ -195,6 +195,7 @@ final class AppState {
     /// A game that ran, badly by the player's account, with another mode to try next time (the
     /// guided renderer trial, ux-plan item 1). One click sets it for this game only.
     struct RendererTrial {
+        let bottleName: String
         let itemID: String
         let title: String
         let current: Renderer
@@ -204,7 +205,6 @@ final class AppState {
 
     /// Graphics modes chosen per game (library id), the store's copy for the views.
     var libraryOverrides: [String: RendererPreference] = [:]
-    func rendererOverride(for item: LibraryItem) -> Renderer? { libraryOverrides[item.id]?.mode }
     /// Launch arguments the player set for a game (highball#236), by library id.
     var libraryLaunchArgs: [String: [String]] = [:]
     func launchArguments(for item: LibraryItem) -> [String] { libraryLaunchArgs[item.id] ?? [] }
@@ -225,11 +225,6 @@ final class AppState {
         libraryDisplays = libraryStore.displayChoices()
         let name = uuid.flatMap { u in Monitor.connected().first { $0.id == u }?.name }
         appendLog(uuid == nil ? "\(item.id): display back to the main one" : "\(item.id): display set to \(name ?? "a disconnected display")")
-    }
-    func setRendererOverride(_ renderer: Renderer?, for id: String, version: RendererPreference.Version? = nil) {
-        libraryStore.setRendererOverride(renderer, for: id, version: version)
-        libraryOverrides = libraryStore.rendererPreferences()
-        appendLog(renderer.map { "\(id): graphics mode set to \($0.rawValue) for this game" } ?? "\(id): per-game graphics mode choice cleared")
     }
 
     /// A game whose last run asked Windows for a fullscreen size this Mac never switched to.
@@ -264,11 +259,11 @@ final class AppState {
             ?? bottle.settings.launchRenderer(for: gameDB.entry(for: item), gameOverride: rendererOverride(for: item))
             ?? bottle.settings.renderer
         let next = engine.suggestedRenderer(after: current)
-        rendererTrial = RendererTrial(itemID: item.id, title: item.title, current: current, next: next)
+        rendererTrial = RendererTrial(bottleName: bottle.name, itemID: item.id, title: item.title, current: current, next: next)
     }
     func acceptRendererTrial() {
         guard let trial = rendererTrial else { return }
-        setRendererOverride(trial.next, for: trial.itemID)
+        setRendererOverride(trial.next, for: trial.itemID, in: trial.bottleName)
         rendererTrial = nil
     }
 
@@ -895,14 +890,14 @@ final class AppState {
         // died with "missing renderer"). A licence is asked for here, once, in context; a mode
         // the engine simply lacks degrades to one it has, and the log says so.
         let entry = gameDB.entry(for: item)
-        let gameOverride = rendererOverride(for: item)
-        let bottle = bottle.applying(entry?.nativeVulkan == true ? nil : libraryOverrides[item.id])
-        var renderer = bottle.settings.launchRenderer(for: entry, requested: renderer, gameOverride: gameOverride)
+        let graphics = bottle.settings.graphics(for: item.id, legacy: libraryOverrides[item.id])
+        let gameOverride = graphics.mode
+        let bottle = entry?.nativeVulkan == true ? bottle : bottle.applying(graphics)
+        let pinMode = item.pinID.flatMap { id in bottle.settings.pins.first { $0.id == id }?.renderer }
+        let decision = graphics.renderer(in: bottle.settings, entry: entry, requested: renderer, pin: pinMode)
+        var renderer = decision.request
         if let engine = engine(for: bottle) {
-            let pinMode = item.pinID.flatMap { id in bottle.settings.pins.first { $0.id == id }?.renderer }
-            var wanted = Renderer.choose(requested: renderer, gameOverride: gameOverride, row: entry?.effectiveRenderer(),
-                                         environmentExplicit: bottle.settings.rendererExplicit, pin: pinMode,
-                                         environment: bottle.settings.renderer, nativeVulkan: entry?.nativeVulkan == true)
+            var wanted = decision.chosen
             // A program that needs Direct3D 12 cannot run on DXMT, DXVK or Wine's Direct3D, so a
             // mode that has it takes over before the launch, and the log says so (Farming
             // Simulator 22 stopped at "Shader model 6.0 is required" on DXMT, highball#139;
@@ -922,6 +917,7 @@ final class AppState {
             catch { fail(error); return }
             switch wanted.availability(in: engine) {
             case .available:
+                if wanted != bottle.settings.renderer { renderer = wanted }
                 // Ask before recording a play or restarting a launcher. Resume
                 // through play() only after the user starts a headset session.
                 if wanted == .metalvr, !bottle.metalVRReady {
@@ -1545,12 +1541,12 @@ final class AppState {
     /// Moves one bottle to another installed engine, on its owner's request. Re-runs the Windows
     /// first boot only when Wine or a component requires it, then the
     /// per-bottle setup that boot resets. Switching back is the same call the other way.
-    func moveBottle(_ bottle: Bottle, to target: InstalledEngine, pinVersion: Bool? = nil, done: DoneState? = nil) {
+    func moveBottle(_ bottle: Bottle, to target: InstalledEngine, review: EngineReview? = nil, done: DoneState? = nil) {
         guard bottle.settings.engineID != target.id, !busy else { return }
         let title = String(format: L("Moving '%@' to %@"), bottle.name, target.id)
         runBusy(title, expected: L("a minute or two when the Windows setup re-runs"),
                 done: done ?? DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil)) { [self] in
-            try await performMove(bottle, to: target, pinVersion: pinVersion)
+            try await performMove(bottle, to: target, review: review)
         }
     }
 
@@ -1559,11 +1555,12 @@ final class AppState {
     /// old (an engine download ran in between) and saving it would revert edits made meanwhile.
     /// The source engine is resolved strictly: when its directory is gone, nothing is known
     /// about the Wine that built the prefix, so the prefix is refreshed.
-    private func performMove(_ stale: Bottle, to target: InstalledEngine, pinVersion: Bool?) async throws {
+    private func performMove(_ stale: Bottle, to target: InstalledEngine, review: EngineReview?) async throws {
         func checkedSource() throws -> Bottle {
             try Task.checkCancellation()
             let current = try bottleStore.get(stale.name)
-            guard current.settings.hasSameEngineSelection(as: stale.settings) else {
+            guard current.settings.hasSameEngineSelection(as: stale.settings),
+                  review?.isCurrent(self) != false else {
                 throw PeatError.failed(L("The engine changed. Review the current version and try again."))
             }
             try current.requireMetalVRStopped()
@@ -1571,11 +1568,16 @@ final class AppState {
         }
         var bottle = try checkedSource()
         guard bottle.settings.engineID != target.id else { return }
-        let pinned = pinVersion ?? (bottle.settings.engineVersionPinned || engineMenu()?.isHistorical(target.id) == true)
-        try await RendererStore(paths: paths).prepare(for: target.manifest, pins: bottle.settings.rendererPackages) { name, received, total in
-            Task { @MainActor in
-                self.engineSwitchStep = .downloadRenderers
-                self.reportDownload(name, received: received, total: total)
+        let setup = try target.rendererSetup(from: bottle.settings)
+        if let review, !setup.matches(review.setup) {
+            throw PeatError.failed(L("Settings have changed. Close this review and check the new changes."))
+        }
+        for package in setup.packages {
+            try await rendererStore.install(package) { name, received, total in
+                Task { @MainActor in
+                    self.engineSwitchStep = .downloadRenderers
+                    self.reportDownload(name, received: received, total: total)
+                }
             }
         }
         bottle = try checkedSource()
@@ -1594,12 +1596,12 @@ final class AppState {
         if refresh {
             stage = String(format: L("Refreshing bottle '%@'"), bottle.name)
             engineSwitchStep = .windowsSetup
-            bottle.settings.selectEngine(target, pinned: pinned)
+            try bottle.settings.selectEngine(target, reviewed: setup)
             let runner = WineRunner(paths: paths, engine: target, bottle: bottle)
             try await BottleStore.refreshPrefix(runner: runner, bottle: bottle)
         }
         var latest = try checkedSource()
-        latest.settings.selectEngine(target, pinned: pinned)
+        try latest.settings.selectEngine(target, reviewed: setup)
         if !latest.supportsDLSS(engine: target) { latest.settings.dlssEnabled = false }
         try latest.save()
         appendLog("bottle '\(bottle.name)' moved to \(target.id)")
@@ -2290,10 +2292,31 @@ final class AppState {
         } catch { fail(error, bottle: bottle) }
     }
 
-    func updateRenderers(_ packages: [RendererPackage], for bottle: Bottle) {
-        runBusy(L("Updating renderers"), done: DoneState(title: L("Renderers updated"), ctaTitle: nil, cta: nil),
+    func isCurrent(_ change: RendererChange) -> Bool {
+        guard let bottle = bottles.first(where: { $0.name == change.before.name }),
+              bottle.settings.hasSameEngineSelection(as: change.before.settings) else { return false }
+        if let game = change.game {
+            guard let item = libraryInstallations.first(where: { $0.id == game.id && $0.windowsEnvironmentName == bottle.name }) else { return false }
+            return rendererGame(for: item, in: bottle) == game
+        }
+        return rendererGames(in: bottle).filter { $0.mode == change.package.mode } == change.games
+    }
+
+    func applyRendererChange(_ change: RendererChange) {
+        guard !busy, isCurrent(change) else { return }
+        let name = change.rendererName
+        let done: String
+        if let game = change.game {
+            done = L10n.format("Updated %@ for %@ only.", name, game.name)
+        } else if change.affected.isEmpty || change.action != .update {
+            done = L10n.format("The default %@ version is now %@.", name, change.package.version)
+        } else {
+            done = change.affected.count == 1 ? L10n.format("Updated %@ for one game.", name)
+                : String(format: L("Updated %@ for %d games."), name, change.affected.count)
+        }
+        runBusy(L("Updating renderers"), done: DoneState(title: done, ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
-            try await bottleStore.applyRendererUpdates(packages, to: bottle) { name, received, total in
+            try await bottleStore.applyRendererChange(change, stillCurrent: { await self.isCurrent(change) }) { name, received, total in
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
         }
@@ -2302,7 +2325,7 @@ final class AppState {
     /// An explicit selection applies to this environment only; nil uses the creation default.
     /// An engine that is not installed downloads first, carrying accepted licences forward.
     func createBottle(name: String, recipeID: String?, engineID: String? = nil, renderer: Renderer? = nil,
-                      rendererPackageID: String? = nil, pinVersion: Bool? = nil,
+                      rendererPackageID: String? = nil, pinVersion: Bool = false,
                       completed: @escaping @MainActor () -> Void = {}) {
         guard !busy else {
             fail(PeatError.failed(L("Peat is already busy. Wait for the current step to finish, then try again — its progress is on the strip at the bottom of the window."))); return
@@ -2320,7 +2343,6 @@ final class AppState {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
-        let pinEngine = pinVersion ?? (engineMenu()?.isHistorical(target.id) == true)
         runBusy(String(format: L("Creating the %@ environment — first boot takes about 90 seconds"), name),
                 done: DoneState(title: String(format: L("The %@ environment is ready"), name), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop")), afterSuccess: completed) { [self] in
@@ -2335,7 +2357,7 @@ final class AppState {
             }
             guard let engine = fresh ?? existing else { throw PeatError.missing("engine \(target.id)") }
             let bottle = try await bottleStore.create(name: name, engine: engine, renderer: renderer,
-                                                      rendererPackageID: rendererPackageID, pinEngineVersion: pinEngine)
+                                                      rendererPackageID: rendererPackageID, pinEngineVersion: pinVersion)
             await MainActor.run { self.appendLog("bottle created") }
             if let recipeID, let recipe = Self.recipe(recipeID) {
                 var runner = RecipeRunner(paths: paths, engine: engine, bottle: bottle)
@@ -2792,13 +2814,16 @@ final class AppState {
 
     /// Whether the item's program needs Direct3D 12 (`ProgramNeeds.wantsDirect3D12`), remembered
     /// per executable and modification date: finding the executable walks the game's folder.
-    private var direct3D12Cache: [String: (exe: URL, modified: Date, verdict: Bool)] = [:]
+    @ObservationIgnored private var direct3D12Cache: [LibraryItem.InstallationID: (exe: URL, modified: Date, verdict: Bool)] = [:]
+    func knownDirect3D12Requirement(_ item: LibraryItem) -> Bool {
+        direct3D12Cache[item.installationID]?.verdict == true
+    }
     func programNeedsDirect3D12(_ item: LibraryItem) -> Bool {
         guard let exe = programExecutable(for: item) else { return false }
         let modified = (try? exe.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
-        if let hit = direct3D12Cache[item.id], hit.exe == exe, hit.modified == modified { return hit.verdict }
+        if let hit = direct3D12Cache[item.installationID], hit.exe == exe, hit.modified == modified { return hit.verdict }
         let verdict = ProgramNeeds.wantsDirect3D12(program: exe)
-        direct3D12Cache[item.id] = (exe, modified, verdict)
+        direct3D12Cache[item.installationID] = (exe, modified, verdict)
         return verdict
     }
 
@@ -3416,7 +3441,8 @@ final class AppState {
             appendLog("\(pin.name): playing it as \(item.title) from GOG, for achievements and cloud saves")
             let mode = bottle.settings.launchRenderer(for: gameDB.entry(for: item), requested: pin.renderer,
                                                       gameOverride: rendererOverride(for: item))
-            let bottle = bottle.applying(libraryOverrides[item.id])
+            let bottle = gameDB.entry(for: item)?.nativeVulkan == true ? bottle
+                : bottle.applying(bottle.settings.graphics(for: item.id, legacy: libraryOverrides[item.id]))
             if let mode, let engine = engine(for: bottle) {
                 do { try bottle.validateRendererVersion(for: mode, in: engine) }
                 catch { fail(error); return }
@@ -3426,9 +3452,11 @@ final class AppState {
         }
         // The Programs list can start the pin directly, without going through Play.
         let item = libraryItems.first { $0.pinID == pin.id && $0.bottleName == bottle.name }
-        let bottle = bottle.applying(item.flatMap { libraryOverrides[$0.id] })
-        guard let engine = engine(for: bottle) else { return }
         let entry = item.flatMap { gameDB.entry(for: $0) }
+        let bottle = entry?.nativeVulkan == true ? bottle : item.map {
+            bottle.applying(bottle.settings.graphics(for: $0.id, legacy: libraryOverrides[$0.id]))
+        } ?? bottle
+        guard let engine = engine(for: bottle) else { return }
         let pin = pin.launching(with: bottle.settings.launchRenderer(for: entry, requested: pin.renderer,
                                                                     gameOverride: item.flatMap { rendererOverride(for: $0) }))
         do { try bottle.validateRendererVersion(for: pin.renderer ?? bottle.settings.renderer, in: engine) }
@@ -3655,6 +3683,7 @@ final class AppState {
     func removePin(_ pin: Pin, from bottle: Bottle) {
         var copy = bottle
         copy.settings.pins.removeAll { $0.id == pin.id }
+        copy.settings.gameGraphics["pin:\(pin.id.uuidString)"] = nil
         update(copy)
     }
 
@@ -4168,6 +4197,10 @@ final class AppState {
         target.settings.pins.removeAll { $0.id == pin.id }
         target.settings.pins.append(pin)
         source.settings.pins.removeAll { $0.id == pin.id }
+        let key = GameGraphics.key(for: item.id)
+        if let graphics = source.settings.gameGraphics.removeValue(forKey: key) {
+            target.settings.gameGraphics[key] = graphics
+        }
         do {
             try bottleStore.update(target)
             try bottleStore.update(source)
@@ -4196,6 +4229,7 @@ final class AppState {
             }.value
             if refused == nil, let from = bottles.first(where: { EpicStore.isInstalled(path: path, inDriveC: $0.driveC) }) {
                 EpicSaves.moveHistory(app: appName, from: from.driveC, to: dest.driveC)
+                try bottleStore.moveGameGraphics(item.id, from: from.name, to: dest.name)
             }
             await MainActor.run { self.epicRefresh() }
             if let refused { throw PeatError.failed(String(format: L("%@ could not move. %@"), item.title, refused)) }
@@ -5246,6 +5280,20 @@ final class AppState {
         let covered = LibraryIndex.gogCoveredPins(bottles: bottles, gogInstalledByBottle: gogInstalledByBottle, launchChoice: settings.launchChoice)
             .filter { $0.tilePlaysIt && !LibraryIndex.wasCarriedOver($0.pinItemID, in: settings.carriedOverPins) }
         guard !covered.isEmpty else { return }
+        for pin in covered where libraryOverrides[pin.gogItemID] == nil {
+            let key = GameGraphics.key(for: pin.pinItemID)
+            guard let index = bottles.firstIndex(where: { bottle in
+                bottle.settings.gameGraphics[key] != nil && bottle.settings.gameGraphics[pin.gogItemID] == nil
+                    && bottle.settings.pins.contains { "pin:\(bottle.name):\($0.id.uuidString)" == pin.pinItemID }
+            }) else { continue }
+            do {
+                var current = try bottleStore.get(bottles[index].name)
+                guard current.settings.gameGraphics[pin.gogItemID] == nil else { continue }
+                current.settings.gameGraphics[pin.gogItemID] = current.settings.gameGraphics[key]
+                try current.save()
+                bottles[index] = current
+            } catch { appendLog(error.localizedDescription) }
+        }
         for line in LibraryIndex.carryOver(covered, paths: paths, settings: &settings) { appendLog(line) }
         settings.save(gogStore)
         gogSettings = settings
@@ -6523,15 +6571,16 @@ final class AppState {
     /// Starts the switch the engine page confirmed. The work is the same move as before, on the
     /// activity strip like every long operation; the page only watches it.
     @discardableResult
-    func startEngineTransition(_ t: EngineTransition, pinVersion: Bool) -> Bool {
-        guard !busy, let bottle = bottles.first(where: { $0.name == t.bottleName }) else { return false }
+    func startEngineTransition(_ t: EngineTransition, review: EngineReview) -> Bool {
+        guard !busy, review.isCurrent(self), review.target.id == t.targetID, review.source.name == t.bottleName else { return false }
+        let bottle = review.source
         if let sourceID = t.updateFromID {
             guard engineMenu(currentID: sourceID)?.proposedUpdate(for: bottle.settings)?.id == t.targetID else { return false }
         }
         engineSwitchStep = engines.contains { $0.id == t.targetID } ? nil : .download
         engineSwitchSucceeded = nil
         let title = t.updateFromID == nil ? L("Engine switched") : L("Engine updated")
-        moveBottle(bottle, toEngineID: t.targetID, pinVersion: pinVersion, done: DoneState(title: title, ctaTitle: nil, cta: nil))
+        moveBottle(bottle, toEngineID: t.targetID, review: review, done: DoneState(title: title, ctaTitle: nil, cta: nil))
         // Settings presents this sheet locally. Only the main window sets engineTransition.
         guard busy else { return false }
         // moveBottle returns at once; the outcome is read when the operation ends.
@@ -6564,7 +6613,7 @@ final class AppState {
 
     /// Moves a bottle to an engine by id, installing it first when it is only known from a
     /// bundled manifest. Licenses accepted on any installed engine carry over.
-    func moveBottle(_ bottle: Bottle, toEngineID id: String, pinVersion: Bool? = nil, done: DoneState? = nil) {
+    func moveBottle(_ bottle: Bottle, toEngineID id: String, review: EngineReview? = nil, done: DoneState? = nil) {
         guard !busy else { return }
         if let target = engines.first(where: { $0.id == id })?.manifest ?? Self.knownManifests.first(where: { $0.id == id }),
            !canMove(bottle, to: target) {
@@ -6576,7 +6625,7 @@ final class AppState {
             fail(PeatError.failed(String(format: L("This engine requires macOS %@ or later."), target.minMacOS))); return
         }
         if let installed = engines.first(where: { $0.id == id }), installed.isComplete {
-            moveBottle(bottle, to: installed, pinVersion: pinVersion, done: done)
+            moveBottle(bottle, to: installed, review: review, done: done)
             return
         }
         guard let manifest = Self.knownManifests.first(where: { $0.id == id }) else { return }
@@ -6589,7 +6638,7 @@ final class AppState {
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
             await MainActor.run { self.appendLog("engine \(fresh.id) installed"); self.refresh() }
-            try await performMove(bottle, to: fresh, pinVersion: pinVersion)
+            try await performMove(bottle, to: fresh, review: review)
         }
     }
 

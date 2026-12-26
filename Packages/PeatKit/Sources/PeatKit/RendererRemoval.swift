@@ -18,10 +18,17 @@ extension RendererPackage {
                                 engines: [InstalledEngine], bottles: [Bottle],
                                 preferences: [String: RendererPreference]) -> Set<String> {
         // A pin survives a missing engine, an offline game or a different active mode.
-        var used = Set(preferences.values.compactMap { $0.version?.packageID })
+        // A legacy title-wide choice remains in effect only in copies that
+        // haven't yet acquired their own settings.
+        var used = Set(preferences.compactMap { itemID, preference -> String? in
+            let key = GameGraphics.key(for: itemID)
+            guard bottles.isEmpty || bottles.contains(where: { $0.settings.gameGraphics[key] == nil }) else { return nil }
+            return preference.version?.packageID
+        })
         for bottle in bottles {
             let settings = bottle.settings
             used.formUnion(settings.rendererPackages.values)
+            used.formUnion(settings.gamePackageIDs)
             let pins = bottle.rendererPackages
             if settings.engineVersionPinned {
                 used.formUnion((settings.resolvedRendererPackages ?? [:]).values)
@@ -61,9 +68,14 @@ extension RendererPackage {
                 modes.insert(settings.renderer)
             }
             for mode in modes { record(mode, pins: pins) }
+            for graphics in settings.gameGraphics.values {
+                if let mode = graphics.mode {
+                    record(mode, pins: bottle.applying(graphics).rendererPackages)
+                }
+            }
             // Library choices follow the game across environments. Recommended
             // explicitly clears an environment pin for this one launch.
-            for preference in preferences.values {
+            for (itemID, preference) in preferences where settings.gameGraphics[GameGraphics.key(for: itemID)] == nil {
                 record(preference.mode, pins: bottle.applying(preference).rendererPackages)
             }
         }

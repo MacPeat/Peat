@@ -3,13 +3,20 @@ import PeatKit
 
 private struct GameSettingRow<Content: View>: View {
     let title: String
+    var detail: String?
     @ViewBuilder let content: Content
 
     var body: some View {
-        HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text(title)
-                .font(.caption).foregroundStyle(.secondary)
-                .frame(width: 110, alignment: .leading)
+        HStack(alignment: detail == nil ? .firstTextBaseline : .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 1) {
+                if let detail {
+                    Text(title).font(.callout.weight(.medium)).foregroundStyle(PeatTheme.ivory)
+                    Text(detail).font(.caption).foregroundStyle(.secondary)
+                } else {
+                    Text(title).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(width: 110, alignment: .leading)
             content
         }
     }
@@ -1124,7 +1131,7 @@ struct GameDetailView: View {
                                                            needsDirect3D12: item.installed && state.programNeedsDirect3D12(item)),
                let engine = bottle.flatMap({ state.engine(for: $0) }), held.availability(in: engine) == .available {
                 Button(String(format: L("Use %@ for this game"), GamePageCopy.plainName(held))) {
-                    state.setRendererOverride(held, for: item.id)
+                    if let bottle { state.setRendererOverride(held, for: item.id, in: bottle.name) }
                 }
                 .controlSize(.small).padding(.top, 2)
             }
@@ -1170,21 +1177,10 @@ struct GameDetailView: View {
     }
 
     private func rendererSetting(for bottle: Bottle) -> some View {
-        GameSettingRow(title: L("Renderer")) {
+        GameSettingRow(title: L("Renderer"), detail: L("This game")) {
             if entry?.nativeVulkan != true, let engine = state.engine(for: bottle), engine.id == bottle.settings.engineID {
-                let preference = state.libraryOverrides[item.id]
-                let game = bottle.applying(preference)
-                GraphicsBackendPicker(
-                    bottle: bottle, manifest: engine.manifest,
-                    options: engine.selecting(game.rendererPackages).graphicsChoices,
-                    automatic: recipeRenderer.map { L10n.format("Recipe (%@)", engine.manifest.rendererTypeName($0)) }
-                        ?? L("Automatic"),
-                    selection: preference?.mode, automaticMode: recipeRenderer,
-                    pins: game.rendererPackages, isGame: true
-                ) { mode, version in
-                    state.setRendererOverride(mode, for: item.id, version: version)
-                }
-                .frame(width: Self.pickerWidth, alignment: .leading)
+                GameRendererPicker(bottle: bottle, engine: engine, item: item)
+                    .frame(maxWidth: 414, alignment: .leading)
             } else {
                 let reason = entry?.nativeVulkan == true ? L("This game uses Vulkan directly.") : L("Engine missing")
                 Text(reason).font(.callout).foregroundStyle(.secondary)
@@ -1202,8 +1198,9 @@ struct GameDetailView: View {
                    state.engine(for: bottle)?.metalVR != nil {
                     GameSettingRow(title: "MetalVR") { MetalVRControls(bottle: bottle) }
                 }
-                GameSettingRow(title: L("Engine")) {
+                GameSettingRow(title: L("Engine"), detail: state.engineScope(in: bottle)) {
                     EnvironmentEnginePicker(bottle: bottle, isGame: true)
+                        .frame(maxWidth: 414, alignment: .leading)
                 }
                 if let emulated = state.displayModeEmulation(for: item) {
                     GameSettingRow(title: L("Display mode")) {
