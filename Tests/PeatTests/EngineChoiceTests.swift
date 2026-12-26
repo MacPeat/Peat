@@ -10,6 +10,51 @@ final class EngineChoiceTests: XCTestCase {
         manifests.map { InstalledEngine(manifest: $0, root: URL(fileURLWithPath: "/unused/\($0.id)")) }
     }
 
+    func testProposalIsPerAssignmentAndIncludesAlreadyDownloadedRevisions() throws {
+        let catalog = try BundledData.shared
+        let previous = try XCTUnwrap(catalog.engines.first { $0.id == "x64-crossover26.3-r9" })
+        let latest = catalog.defaultEngine
+        let local = installed(previous, latest)
+        let menu = EngineMenu(catalog: catalog, visible: catalog.engines, installed: local, currentID: previous.id)
+        var settings = BottleSettings(name: "Games", engineID: previous.id)
+        let offer = try XCTUnwrap(menu.proposedUpdate(for: settings))
+        XCTAssertEqual(offer.id, latest.id)
+        XCTAssertTrue(offer.installed)
+        settings.engineVersionPinned = true
+        XCTAssertNil(menu.proposedUpdate(for: settings))
+        settings.engineVersionPinned = false
+        XCTAssertEqual(menu.proposedUpdate(for: settings)?.id, latest.id)
+        settings.engineID = latest.id
+        XCTAssertNil(menu.proposedUpdate(for: settings))
+        let current = EngineMenu(catalog: catalog, visible: catalog.engines, installed: local, currentID: latest.id)
+        XCTAssertNil(current.proposedUpdate(for: settings))
+        XCTAssertEqual(current.exactChoice(for: previous.id)?.id, previous.id)
+    }
+
+    func testProposalsRespectVisibilityArchitectureAndLegacyLines() throws {
+        let catalog = try BundledData.shared
+        let legacy = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-kk-wine11.18-r5" })
+        let native = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-wine11.18-r6" })
+        let older = try XCTUnwrap(catalog.engines.first { $0.id == "x64-sikarugir10.0_6-r13" })
+        func proposal(_ source: EngineManifest, visible: [EngineManifest], missing: Bool = false) -> String? {
+            let menu = EngineMenu(catalog: catalog, visible: visible, installed: missing ? [] : installed(source),
+                                  currentID: source.id, macOS: "27.0")
+            return menu.proposedUpdate(for: BottleSettings(name: "Games", engineID: source.id))?.id
+        }
+        XCTAssertEqual(proposal(legacy, visible: catalog.engines), "arm64-kk-wine11.18-r6")
+        XCTAssertEqual(proposal(native, visible: catalog.engines), "arm64-wine11.18-r7")
+        XCTAssertEqual(proposal(older, visible: catalog.engines), "x64-sikarugir10.0_6-r33")
+        XCTAssertNil(proposal(native, visible: catalog.engines.filter { $0.channel == nil }))
+        XCTAssertNil(proposal(older, visible: catalog.engines, missing: true))
+        XCTAssertNil(proposal(manifest("x64-crossover26.3-r0"), visible: catalog.engines))
+        var imported = older
+        imported.importedFromSettings = true
+        XCTAssertNil(proposal(imported, visible: catalog.engines))
+        var otherCPU = older
+        otherCPU.arch = "arm64"
+        XCTAssertNil(proposal(otherCPU, visible: catalog.engines))
+    }
+
     func testFamilyChoicesKeepHistoricalInstallsOutOfSetupAndPreserveAssignments() throws {
         let catalog = try BundledData.shared
         let visible = catalog.engines.filter { EngineChannels.visible($0, beta: false, preview: false, optedIn: []) }

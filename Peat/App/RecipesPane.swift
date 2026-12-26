@@ -264,7 +264,7 @@ private struct RecipeReviewSheet: View {
     private var recipe: Recipe { request.document.recipe.routed(onEngine: bottle?.settings.engineID) }
     private var engine: InstalledEngine? {
         guard let bottle else { return nil }
-        return state.engines.first { $0.id == bottle.settings.engineID }?.selecting(bottle.settings.rendererPackages)
+        return state.engines.first { $0.id == bottle.settings.engineID }?.selecting(bottle.rendererPackages)
     }
 
     private var unavailable: String? {

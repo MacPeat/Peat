@@ -79,14 +79,6 @@ public struct EngineStore: PackageStore {
             ?? automatic.max { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
     }
 
-    /// Whether an engine update may apply itself without a click: only when the Wine build is the
-    /// same (a component-only update, r1's MoltenVK or r2's timestamp shim), so no environment is
-    /// re-run and nothing can regress. Users kept appearing on old engines because the update
-    /// needed a click (#61's reporter was on r0 with 0.8.3; ux-plan item 9).
-    public static func autoUpdateAllowed(from installed: EngineManifest, to update: EngineManifest) -> Bool {
-        installed.family == update.family && !EngineManifest.needsPrefixRefresh(from: installed, to: update)
-    }
-
     /// Engines nothing references any more: not the default, not the engine of any bottle, and
     /// not one the app still offers (`keep`: the bundled manifests, so an engine someone
     /// downloaded for rollback survives the next update even with no bottle on it right now).
@@ -152,22 +144,8 @@ public struct EngineStore: PackageStore {
         }
     }
 
-    /// The one engine an update may delete: the default it just superseded, and only when no
-    /// bottle is left on it. Everything else stays, including an engine this build does not
-    /// recognise, because a newer Peat may have installed it and removing it both discards a
-    /// large download and strands the bottles that use it.
-    public static func engineToRemoveAfterUpdate(oldID: String, freshID: String,
-                                                 referencedIDs: Set<String>,
-                                                 installed: [InstalledEngine]) -> InstalledEngine? {
-        guard oldID != freshID, !referencedIDs.contains(oldID) else { return nil }
-        return installed.first { $0.id == oldID }
-    }
-
-    /// The engines the owner may remove from Settings: installed, not the default, and no
-    /// environment's engine. Only the engine an update supersedes goes on its own
-    /// (engineToRemoveAfterUpdate), so every other one stayed until the folder was cleared by hand
-    /// (Hayden asked for a way on Discord, 2026-10-23). A recipe that asks for one again
-    /// downloads it then. Oldest first.
+    /// Updates keep the previous revision available for rollback. Settings
+    /// offers manual removal of unused engines, oldest first, excluding the default.
     public static func removableEngines(installed: [InstalledEngine], referencedIDs: Set<String>,
                                         defaultID: String?) -> [InstalledEngine] {
         installed.filter { $0.id != defaultID && !referencedIDs.contains($0.id) }
@@ -379,8 +357,7 @@ public struct EngineStore: PackageStore {
         // same licence text under the same id, and not carrying it leaves an engine that has
         // D3DMetal but will not serve it, so a bottle set to Apple's DirectX 12 silently falls back
         // on every launch with nothing obviously wrong (highball#61, and again here 2026-09-09 when
-        // a fresh install of r5 dropped the acceptance made on r4). updateEngine() already gathered
-        // acceptances this way; doing it here covers every path, including first run and the CLI.
+        // a fresh install of r5 dropped the acceptance made on r4).
         var saved = manifest
         if existingEnginePolicy == .reject { saved.importedFromSettings = true }
         let licenses = Self.acceptances(requested: accepted, installed: (try? installedEngines()) ?? [])

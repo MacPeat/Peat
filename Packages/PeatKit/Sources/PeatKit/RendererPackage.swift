@@ -188,6 +188,16 @@ extension EngineManifest {
         return packages.filter { ids.contains($0.id) }
     }
 
+    /// Switch review and setup use the same set. A compatible user choice
+    /// replaces the standard package for its mode.
+    public func setupRenderers(in packages: [RendererPackage], pins: [String: String]) -> [RendererPackage] {
+        guard family == .wine else { return [] }
+        let compatible = compatibleRenderers(in: packages)
+        let selected = compatible.filter { pins[$0.mode.rawValue] == $0.id }
+        let pinned = Set(selected.map(\.mode))
+        return selected + compatible.filter { $0.isStandard && !pinned.contains($0.mode) }
+    }
+
     public func rendererVersions(for mode: Renderer, in packages: [RendererPackage] = (try? BundledData.shared.downloadableRenderers) ?? []) -> [RendererPackage] {
         return compatibleRenderers(in: packages).filter { $0.mode == mode }.sorted(by: RendererPackage.versionOrder)
     }

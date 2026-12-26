@@ -44,7 +44,7 @@ struct EngineVersionMenu: View {
     var body: some View {
         let versions = menu.versions(for: id)
         if versions.count > 1, let family = menu.familyGroup(for: id) {
-            Menu(select == nil ? L("Other versions…") : L("Choose version…")) {
+            Menu {
                 Section(select == nil ? L("Download only") : L("This environment")) {
                     ForEach(versions) { choice in
                         let installed = state.engines.contains { $0.id == choice.id && $0.isComplete }
@@ -61,6 +61,10 @@ struct EngineVersionMenu: View {
                         .disabled(select == nil && installed)
                     }
                 }
+            } label: {
+                Text(verbatim: select == nil ? L("Other versions…") : (menu.exactChoice(for: id)?.revisionLabel ?? id))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
             .disabled(state.busy)
         }
@@ -72,17 +76,16 @@ struct RendererVersionMenu: View {
     let groups: [RendererVersionGroup]
     let selection: Renderer?
     let pins: [String: String]
-    let isGame: Bool
     let select: (RendererPackage, RendererPreference.Version) -> Void
 
     var body: some View {
-        Menu(L("Choose version…")) {
+        Menu(L("Choose Version")) {
             ForEach(groups) { group in
                 Section(group.name) {
                     ForEach(group.versions) { package in
-                        RendererMenuOption(title: versionTitle(package), selected: selectedID(in: group) == package.id) {
+                        RendererMenuOption(title: state.rendererVersionTitle(package), selected: selectedID(in: group) == package.id) {
                             let recommended = package.id == group.recommendedID
-                            select(package, recommended ? .recommended : .pinned(package.id))
+                            select(package, recommended ? .recommended : .selected(package.id))
                         }
                     }
                 }
@@ -91,18 +94,18 @@ struct RendererVersionMenu: View {
     }
 
     private func selectedID(in group: RendererVersionGroup) -> String? {
-        // A game has one override. Environments may pin several renderers at once.
-        if isGame, selection != group.id { return nil }
         if let pin = pins[group.id.rawValue] { return pin }
         return selection == group.id ? group.defaultInstalledID : nil
     }
+}
 
-    private func versionTitle(_ package: RendererPackage) -> String {
+extension AppState {
+    func rendererVersionTitle(_ package: RendererPackage) -> String {
         var parts = [package.version]
         if package.isStandard { parts.append(L("Recommended")) }
         if package.mode.experimentalDownloadDetail != nil { parts.append(L("Experimental")) }
         if package.isCustom { parts += [L("Custom"), package.id] }
-        if !state.installedRendererIDs.contains(package.id) {
+        if !installedRendererIDs.contains(package.id) {
             let bytes = ByteCountFormatter.string(fromByteCount: Int64(package.downloadBytes), countStyle: .file)
             parts.append(package.downloadBytes > 0 ? "\(L("Download")) \(bytes)" : L("Download"))
         }

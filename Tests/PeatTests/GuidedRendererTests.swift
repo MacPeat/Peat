@@ -2,7 +2,7 @@ import XCTest
 @testable import PeatKit
 
 /// Per-game graphics modes (the guided renderer trial, ux-plan item 1), the one resolution rule
-/// for a launch, the native-Vulkan flag (#44), and the same-Wine engine auto-update (item 9).
+/// for a launch, the native-Vulkan flag (#44), and reviewed engine updates.
 final class GuidedRendererTests: EnglishCopyTestCase {
     private var home: URL!
     override func setUpWithError() throws {
@@ -66,16 +66,20 @@ final class GuidedRendererTests: EnglishCopyTestCase {
         XCTAssertTrue(chosen.first?.text.contains("for this game (set by you)") == true, "a per-game choice is named as such: \(chosen.first?.text ?? "")")
     }
 
-    func testSameWineUpdateMayApplyItselfAndADifferentWineMayNot() throws {
-        func manifest(_ id: String, wine: String) throws -> EngineManifest {
-            try JSONDecoder().decode(EngineManifest.self, from: Data("""
-            {"id": "\(id)", "displayName": "x", "arch": "x86_64", "minMacOS": "14.0",
-             "components": {"wine": {"kind": "engine", "url": "https://example.invalid/w.tar.gz", "sha256": "\(wine)"}}}
-            """.utf8))
+    func testUpdatesRequireReviewWhetherOrNotWindowsNeedsSetup() throws {
+        let catalog = try BundledData.shared
+        let current = catalog.defaultEngine
+        for identicalWine in [true, false] {
+            var previous = try XCTUnwrap(catalog.engines.first { $0.id == "x64-crossover26.3-r39" })
+            if identicalWine { previous.components["wine"] = current.components["wine"] }
+            let engine = InstalledEngine(manifest: previous, root: home.appending(path: previous.id))
+            let menu = EngineMenu(catalog: catalog, visible: catalog.engines, installed: [engine], currentID: previous.id)
+            var settings = BottleSettings(name: "Games", engineID: previous.id)
+            XCTAssertEqual(EngineManifest.needsPrefixRefresh(from: previous, to: current), !identicalWine)
+            XCTAssertEqual(menu.proposedUpdate(for: settings)?.id, current.id)
+            XCTAssertEqual(settings.engineID, previous.id)
+            settings.engineVersionPinned = true
+            XCTAssertNil(menu.proposedUpdate(for: settings))
         }
-        let r1 = try manifest("x64-sikarugir10.0_6-r1", wine: "same"), r2 = try manifest("x64-sikarugir10.0_6-r2", wine: "same")
-        let wine11 = try manifest("x64-crossover26.3-r4", wine: "other")
-        XCTAssertTrue(EngineStore.autoUpdateAllowed(from: r1, to: r2), "component-only update")
-        XCTAssertFalse(EngineStore.autoUpdateAllowed(from: r1, to: wine11), "a different Wine waits for a click")
     }
 }

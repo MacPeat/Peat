@@ -12,7 +12,7 @@ Existing single-engine v0 documents, including Highball builds with embedded ren
 2. Choose a JSON file or paste a direct HTTPS URL. Peat reads up to 1 MiB. A web manifest may only use remote archives. Local manifests can also use absolute `file:///` URLs. Legacy engine files still support HTTP.
 3. Review the ID, architecture, component sources and checksums. For a renderer, also check compatible Wine builds. In a combined document, check the items to install. A reserved ID or already installed build stays visible and cannot be overwritten.
 4. Only confirm if you trust the publisher. These packages can run native code with access to your files. SHA-256 checks the bytes against the manifest. Peat does not authenticate the publisher. See the [security notes](../SECURITY.md#custom-engine-manifests).
-5. Select the new engine in **Settings → Environments → Engine**. Select the renderer in **Renderer → Choose version…** for a compatible environment or game. A mode with only a custom build appears in the main menu. Imported builds always need an explicit selection. Turning imports off leaves installed versions available.
+5. Select the new engine in **Settings → Environments → Engine**. For a renderer, open **Choose Version** in the game’s **Renderer** menu or under **Renderer Versions** in a compatible environment. A mode with only a custom build appears in the main menu. Imported builds always need an explicit selection. Turning imports off leaves installed versions available.
 
 Peat installs exactly the entries reviewed. Each entry is staged and published separately. If a later entry fails, earlier completed installations remain available. Open the same file again to select the remaining entries. Imports leave the default engine, existing environment choices, game overrides and license decisions unchanged.
 
@@ -43,15 +43,42 @@ peat renderer select Games dxmt example-dxmt-a444716
 peat renderer select Games dxmt standard
 ```
 
-### Remove a shared renderer version
+## Review updates
 
-Open **Settings → Engines → Shared renderers**. Each renderer lists the current release first. Installed versions have their own rows marked **In use** or **Unused**. **Previous build** marks a release that Peat has superseded, even if its version number is higher. A previous build can still be in use.
+Peat shows available updates in the menus for the installed versions. Open **Review Update…** to see the old and new versions and which games will change. Cancel leaves everything in place.
+
+| To update | Where to start | What changes |
+| --- | --- | --- |
+| One game | **Game settings → Renderer** | **Update This Game** changes the renderer version for this Windows installation. The same game in another environment keeps its version. Automatic mode stays automatic. |
+| A renderer in one environment | **Settings → Environments → Renderer Versions** | Open the renderer’s menu. The review lists affected games and exceptions. Confirm to update the default and eligible games using this renderer. Other renderers and the engine stay on their current versions. |
+| An engine | **Engine** in the game or environment settings | **Update Engine** applies to the whole environment. The review shows the revision, renderer changes, downloads and whether Windows setup will run again. The previous engine stays installed. |
+
+Use **Choose Version** to switch to a specific compatible build, including an earlier one. A manual change to the environment default leaves distinct game versions in place. To rejoin the default, open **Game settings → Renderer → Choose Version → Use Environment Default**.
+
+**Keep This Version** is a separate choice. In the engine menu it keeps the Wine build, support libraries and renderer versions together for the entire environment. In a renderer menu it applies to that renderer in the indicated game or environment. Clearing the checkmark allows future offers and leaves the current versions in place. A game can still have its own checkmark when you clear the environment’s.
+
+**Settings → Engines → Renderer Downloads** lets you download files ahead of time. A download alone leaves existing version choices in place.
+
+Use the CLI to list assignments and available engine revisions, pin an environment or resume offers. The last command creates a new environment pinned to an installed build.
+
+```sh
+peat bottle list
+peat bottle set Games engine-pin on
+peat bottle set Games engine-pin off
+peat bottle create Arcade --engine x64-crossover26.3-r40 --pin-engine
+```
+
+In `bottle.json`, `engineVersionPinned` controls offers for the whole revision. `resolvedRendererPackages` records the accepted defaults, and `rendererPackages` holds exact versions the user chose to keep. Existing environments record installed defaults on first load. The optional `gameGraphics` dictionary uses library IDs within this environment and a stable UUID for manually added programs. A game can have a mode override and a version per renderer. A `selected` version remains eligible for updates, while a `pinned` one stays in place. Older title-wide choices in `library.json` remain the fallback until a copy gets its own settings.
+
+## Remove a shared renderer version
+
+Open **Settings → Engines → Renderer Downloads**. Each renderer lists the current release first. Installed versions have their own rows marked **In use** or **Unused**. **Previous build** marks a release that Peat has superseded, even if its version number is higher. A previous build can still be in use.
 
 Choose **Remove…** on an **Unused** version to free space. To reinstall a downloadable version, choose **Download** or open **Other versions…** on the current release.
 
 From Terminal, find the exact ID with `peat renderer list`, then use `peat renderer remove <id>`. For a custom or retired version, read the warning and repeat the command with `--yes` to confirm. You need the original manifest and archives to import a custom build again. Peat cannot download retired versions.
 
-Peat checks environment and game settings, including pinned versions, and refuses to remove a version in use. Removing a version leaves Wine, other versions, cached downloads, licenses and game settings in place. The automatic updater skips that release until you install it again. Setting up a new Wine environment can install the standard versions it needs.
+Peat checks environment and game settings, including pinned versions, and refuses to remove a version in use. Removing a version leaves Wine, other versions, cached downloads, licenses and game settings in place. Peat stops offering that release until you install it again. Setting up a new Wine environment can install the standard versions it needs.
 
 ## Shared renderer entries
 
@@ -81,7 +108,7 @@ Peat checks archive digests and the staged layout, then publishes each overlay w
 
 An **engine** installs an architecture-specific Wine runtime, support libraries, patches and tools. Each environment chooses an engine and graphics mode independently. Its optional `rendererPackages` map pins specific release IDs by mode. A game can override the mode.
 
-The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](../Packages/PeatCatalog/catalog.json) before choosing a shared package. The standard version applies when the environment has no pin.
+The optional `runtimeFamily` field selects the adapter in `PeatRuntimes`. `PeatResolver` checks the CPU architecture and the Wine checksum against [catalog renderer records](../Packages/PeatCatalog/catalog.json) before choosing a shared package. Peat uses the recorded version for an existing environment and proposes the compatible standard version when it changes.
 
 | Family | Layout and selection |
 | --- | --- |
@@ -97,7 +124,7 @@ An engine or renderer that depends on a retired archive in `installedOnlyArchive
 
 `builtInGraphics` gives the version labels for a family’s current profiles. A renderer shared between Wine installations gets its version from `rendererPackages`. Both setup and launch resolve compatibility against the Wine checksum and architecture. Choosing a backend during creation records an explicit preference. An optional download must finish before Peat creates the environment or changes an existing preference.
 
-The app checks for a newer standard when a compatible shared backend is already installed. An environment with an exact pin continues using the pinned package. Peat installs the new version alongside existing versions and leaves Wine and the Windows prefix untouched.
+Peat installs renderer releases side by side. A renderer update stages one compatible release, checks that the reviewed choices are still current and saves them together. It leaves Wine and the Windows prefix untouched. A later engine update can bring eligible games back onto the new default while preserving versions marked **Keep This Version**.
 
 D3DMetal 4.0 beta 4 comes from a [mirror of Apple’s GPTK redistributable](https://github.com/SELCORE/silver-palace-launcher/releases/tag/d3dmetal-4.0b4). Peat checks the catalog SHA-256, verifies Apple’s signatures on the two frameworks and shared library, and keeps `License.rtf` and `Acknowledgements.rtf` with the overlay. The x86_64 Direct3D 12 export table matches the existing timestamp shim.
 

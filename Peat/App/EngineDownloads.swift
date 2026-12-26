@@ -27,8 +27,8 @@ struct SharedRendererDownloads: View {
         let defaultID = defaultRenderer(in: state.rendererPackages)
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(L("Shared renderers")).peatHeading()
-                Text(L("Download once for compatible Wine environments. MetalSharp Wine uses its built-in backends."))
+                Text(L("Renderer Downloads")).peatHeading()
+                Text(L("Downloading a version leaves your games unchanged. Choose it in Game settings for one game or in Environments for all games that use that renderer."))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

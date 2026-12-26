@@ -25,6 +25,8 @@ public struct RendererStore: PackageStore {
         }
         for bottle in try BottleStore(paths: paths).list(persistUpdates: false) {
             ids.formUnion(bottle.settings.rendererPackages.values)
+            ids.formUnion(bottle.settings.gamePackageIDs)
+            ids.formUnion((bottle.settings.resolvedRendererPackages ?? [:]).values)
         }
         ids.formUnion(LibraryStore(paths: paths).rendererPreferences().values.compactMap { $0.version?.packageID })
         return ids
@@ -86,12 +88,7 @@ public struct RendererStore: PackageStore {
     /// Library review and ordinary setup must choose the same graphics packages.
     func setupPackages(for manifest: EngineManifest, pins: [String: String]) throws -> [RendererPackage] {
         guard manifest.family == .wine else { return [] }
-        let compatible = manifest.compatibleRenderers(in: try availablePackages())
-        // A pinned version replaces its standard download. An incompatible
-        // environment pin is dropped on an explicit engine switch.
-        let selected = compatible.filter { pins[$0.mode.rawValue] == $0.id }
-        let pinned = Set(selected.map(\.mode))
-        return selected + compatible.filter { $0.isStandard && !pinned.contains($0.mode) }
+        return manifest.setupRenderers(in: try availablePackages(), pins: pins)
     }
 
     public func install(_ package: RendererPackage, progress: DownloadProgress? = nil) async throws {
@@ -100,6 +97,8 @@ public struct RendererStore: PackageStore {
             throw PeatError.missing("\(package.displayName) is no longer available for download. Choose the standard version.")
         }
         guard !package.isCustom else { throw PeatError.missing("Import the manifest for \(package.id) again.") }
+        // The CLI can install a renderer before the first app launch after an upgrade.
+        _ = try BottleStore(paths: paths).list()
         try await publish(package, progress: progress)
         if package.isStandard { unlink(removalMarker(package).path) }
     }

@@ -14,8 +14,8 @@ struct RendererMenuOption: View {
     }
 }
 
-/// The first menu chooses a renderer. The submenu lets a player choose a
-/// specific build directly, even when the game is still on Automatic.
+/// The environment's default mode. During creation the versions also live
+/// here. Existing environments have a separate row for each renderer.
 struct GraphicsBackendPicker: View {
     @Environment(AppState.self) private var state
     let bottle: Bottle?
@@ -23,9 +23,7 @@ struct GraphicsBackendPicker: View {
     let options: [GraphicsChoice]
     let automatic: String
     let selection: Renderer?
-    var automaticMode: Renderer?
     let pins: [String: String]
-    var isGame = false
     let choose: (Renderer?, RendererPreference.Version?) -> Void
 
     private var current: String {
@@ -35,14 +33,8 @@ struct GraphicsBackendPicker: View {
     }
 
     var body: some View {
-        if isGame {
-            menu
-        } else if bottle != nil {
-            HStack(spacing: 10) {
-                SettingsRowLabel(title: L("Renderer"), symbol: "square.3.layers.3d", showsChevron: false)
-                    .accessibilityHidden(true)
-                menu.frame(width: 190)
-            }
+        if bottle != nil {
+            VersionSettingsRow(title: L("Default Renderer"), detail: L("For games set to Automatic")) { menu }
         } else {
             LabeledContent(L("Renderer")) {
                 menu.frame(width: 190)
@@ -54,20 +46,9 @@ struct GraphicsBackendPicker: View {
         Menu {
             choices
         } label: {
-            HStack(spacing: 6) {
-                Text(verbatim: current).lineLimit(1)
-                Spacer(minLength: 0)
-                Image(systemName: "chevron.up.chevron.down")
-                    .font(.caption.bold())
-                    .accessibilityHidden(true)
-            }
+            VersionMenuLabel(value: current)
         }
-        .menuStyle(.button)
-        .buttonStyle(.bordered)
-        .buttonSizing(.flexible)
-        .menuIndicator(.hidden)
-        .accessibilityLabel(L("Renderer"))
-        .accessibilityValue(current)
+        .versionMenu(bottle == nil ? L("Renderer") : L("Default Renderer"), value: current)
         .disabled(state.busy)
     }
 
@@ -89,12 +70,13 @@ struct GraphicsBackendPicker: View {
                 }
             }
         }
-        let groups = manifest.rendererVersionGroups(in: state.rendererPackages, installed: state.installedRendererIDs)
-        if !groups.isEmpty {
-            Divider()
-            RendererVersionMenu(groups: groups, selection: selection ?? automaticMode,
-                                pins: pins, isGame: isGame) { package, version in
-                installIfNeeded(package) { choose(package.mode, version) }
+        if bottle == nil {
+            let groups = manifest.rendererVersionGroups(in: state.rendererPackages, installed: state.installedRendererIDs)
+            if !groups.isEmpty {
+                Divider()
+                RendererVersionMenu(groups: groups, selection: selection, pins: pins) { package, version in
+                    choose(package.mode, version)
+                }
             }
         }
     }
@@ -103,7 +85,7 @@ struct GraphicsBackendPicker: View {
         installIfNeeded(option.download) {
             // Reselecting the current mode must not lose a pin.
             if option.mode != selection || option.requiredPin != nil {
-                choose(option.mode, option.requiredPin.map(RendererPreference.Version.pinned))
+                choose(option.mode, option.requiredPin.map(RendererPreference.Version.selected))
             }
         }
     }
@@ -133,9 +115,9 @@ struct GraphicsModePicker: View {
     private func choose(_ mode: Renderer?, version: RendererPreference.Version?) {
         var copy = live
         if let version, let mode {
-            copy.settings.rendererPackages[mode.rawValue] = version.packageID
-            // Automatic environments can pin builds independently for recipes.
-            // A custom-only mode needs both the renderer and its exact pin.
+            guard let engine = state.engine(for: live) else { return }
+            copy.settings.selectRendererVersion(version, for: mode, in: engine)
+            // A custom-only mode needs both the renderer and its exact build.
             if copy.settings.rendererExplicit || state.engine(for: live)?.graphicsChoices.contains(where: {
                 $0.mode == mode && $0.requiredPin != nil
             }) == true {
@@ -160,7 +142,7 @@ struct GraphicsModePicker: View {
             let name = engine.graphicsName(live.settings.renderer)
             GraphicsBackendPicker(bottle: live, manifest: engine.manifest, options: engine.graphicsChoices,
                                   automatic: L("Automatic"), selection: selection,
-                                  pins: live.settings.rendererPackages, choose: choose)
+                                  pins: live.rendererPackages, choose: choose)
                 .help(live.settings.rendererExplicit
                       ? String(format: L("Use %@ unless a game has its own override or requires Direct3D 12."), name)
                       : String(format: L("Use each game’s recommended renderer, or %@ if there’s no recommendation."), name))

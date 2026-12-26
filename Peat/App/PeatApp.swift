@@ -858,7 +858,7 @@ private extension View {
                presenting: state.crashSuggestion) { s in
             Button(s.itemID == nil ? "Use \(s.renderer.rawValue.uppercased())" : String(format: L("Use %@ for this game"), s.renderer.rawValue.uppercased())) {
                 if let itemID = s.itemID {
-                    state.setRendererOverride(s.renderer, for: itemID)   // this game only; the environment keeps its mode
+                    state.setRendererOverride(s.renderer, for: itemID, in: s.bottleName)   // this game only; the environment keeps its mode
                 } else if var bottle = state.bottles.first(where: { $0.name == s.bottleName }) {
                     bottle.settings.renderer = s.renderer
                     bottle.settings.rendererExplicit = true   // the user picked it; recipes must not clobber it (#29)
@@ -893,6 +893,7 @@ struct CreateBottleSheet: View {
     @State private var name: String
     @State private var installSteam = true
     @State private var engineID: String?
+    @State private var pinVersion = false
     @State private var renderer: Renderer?
     @State private var rendererPackageID: String?
     @State private var attempted = false
@@ -932,6 +933,8 @@ struct CreateBottleSheet: View {
                     engineID = id
                 }
                 .disabled(state.busy)
+                KeepEngineVersionToggle(isOn: $pinVersion)
+                    .disabled(state.busy)
                 GraphicsBackendPicker(bottle: nil, manifest: manifest, options: graphics,
                                       automatic: L("Automatic"),
                                       selection: renderer, pins: pins) { mode, version in
@@ -971,7 +974,7 @@ struct CreateBottleSheet: View {
                     attempted = true
                     state.errorMessage = nil
                     state.createBottle(name: name, recipeID: installSteam ? "steam" : nil, engineID: id, renderer: renderer,
-                                       rendererPackageID: rendererPackageID) { [name] in
+                                       rendererPackageID: rendererPackageID, pinVersion: pinVersion) { [name] in
                         dismiss()
                         onCreated?(name)
                     }

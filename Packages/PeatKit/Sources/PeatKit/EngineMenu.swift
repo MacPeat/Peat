@@ -51,6 +51,7 @@ public struct EngineMenu: Sendable {
     public let defaultID: String
     private let families: [EngineFamily]
     private let builds: [String: [EngineChoice]]
+    private let newerRevision: EngineChoice?
 
     public init(catalog: BundledData, visible: [EngineManifest], installed: [InstalledEngine],
                 currentID: String? = nil, macOS: String = EngineManifest.currentMacOS) {
@@ -81,10 +82,31 @@ public struct EngineMenu: Sendable {
             return Group(id: family.id, name: family.name, version: family.version, variants: variants)
         }
         builds = versions
+        // A family can group different CPU variants or legacy lines. Only
+        // suggest a later revision of the assigned line, even when the new
+        // files are already installed for another environment.
+        let imported = Set(installed.filter { $0.manifest.importedFromSettings == true }.map(\.id))
+        if let current, current.installed, !current.custom, current.supported, !imported.contains(current.id),
+           let line = EngineManifest.line(of: current.id),
+           let revision = EngineManifest.revision(of: current.id) {
+            let candidates = Set(visible.filter { !catalog.isInstalledOnly($0) }.map(\.id)).subtracting(imported)
+            newerRevision = versions.values.joined().filter {
+                candidates.contains($0.id) && $0.arch == current.arch
+                    && EngineManifest.line(of: $0.id) == line
+                    && (EngineManifest.revision(of: $0.id) ?? 0) > revision
+            }.max { $0.id.compare($1.id, options: .numeric) == .orderedAscending }
+        } else {
+            newerRevision = nil
+        }
         // User imports are explicit choices. Never infer a product from a custom ID.
         groups = choices + inventory.filter { $0.custom && $0.selectable }.map {
             Group(id: "custom:\($0.id)", name: $0.displayName, version: nil, variants: [$0])
         }
+    }
+
+    public func proposedUpdate(for settings: BottleSettings) -> EngineChoice? {
+        guard !settings.engineVersionPinned, current?.id == settings.engineID else { return nil }
+        return newerRevision
     }
 
     public func group(for id: String) -> Group? {

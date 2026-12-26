@@ -94,6 +94,8 @@ private struct EnvironmentOverview: View {
                 EnvironmentLink(page: .components, value: String(format: L("%d installed"), installedComponents))
             }
             .disabled(deleting)
+            EnvironmentRendererVersions(bottle: bottle)
+                .disabled(deleting)
             PreferenceGroup {
                 EnvironmentLink(page: .programs, detail: L("Run or uninstall Windows programs."))
                 Divider()

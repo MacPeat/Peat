@@ -10,151 +10,144 @@ struct EngineTransitionSheet: View {
     @Environment(\.dismiss) private var dismiss
     let transition: AppState.EngineTransition
     @State private var started = false
-    /// The steps as they were when Switch was pressed: afterwards the environment is on the new
-    /// engine and the engine is installed, so a fresh plan would drop the steps that just ran.
-    @State private var frozen: EngineSwitchPlan?
-    @State private var fromID: String?
-
-    private var bottle: Bottle? { state.bottles.first { $0.name == transition.bottleName } }
-    private var target: EngineManifest? {
-        state.engines.first { $0.id == transition.targetID }?.manifest
-            ?? AppState.knownManifests.first { $0.id == transition.targetID }
-    }
-    private var installed: Bool { state.engines.contains { $0.id == transition.targetID } }
-    private var plan: EngineSwitchPlan { frozen ?? livePlan }
-    private var livePlan: EngineSwitchPlan {
-        let current = bottle.flatMap { b in state.engines.first { $0.id == b.settings.engineID }?.manifest }
-        let refreshes = target.map { EngineManifest.needsPrefixRefresh(from: current, to: $0) } ?? true
-        return EngineSwitchPlan(engineInstalled: installed, refreshesWindows: refreshes)
-    }
-    private var programs: [String] { bottle.map { state.programNames(in: $0) } ?? [] }
+    @State private var review: EngineReview?
+    private var isUpdate: Bool { transition.updateFromID != nil }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                PeatTheme.eyebrow(L("Engine"))
-                Text(String(format: L("Switch '%@' to %@"), transition.bottleName, targetName))
-                    .peatHeading(PeatTheme.heading)
-                if let currentID = fromID ?? bottle?.settings.engineID {
-                    let current = state.engineMenu(currentID: currentID)?.assignmentLabel ?? currentID
-                    Text(String(format: L("From %@ to %@"), current, targetName))
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        VStack(alignment: .leading, spacing: 15) {
+            if let review {
+                let stale = !started && !review.isCurrent(state)
+                VStack(alignment: .leading, spacing: 5) {
+                    PeatTheme.eyebrow(L10n.format("“%@” environment", transition.bottleName))
+                    Text(isUpdate ? L("Review Engine Update") : L("Switch Engine")).peatHeading(PeatTheme.heading)
+                    if !started {
+                        Text(scope(review)).foregroundStyle(PeatTheme.muted).fixedSize(horizontal: false, vertical: true)
+                    }
                 }
-            }
-
-            section(L("What moves"), programs.isEmpty
-                    ? L("The environment and everything in it. Programs installed later run on the new engine too.")
-                    : String(format: L("Everything in this environment moves to the new engine, including %@."), programList))
-            section(L("What stays"), L("Your installed programs, saves and Steam sign-in stay in this environment. Peat keeps the previous engine installed."))
-            if let target {
-                if target.family != .wine {
-                    let detail = target.components["d3dmetal"] == nil ? "" : " \(target.graphicsName(.d3dmetal))"
-                    Text(L("Renderer versions come with this engine.") + detail)
-                        .font(.callout).foregroundStyle(.secondary)
+                ReviewContent {
+                    VStack(alignment: .leading, spacing: 14) {
+                        VersionChangesView(changes: review.changes)
+                        if !started { details(review) }
+                        if started {
+                            VStack(alignment: .leading, spacing: 8) {
+                                ForEach(review.plan.steps, id: \.self) { step in stepRow(step, in: review) }
+                            }
+                            .padding(12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .peatPanel()
+                        }
+                    }
                 }
-                if let bottle, bottle.settings.rendererPackages.contains(where: { key, id in
-                    guard let mode = Renderer(rawValue: key) else { return true }
-                    return !target.rendererVersions(for: mode, in: state.rendererPackages).contains { $0.id == id }
-                }) {
-                    Text(L("This switch clears incompatible renderer versions pinned to the environment. Games keep their own pins."))
-                        .font(.callout).foregroundStyle(PeatTheme.warning).fixedSize(horizontal: false, vertical: true)
-                }
-            }
-
-            VStack(alignment: .leading, spacing: 8) {
-                Text(L("Steps")).font(.callout.weight(.medium))
-                ForEach(plan.steps, id: \.self) { step in
-                    stepRow(step)
-                }
-            }
-            .padding(12)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .peatPanel()
-
-            if started, state.engineSwitchSucceeded == false {
-                Text(L("The switch did not finish. The environment keeps the engine it had, and the message at the bottom of the window says why."))
-                    .font(.callout).foregroundStyle(PeatTheme.error).fixedSize(horizontal: false, vertical: true)
-            } else if !started, state.busy {
-                Text(L("Something else is running. The switch can start once it finishes."))
-                    .font(.caption).foregroundStyle(.secondary)
-            }
-
-            HStack {
-                if started && state.engineSwitchSucceeded == nil {
-                    Text(L("You can close this page, the switch carries on at the bottom of the window."))
+                if stale {
+                    Label(L("Settings have changed. Close this review and check the new changes."), systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(PeatTheme.warning)
+                } else if started, state.engineSwitchSucceeded == false {
+                    Text(L("The switch did not finish. The environment keeps the engine it had, and the message at the bottom of the window says why."))
+                        .font(.callout).foregroundStyle(PeatTheme.error).fixedSize(horizontal: false, vertical: true)
+                } else if !started, state.busy {
+                    Text(L("Something else is running. The switch can start once it finishes."))
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer()
-                if !started {
-                    Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
-                    Button(L("Switch"), action: beginSwitch)
-                        .keyboardShortcut(.defaultAction)
-                        .peatProminentButton()
-                        .disabled(state.busy || bottle == nil || target == nil)
-                } else if state.engineSwitchSucceeded == nil {
-                    Button(L("Hide")) { dismiss() }.keyboardShortcut(.cancelAction)
-                } else {
-                    Button(L("Done")) { dismiss() }
-                        .keyboardShortcut(.defaultAction)
-                        .peatProminentButton()
+                HStack(spacing: 10) {
+                    if started && state.engineSwitchSucceeded == nil {
+                        Text(L("You can close this page, the switch carries on at the bottom of the window."))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    if !started {
+                        Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
+                        Button(isUpdate ? L("Update Engine") : L("Switch Engine")) { beginSwitch(review) }
+                            .keyboardShortcut(.defaultAction)
+                            .peatProminentButton()
+                            .disabled(state.busy || stale)
+                    } else if state.engineSwitchSucceeded == nil {
+                        Button(L("Hide")) { dismiss() }.keyboardShortcut(.cancelAction)
+                    } else {
+                        Button(L("Done")) { dismiss() }.keyboardShortcut(.defaultAction).peatProminentButton()
+                    }
                 }
+            } else {
+                Text(L("The engine changed. Review the current version and try again."))
+                Button(L("Cancel")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
         }
-        .padding(22)
-        .frame(width: 520)
+        .padding(24)
+        .frame(width: 520, alignment: .leading)
         .presentationBackground(PeatTheme.ground)
+        .onAppear {
+            if review == nil { review = EngineReview(state: state, transition: transition) }
+        }
         .onChange(of: state.debugStartEngineTransition) { _, go in
-            guard go, !started else { return }
+            guard go, !started, let review else { return }
             state.debugStartEngineTransition = false
-            beginSwitch()
+            beginSwitch(review)
         }
     }
 
-    private func beginSwitch() {
-        let original = bottle?.settings.engineID
-        let steps = livePlan
-        guard state.startEngineTransition(transition) else { return }
-        fromID = original
-        frozen = steps
+    private func beginSwitch(_ review: EngineReview) {
+        guard review.isCurrent(state), state.startEngineTransition(transition, review: review) else { return }
         started = true
     }
 
-    private var targetName: String {
-        guard let menu = state.engineMenu(), let group = menu.familyGroup(for: transition.targetID),
-              let choice = menu.exactChoice(for: transition.targetID) else {
-            return target.map(GamePageCopy.shortEngineName) ?? transition.targetID
+    private func scope(_ review: EngineReview) -> String {
+        if review.games.count > 1 {
+            return String(format: L("All %d games in this environment will use %@."), review.games.count, review.targetName)
         }
-        return [group.name, choice.revisionLabel, group.variants.count > 1 ? choice.cpuName : nil]
-            .compactMap { $0 }.joined(separator: " · ")
+        return L10n.format("All programs in this environment will use %@.", review.targetName)
     }
 
-    /// Up to four names, then how many more, so a big library does not turn into a wall of text.
-    private var programList: String {
-        let shown = programs.prefix(4).joined(separator: ", ")
-        let rest = programs.count - min(programs.count, 4)
-        return rest > 0 ? String(format: L("%@ and %d more"), shown, rest) : shown
-    }
-
-    @ViewBuilder private func section(_ title: String, _ body: String) -> some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(title).font(.callout.weight(.medium))
-            Text(body).font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+    @ViewBuilder private func details(_ review: EngineReview) -> some View {
+        let target = review.target
+        let steps = review.plan.steps
+        VStack(alignment: .leading, spacing: 10) {
+            if target.family != .wine { Text(L("Renderer versions come with this engine.")) }
+            if review.clearsVersions {
+                Text(L("This switch clears environment renderer versions that the new engine doesn’t support."))
+                    .foregroundStyle(PeatTheme.warning)
+            }
+            if !review.incompatibleGames.isEmpty {
+                Text(L10n.format("Choose a compatible renderer version before playing %@ on this engine.",
+                                 VersionChanges.list(review.incompatibleGames)))
+                    .foregroundStyle(PeatTheme.warning)
+            }
+            Text(steps.contains(.windowsSetup)
+                 ? L10n.format("Peat will close programs in “%@” and run Windows setup again. Your games and saves stay in place.", transition.bottleName)
+                 : L10n.format("Peat will close programs in “%@”. Your games and saves stay in place.", transition.bottleName))
+            if !started && steps.contains(.download) { Label(label(.download), systemImage: "arrow.down.circle") }
+            if !started && steps.contains(.downloadRenderers) { Label(label(.downloadRenderers), systemImage: "arrow.down.circle") }
+            let note = AppState.knownManifests.first { $0.id == target.id }?.notes?.first ?? target.notes?.first ?? ""
+            let revision = state.engineMenu(currentID: target.id)?.current?.revisionLabel ?? review.targetName
+            if !review.components.isEmpty || !note.isEmpty {
+                DisclosureGroup(isUpdate ? L10n.format("What’s New in %@?", revision) : L("Engine Details")) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        if !note.isEmpty { Text(note) }
+                        if !review.components.isEmpty { Text(L10n.format("Changed components include %@.", review.components)) }
+                        Text(L("Peat keeps the previous engine installed."))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 4)
+                }
+            }
         }
+        .foregroundStyle(PeatTheme.muted)
+        .font(.callout)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func label(_ step: EngineSwitchPlan.Step) -> String {
         switch step {
         case .download:
-            let size = target.map(GamePageCopy.downloadSize) ?? ""
+            let size = review.map { GamePageCopy.downloadSize($0.target) } ?? ""
             return size.isEmpty ? L("Download the engine") : String(format: L("Download the engine, about %@"), size)
+        case .downloadRenderers: return L("Download the required renderer versions")
         case .stopPrograms: return L("Stop what runs in this environment and switch")
         case .windowsSetup: return L("Run the Windows setup again, a minute or two")
         case .done: return L("Ready to play")
         }
     }
 
-    @ViewBuilder private func stepRow(_ step: EngineSwitchPlan.Step) -> some View {
-        let steps = plan.steps
+    @ViewBuilder private func stepRow(_ step: EngineSwitchPlan.Step, in review: EngineReview) -> some View {
+        let steps = review.plan.steps
         let currentIndex = state.engineSwitchStep.flatMap { steps.firstIndex(of: $0) }
         let index = steps.firstIndex(of: step) ?? 0
         let finished = state.engineSwitchSucceeded == true
@@ -173,7 +166,7 @@ struct EngineTransitionSheet: View {
             .frame(width: 18)
             Text(label(step))
                 .font(.callout)
-                .foregroundStyle(isCurrent ? .primary : (isDone ? .secondary : .secondary))
+                .foregroundStyle(isCurrent ? .primary : .secondary)
             if isCurrent, step == .download, let p = state.busyProgress, let total = p.total, total > 0 {
                 Spacer()
                 Text(verbatim: "\(Int(Double(p.received) / Double(total) * 100)) %")

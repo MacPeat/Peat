@@ -819,7 +819,7 @@ public struct RecipeRunner: Sendable {
                     let parts = from.split(separator: "/", maxSplits: 2)
                     guard parts.count == 3 else { throw PeatError.invalid("Invalid renderer path \(from)") }
                     let role = String(parts[1])
-                    let selected = engine.selecting(bottle.settings.rendererPackages)
+                    let selected = engine.selecting(bottle.rendererPackages)
                     if let dir = selected.rendererDir(role) {
                         source = Self.copySource(engineRoot: dir, String(parts[2]))
                     } else if revision == nil, recipe.isOptIn,

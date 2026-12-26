@@ -256,7 +256,7 @@ struct RendererCommand: AsyncParsableCommand {
             var b = try BottleStore().get(bottle)
             let engine = try EngineStore().engine(b.settings.engineID)
             if id == "standard" {
-                b.settings.rendererPackages.removeValue(forKey: mode.rawValue)
+                b.settings.selectRendererVersion(.recommended, for: mode, in: engine)
             } else {
                 guard engine.selecting([mode.rawValue: id]).selectedPackage(for: mode)?.id == id else {
                     fail("'\(id)' must be installed and compatible with \(engine.id) and \(mode.rawValue)")
@@ -280,8 +280,14 @@ struct Bottle: AsyncParsableCommand {
             let bottles = try store.list()
             let damaged = (try? store.damaged()) ?? []
             if bottles.isEmpty && damaged.isEmpty { print("no bottles"); return }
+            let catalog = try BundledData.shared
+            let engines = try EngineStore().installedEngines()
+            let visible = EngineChannels.visibleManifests(in: catalog)
             for b in bottles {
-                print("\(b.name)\tengine=\(b.settings.engineID)\trenderer=\(b.settings.renderer.rawValue)\tpins=\(b.settings.pins.count)\trecipes=\(b.settings.recipes.joined(separator: ","))")
+                let menu = EngineMenu(catalog: catalog, visible: visible, installed: engines, currentID: b.settings.engineID)
+                let update = menu.proposedUpdate(for: b.settings).map { "\tengine-update=\($0.id)" } ?? ""
+                let pin = b.settings.engineVersionPinned ? "on" : "off"
+                print("\(b.name)\tengine=\(b.settings.engineID)\trenderer=\(b.settings.renderer.rawValue)\tpins=\(b.settings.pins.count)\trecipes=\(b.settings.recipes.joined(separator: ","))\tengine-pin=\(pin)\(update)")
             }
             // A folder that isn't a loadable bottle used to be silently skipped, which is how a
             // half-deleted bottle became invisible and unreachable (#38).
@@ -292,6 +298,7 @@ struct Bottle: AsyncParsableCommand {
     struct Create: AsyncParsableCommand {
         @Argument var name: String
         @Option(help: "Engine ID. Prefer the catalog default when installed.") var engine: String?
+        @Flag(help: "Keep this engine revision and its renderer versions. Hide update offers.") var pinEngine = false
         @Option(help: "Choose a renderer explicitly. Recipes won't override it.") var renderer: PeatKit.Renderer?
         @Option(help: "Apply this recipe after creation (id or path).") var recipe: String?
 
@@ -300,7 +307,6 @@ struct Bottle: AsyncParsableCommand {
             let eng = try engine.map { try store.engine($0) } ?? EngineStore.defaultEngine(installed: store.installedEngines(), bundledID: BundledData.shared.defaultEngine.id)
             guard let eng else { fail("no engine installed") }
             print("creating bottle '\(name)' with \(eng.id) (wineboot takes ~90 s the first time)…")
-            let pinEngine = try engine.map { try BundledData.shared.isHistoricalEngine($0) } ?? false
             let bottle = try await BottleStore().create(name: name, engine: eng, renderer: renderer, pinEngineVersion: pinEngine)
             print("created \(bottle.url.path)")
             if let recipe {
@@ -338,7 +344,7 @@ struct Bottle: AsyncParsableCommand {
     }
 
     struct Set: AsyncParsableCommand {
-        static let configuration = CommandConfiguration(abstract: "Change a bottle setting: engine, renderer, winver, sync, hud, avx, dpi, retina on|off, dxvkasync, framegen, framegenadaptive, framegenflow, framegenperformance, framegenforcevsync, dlloverrides, keepfiles on|off, env KEY=VALUE (empty VALUE removes)")
+        static let configuration = CommandConfiguration(abstract: "Change a bottle setting: engine, engine-pin on|off, renderer, winver, sync, hud, avx, dpi, retina on|off, dxvkasync, framegen, framegenadaptive, framegenflow, framegenperformance, framegenforcevsync, dlloverrides, keepfiles on|off, env KEY=VALUE (empty VALUE removes)")
         @Argument var name: String
         @Argument var setting: String
         @Argument var value: String
@@ -347,20 +353,33 @@ struct Bottle: AsyncParsableCommand {
             let bs = BottleStore()
             var b = try bs.get(name)
             switch setting {
+            case "engine-pin":
+                guard value == "on" || value == "off" else { throw ValidationError("engine-pin expects on or off") }
+                try bs.setEngineVersionPinned(value == "on", for: name, engineID: b.settings.engineID)
+                print("ok")
+                return
             case "engine":
+                guard value != b.settings.engineID else { print("ok"); return }
                 try b.requireMetalVRStopped()
                 // Point the bottle at another installed engine. Run `bottle repair` afterwards only
                 // if the Wine build changed (a component-only engine, like r1's MoltenVK, needs none).
                 guard let eng = try? EngineStore().engine(value) else { fail("engine '\(value)' is not installed") }
                 let old = try EngineStore().engine(b.settings.engineID)
                 guard old.manifest.arch == eng.manifest.arch else { fail("create a separate environment for a different CPU architecture") }
-                try await RendererStore().prepare(for: eng.manifest, pins: b.settings.rendererPackages)
-                b.settings.adaptGraphics(to: eng)
-                b.settings.engineID = eng.id
-                b.settings.engineVersionPinned = try BundledData.shared.isHistoricalEngine(eng.id)
+                let setup = try eng.rendererSetup(from: b.settings)
+                for package in setup.packages {
+                    try await RendererStore().install(package)
+                }
+                let latest = try bs.get(name)
+                try latest.requireMetalVRStopped()
+                guard latest.settings.hasSameEngineSelection(as: b.settings) else {
+                    throw ValidationError("The engine changed. Review the current version and try again.")
+                }
+                b = latest
+                try b.settings.selectEngine(eng, reviewed: setup)
             case "renderer":
                 guard let r = PeatKit.Renderer(rawValue: value) else { fail("bad renderer") }
-                let engine = try EngineStore().engine(b.settings.engineID).selecting(b.settings.rendererPackages)
+                let engine = try EngineStore().engine(b.settings.engineID).selecting(b.rendererPackages)
                 if r.availability(in: engine) == .notShipped { fail(r.unavailableReason(in: engine) ?? "unsupported renderer") }
                 b.settings.renderer = r
                 b.settings.rendererExplicit = true   // recipes must not clobber this (#29)
@@ -911,12 +930,13 @@ private let cliGameDB = GameDB(directories: GameDB.defaultDirectories())
 /// renderer takes priority. A program outside the library uses its own settings.
 private func gameLaunch(in bottle: PeatKit.Bottle, requested: Renderer?, itemID: String?,
                         entry: @autoclosure () -> GameDBEntry?, fallback: Renderer? = nil) throws -> (WineRunner, Renderer?) {
-    let choice = itemID.flatMap { LibraryStore().rendererPreferences()[$0] }
+    let choice = itemID.map { bottle.settings.graphics(for: $0, legacy: LibraryStore().rendererPreferences()[$0]) }
     let row = choice != nil || !bottle.settings.gameRenderers.isEmpty ? entry() : nil
-    let game = bottle.applying(row?.nativeVulkan == true ? nil : choice)
+    let game = row?.nativeVulkan == true ? bottle : choice.map { bottle.applying($0) } ?? bottle
     let engine = try EngineStore().engine(game.settings.engineID).selecting(game.rendererPackages)
-    let mode = requested ?? game.settings.launchRenderer(for: row, gameOverride: choice?.mode ?? fallback)
-    if let mode { try game.validateRendererVersion(for: mode, in: engine) }
+    let decision = (choice ?? GameGraphics()).renderer(in: game.settings, entry: row, requested: requested, pin: fallback)
+    let mode = decision.request ?? (decision.chosen == game.settings.renderer ? nil : decision.chosen)
+    try game.validateRendererVersion(for: decision.chosen, in: engine)
     return (WineRunner(engine: engine, bottle: game), mode)
 }
 
