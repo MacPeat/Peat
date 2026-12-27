@@ -116,9 +116,8 @@ struct EngineTransitionSheet: View {
             if !started && steps.contains(.download) { Label(label(.download), systemImage: "arrow.down.circle") }
             if !started && steps.contains(.downloadRenderers) { Label(label(.downloadRenderers), systemImage: "arrow.down.circle") }
             let note = AppState.knownManifests.first { $0.id == target.id }?.notes?.first ?? target.notes?.first ?? ""
-            let revision = state.engineMenu(currentID: target.id)?.current?.revisionLabel ?? review.targetName
             if !review.components.isEmpty || !note.isEmpty {
-                DisclosureGroup(isUpdate ? L10n.format("What’s New in %@?", revision) : L("Engine Details")) {
+                DisclosureGroup(isUpdate ? L10n.format("What’s New in %@?", review.targetName) : L("Engine Details")) {
                     VStack(alignment: .leading, spacing: 5) {
                         if !note.isEmpty { Text(note) }
                         if !review.components.isEmpty { Text(L10n.format("Changed components include %@.", review.components)) }

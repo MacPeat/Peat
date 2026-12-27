@@ -123,10 +123,11 @@ struct SharedRendererDownloads: View {
         let builds = state.engines.map(\.manifest) + AppState.knownManifests
         let profiles = Dictionary(builds.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         return Dictionary(uniqueKeysWithValues: state.rendererPackages.map { package in
-            let families = menu?.groups.filter { group in
-                group.variants.contains { profiles[$0.id]?.compatibleRenderers(in: [package]).isEmpty == false }
+            let compatible = menu?.options.compactMap { choice -> String? in
+                guard let profile = profiles[choice.id], !profile.compatibleRenderers(in: [package]).isEmpty else { return nil }
+                return choice.label.name
             } ?? []
-            let names = families.map(\.name).formatted(.list(type: .and).locale(Locale(identifier: L10n.currentLanguage.rawValue)))
+            let names = compatible.formatted(.list(type: .and).locale(Locale(identifier: L10n.currentLanguage.rawValue)))
             return (package.id, names.isEmpty ? L("No compatible Wine build found.") : L10n.format("For %@", names))
         })
     }

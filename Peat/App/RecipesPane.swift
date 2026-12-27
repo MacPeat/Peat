@@ -267,16 +267,22 @@ private struct RecipeReviewSheet: View {
         return state.engines.first { $0.id == bottle.settings.engineID }?.selecting(bottle.rendererPackages)
     }
 
+    private func engineName(_ bottle: Bottle) -> String {
+        let id = bottle.settings.engineID
+        return state.engines.first { $0.id == id }?.manifest.engineLabel.short
+            ?? (try? BundledData.shared.engineLabels[id]?.short) ?? id
+    }
+
     private var unavailable: String? {
         guard !request.saving else { return nil }
         if let blocked = recipe.blocked { return blocked.reason }
         if state.bottles.isEmpty { return L("Create an environment before applying a recipe.") }
         guard let bottle else { return nil }
         guard let engine else {
-            return L10n.format("The engine %@ is not installed.", bottle.settings.engineID)
+            return L10n.format("The engine %@ is not installed.", engineName(bottle))
         }
         if let wanted = recipe.engineToOffer(current: engine.manifest, known: AppState.bundledManifests) {
-            return L10n.format("Choose an environment with %@ or a compatible revision.", wanted.id)
+            return L10n.format("Choose an environment with %@ or a compatible revision.", wanted.engineLabel.short)
         }
         return nil
     }
@@ -304,7 +310,7 @@ private struct RecipeReviewSheet: View {
                 Picker(L("Environment"), selection: $bottleName) {
                     Text(L("Choose an environment…")).tag("")
                     ForEach(state.bottles, id: \.name) { bottle in
-                        Text(verbatim: "\(bottle.name) · \(bottle.settings.engineID)").tag(bottle.name)
+                        Text(verbatim: "\(bottle.name) · \(engineName(bottle))").tag(bottle.name)
                     }
                 }
                 .onChange(of: bottleName) { trusted = false }

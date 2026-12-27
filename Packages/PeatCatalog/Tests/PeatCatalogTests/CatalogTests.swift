@@ -63,10 +63,18 @@ final class CatalogTests: XCTestCase {
                 let profile = try read(CatalogResources.profiles.appending(path: "\(id).json"))
                 let arch = try XCTUnwrap(profile["arch"] as? String)
                 XCTAssertTrue(architectures.insert(arch).inserted, name)
+                let wine = try XCTUnwrap(family["name"] as? String)
+                let version = try XCTUnwrap(family["version"] as? String)
+                let translator = arch == "arm64" ? "FEX" : "Rosetta"
+                XCTAssertEqual(profile["displayName"] as? String, "\(wine) + \(translator) · \(version)", id)
                 switch profile["runtimeFamily"] as? String {
                 case "wine": XCTAssertEqual(Set(labels.keys), ["wined3d"], id)
                 case "metalSharp": XCTAssertEqual(Set(labels.keys), ["mullion", "dxvk", "vkd3d", "d3dmetal", "wined3d"], id)
-                default: XCTAssertEqual(profile["channel"] as? String, "preview", id)
+                case nil where name == "fex":
+                    XCTAssertEqual(arch, "arm64", id)
+                    XCTAssertNil(profile["channel"], id)
+                    XCTAssertEqual(Set(labels.keys), ["dxvk", "vkd3d", "wined3d"], id)
+                default: XCTFail("Unexpected runtime family for \(id)")
                 }
             }
         }

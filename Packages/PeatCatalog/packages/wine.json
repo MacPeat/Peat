@@ -66,7 +66,7 @@
   },
   "58cf423adc02": {
     "kind": "engine",
-    "version": "MetalSharp Wine 17.0 (FEX)",
+    "version": "MetalSharp Wine + FEX · Wine 17.0",
     "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v17.0/MetalSharp-Wine-17.0-arm64.zip",
     "sha256": "58cf423adc02731d9ab285d2b47c30d16eb6826c834c2f0e4ba512dba08fe6a9",
     "size": 1626604585,
@@ -168,7 +168,7 @@
   },
   "90d4d326346b": {
     "kind": "engine",
-    "version": "MetalSharp Wine 17.0 (Rosetta)",
+    "version": "MetalSharp Wine + Rosetta · Wine 17.0",
     "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v17.0/MetalSharp-Wine-17.0-x86_64.zip",
     "sha256": "90d4d326346b6c9e8c1d094860b0e2b20d32c6ca48a918bf9761c71550833801",
     "size": 1646501974,
@@ -213,7 +213,7 @@
     "sha256": "9da7ee0cbf386522f3a9906943726d9c3c125dbbd9ab120e3cde80e88d6091b2",
     "size": 166304096,
     "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/inputs-sikarugir-v1.0/WS12WineSikarugir10.0_6.tar.xz",
-    "version": "wine-10.0 (Sikarugir) revision 6"
+    "version": "wine-10.0 (Sikarugir Wine + Rosetta) revision 6"
   },
   "a4c16fbb2e1e": {
     "kind": "engine",
@@ -350,7 +350,7 @@
     "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-wine-11.0-20261225T151953Z-peat/engine-wine-11.0-20261225T151953Z-peat.tar.gz",
     "size": 335793301,
     "sha256": "489dad889343fbf3c6381d5b14b7bfb35e9221ac70007e3e2dd60749892c1a50",
-    "version": "Wine 11.0 (CrossOver 26.3)",
+    "version": "CrossOver Wine + Rosetta · CrossOver 26.3 · Wine 11.0",
     "license": "LGPL-2.1+",
     "extract": {
       "into": "engine",
@@ -362,7 +362,7 @@
     "url": "https://github.com/MacPeat/peat-runtimes/releases/download/engine-arm64-wine-11.18-20261225T143549Z-peat/engine-arm64-wine-11.18-20261225T143549Z-peat.tar.gz",
     "size": 402943258,
     "sha256": "db90b303932a64a923b159bdc103cba3cb7714c27abd315dbc4d67c50cf74437",
-    "version": "Wine 11.18 native arm64 (preview)",
+    "version": "WineHQ Wine + FEX · Wine 11.18 · FEX 2610",
     "license": "LGPL-2.1+",
     "extract": {
       "into": "engine",

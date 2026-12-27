@@ -561,7 +561,7 @@ private extension View {
                    isPresented: .init(get: { state.pendingPreviewMove != nil }, set: { if !$0 { state.pendingPreviewMove = nil } }),
                    presenting: state.pendingPreviewMove) { pending in
             Button(L("Move this environment")) { state.acceptPreviewMove() }
-            Button(String(format: L("Play on %@"), GamePageCopy.revisionName(pending.current))) { state.playWithoutPreviewMove() }
+            Button(String(format: L("Play on %@"), pending.current.engineLabel.short)) { state.playWithoutPreviewMove() }
             Button(L("Not now"), role: .cancel) { state.pendingPreviewMove = nil }
         } message: { pending in
             Text(GamePageCopy.previewMoveAsk(recipe: pending.recipe, current: pending.current, manifest: pending.manifest,
@@ -866,7 +866,7 @@ private extension View {
                 }
             }
             if let alt = s.alternateEngine {
-                Button(String(format: L("Try engine %@"), alt.id)) {
+                Button(String(format: L("Try engine %@"), alt.manifest.engineLabel.short)) {
                     if let bottle = state.bottles.first(where: { $0.name == s.bottleName }) { state.moveBottle(bottle, to: alt) }
                 }
             }
@@ -879,7 +879,7 @@ private extension View {
                               s.current.rawValue.uppercased(), s.seconds)
             let next = s.alternateEngine.map { alt in
                 String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Peat can switch this bottle to %@, or move it to engine %@."),
-                       s.renderer.rawValue.uppercased(), alt.id)
+                       s.renderer.rawValue.uppercased(), alt.manifest.engineLabel.short)
             } ?? String(format: L("That usually means the graphics mode doesn't suit it on this Mac. Peat can switch this bottle to %@."),
                         s.renderer.rawValue.uppercased())
             Text(seen + " " + next)

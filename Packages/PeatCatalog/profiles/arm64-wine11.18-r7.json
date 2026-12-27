@@ -1,13 +1,12 @@
 {
   "id": "arm64-wine11.18-r7",
-  "displayName": "Wine 11.18 native arm64 (preview) r7",
+  "displayName": "WineHQ Wine + FEX · Wine 11.18 · FEX 2610",
   "arch": "arm64",
   "minMacOS": "26.5",
   "requires": [],
-  "channel": "preview",
   "direct3D9": "wined3d",
   "notes": [
-    "Wine 11.18 with FEX 2610, the SDL3 controller library and the existing MoltenVK and renderer packages.",
+    "WineHQ Wine + FEX includes Wine 11.18, FEX 2610, the SDL3 controller library and the existing MoltenVK and renderer packages.",
     "Sources and patches at https://github.com/MacPeat/peat-runtimes/releases/tag/engine-arm64-wine-11.18-20261225T143549Z-peat"
   ],
   "baseEnv": {

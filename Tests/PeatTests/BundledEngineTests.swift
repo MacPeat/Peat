@@ -356,8 +356,9 @@ final class BundledEngineTests: XCTestCase {
         let native = try XCTUnwrap(all.first { $0.id == "arm64-wine11.18-r7" })
         let kk = try XCTUnwrap(all.first { $0.id == "arm64-kk-wine11.18-r6" })
         let wine = try XCTUnwrap(native.components["wine"])
+        XCTAssertNil(native.channel)
+        XCTAssertEqual(kk.channel, EngineChannels.preview)
         for profile in [native, kk] {
-            XCTAssertEqual(profile.channel, "preview")
             for role in ["wine", "frameworks"] {
                 let part = try XCTUnwrap(profile.components[role])
                 XCTAssertEqual(part.sha256, wine.sha256)

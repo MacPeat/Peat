@@ -4,9 +4,8 @@ import PeatKit
 // MARK: - An engine a recipe needs (#60)
 
 extension GamePageCopy {
-    /// "Wine 11.0 (CrossOver 26.3 tree, …) + DXMT …" → "Wine 11.0".
     static func shortEngineName(_ m: EngineManifest) -> String {
-        String(m.displayName.prefix { $0 != "(" && $0 != "+" }).trimmingCharacters(in: .whitespaces)
+        m.engineLabel.name
     }
 
     static func downloadSize(_ m: EngineManifest) -> String {
@@ -75,16 +74,11 @@ extension GamePageCopy {
         return String(format: text, recipe.title, shortEngineName(manifest)) + route + memoryNote(recipe: recipe, memoryMB: memoryMB)
     }
 
-    /// "r5" for arm64-wine11.18-r5, the id itself when it carries no revision.
-    static func revisionName(_ m: EngineManifest) -> String {
-        EngineManifest.revision(of: m.id).map { "r\($0)" } ?? m.id
-    }
-
     /// An environment on an earlier revision of the preview line its game's recipe pins (AppState.pendingPreviewMove).
     static func previewMoveAsk(recipe: PeatKit.Recipe, current: EngineManifest, manifest: EngineManifest, installed: Bool) -> String {
         let download = installed ? "" : String(format: L(", after a download of about %@"), downloadSize(manifest))
-        return String(format: L("%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Peat asks this once, and the environment's Engine setting can move it later."),
-                      recipe.title, revisionName(manifest), revisionName(current), download)
+        return String(format: L("%@ is now verified on the preview build %@. This environment still uses %@. Switching%@ keeps all installed games and programs. Windows setup runs again and takes a minute or two. Peat asks once. You can switch later in the environment’s Engine setting."),
+                      recipe.title, manifest.engineLabel.short, current.engineLabel.short, download)
     }
 
     /// A game whose recipe's engine needs a newer macOS than this Mac runs (AppState.pendingMacOS). `current` is

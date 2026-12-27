@@ -137,16 +137,16 @@ public struct BottleStore: Sendable {
             guard let renderer,
                   let package = engine.manifest.compatibleRenderers(in: try store.availablePackages())
                     .first(where: { $0.id == rendererPackageID && $0.mode == renderer }) else {
-                throw PeatError.invalid("\(rendererPackageID) is unavailable for \(engine.manifest.displayName)")
+                throw PeatError.invalid("\(rendererPackageID) is unavailable for \(engine.displayName)")
             }
             pins[renderer.rawValue] = package.id
         } else if let renderer {
             guard let option = engine.graphicsChoices.first(where: { $0.mode == renderer }) else {
-                throw PeatError.invalid("\(Renderer.displayName(renderer)) is unavailable for \(engine.manifest.displayName)")
+                throw PeatError.invalid("\(Renderer.displayName(renderer)) is unavailable for \(engine.displayName)")
             }
             if let package = option.download, !package.isStandard { try await store.install(package) }
             guard option.requiredPin == nil else {
-                throw PeatError.invalid("Select the exact custom renderer version for \(engine.manifest.displayName)")
+                throw PeatError.invalid("Select the exact custom renderer version for \(engine.displayName)")
             }
         }
         try await store.prepare(for: engine.manifest, pins: pins)

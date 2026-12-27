@@ -44,7 +44,9 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertEqual(proposal(legacy, visible: catalog.engines), "arm64-kk-wine11.18-r6")
         XCTAssertEqual(proposal(native, visible: catalog.engines), "arm64-wine11.18-r7")
         XCTAssertEqual(proposal(older, visible: catalog.engines), "x64-sikarugir10.0_6-r33")
-        XCTAssertNil(proposal(native, visible: catalog.engines.filter { $0.channel == nil }))
+        let standard = catalog.engines.filter { $0.channel == nil }
+        XCTAssertEqual(proposal(native, visible: standard), "arm64-wine11.18-r7")
+        XCTAssertNil(proposal(legacy, visible: standard))
         XCTAssertNil(proposal(older, visible: catalog.engines, missing: true))
         XCTAssertNil(proposal(manifest("x64-crossover26.3-r0"), visible: catalog.engines))
         var imported = older
@@ -63,9 +65,13 @@ final class EngineChoiceTests: XCTestCase {
         let custom = manifest("custom-build")
         let local = installed(older, oldDefault, custom)
         let menu = EngineMenu(catalog: catalog, visible: visible, installed: local, currentID: older.id, macOS: "27.0")
-        XCTAssertEqual(menu.groups.map(\.name), ["CrossOver", "Sikarugir", "MetalSharp", custom.displayName])
+        XCTAssertEqual(menu.options.map(\.label.name), [
+            "CrossOver Wine + Rosetta", "Sikarugir Wine + Rosetta", "MetalSharp Wine + FEX",
+            "MetalSharp Wine + Rosetta", "WineHQ Wine + FEX", custom.displayName
+        ])
         XCTAssertEqual(menu.current?.id, older.id)
-        XCTAssertEqual(menu.currentName, "CrossOver")
+        XCTAssertEqual(menu.currentName, "CrossOver Wine + Rosetta")
+        XCTAssertEqual(menu.versionLabel, "CrossOver Wine + Rosetta · r33")
         XCTAssertNil(menu.group(for: older.id))
         XCTAssertEqual(menu.choice(for: older.id)?.id, "x64-crossover26.3-r40")
         let versions = menu.versions(for: older.id)
@@ -74,17 +80,17 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertTrue(menu.isHistorical(older.id))
         XCTAssertFalse(menu.isHistorical("x64-crossover26.3-r40"))
         XCTAssertTrue(versions.allSatisfy { $0.arch == older.arch && $0.id.hasPrefix("x64-crossover26.3-r") })
-        XCTAssertEqual(menu.familyGroup(for: older.id)?.name, "CrossOver")
+        XCTAssertEqual(menu.familyGroup(for: older.id)?.id, "crossover")
         XCTAssertEqual(menu.versions(for: custom.id).map(\.id), [custom.id])
         let hidden = EngineMenu(catalog: catalog, visible: visible.filter { $0.id != older.id },
                                 installed: local, currentID: older.id, macOS: "27.0")
         XCTAssertEqual(hidden.current?.id, older.id)
         XCTAssertNil(hidden.exactChoice(for: older.id))
-        XCTAssertNil(menu.exactChoice(for: "arm64-wine11.18-r7"))
+        XCTAssertTrue(try XCTUnwrap(menu.exactChoice(for: "arm64-wine11.18-r7")).requiresNewEnvironment)
         XCTAssertEqual(menu.defaultID, "x64-crossover26.3-r40")
         XCTAssertEqual(menu.choice(for: oldDefault.id)?.id, "x64-sikarugir10.0_6-r33")
         XCTAssertTrue(menu.choice(for: custom.id)?.custom == true)
-        let metal = try XCTUnwrap(menu.groups.first { $0.name == "MetalSharp" })
+        let metal = try XCTUnwrap(menu.groups.first { $0.id == "metalsharp" })
         XCTAssertEqual(metal.variants.map(\.arch), ["arm64", "x86_64"])
         for variant in metal.variants {
             XCTAssertTrue(menu.versions(for: variant.id).allSatisfy { $0.arch == variant.arch })
@@ -96,8 +102,52 @@ final class EngineChoiceTests: XCTestCase {
         XCTAssertNil(preview.exactChoice(for: older.id))
         XCTAssertNil(preview.exactChoice(for: oldDefault.id))
         XCTAssertTrue(preview.versions(for: "arm64-wine11.18-r7").count > 1)
-        XCTAssertEqual(preview.groups.map(\.name), ["CrossOver", "Sikarugir", "MetalSharp", "FEX"])
+        XCTAssertEqual(preview.options.map(\.id), menu.options.filter { !$0.custom }.map(\.id))
         XCTAssertEqual(preview.groups.last?.variants.count, 1)
+    }
+
+    func testWineHQWithFEXIsSelectableWithoutPreview() throws {
+        let catalog = try BundledData.shared
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let visible = EngineChannels.visibleManifests(in: catalog, defaults: defaults)
+        let menu = EngineMenu(catalog: catalog, visible: visible, installed: [], macOS: "27.0")
+        let fex = try XCTUnwrap(menu.groups.first { $0.id == "fex" }?.preferred(arch: nil))
+        XCTAssertEqual(fex.id, "arm64-wine11.18-r7")
+        XCTAssertTrue(fex.selectable)
+        XCTAssertFalse(fex.requiresRosetta)
+        XCTAssertFalse(fex.requiresNewEnvironment)
+        XCTAssertEqual(menu.versions(for: fex.id).map(\.id), [fex.id])
+        XCTAssertEqual(menu.defaultID, "x64-crossover26.3-r40")
+
+        var previous = try XCTUnwrap(visible.first { $0.id == fex.id })
+        previous.channel = EngineChannels.preview
+        previous.displayName = "Wine 11.18 native arm64 (preview) r7"
+        previous.components["wine"]?.version = "Wine 11.18 native arm64 (preview)"
+        let upgraded = EngineMenu(catalog: catalog, visible: visible, installed: installed(previous),
+                                  currentID: fex.id, macOS: "27.0")
+        let current = try XCTUnwrap(upgraded.exactChoice(for: fex.id))
+        XCTAssertTrue(current.installed)
+        XCTAssertNil(current.channel)
+        XCTAssertEqual(current.displayName, "WineHQ Wine + FEX · r7")
+        XCTAssertEqual(upgraded.versionLabel, "WineHQ Wine + FEX · r7")
+        XCTAssertEqual(upgraded.buildLabel, "WineHQ Wine + FEX · Wine 11.18 · FEX 2610 · r7")
+        XCTAssertEqual(previous.engineLabel, upgraded.currentLabel)
+    }
+
+    func testEngineLabelsDistinguishLegacyLinesAndPreserveCustomNames() throws {
+        let catalog = try BundledData.shared
+        let legacy = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-kk-wine11.18-r6" })
+        let standard = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-wine11.18-r6" })
+        XCTAssertEqual(legacy.engineLabel.short, "WineHQ Wine + FEX · KosmicKrisp r6")
+        XCTAssertEqual(standard.engineLabel.short, "WineHQ Wine + FEX · r6")
+        let single = try XCTUnwrap(catalog.engines.first { $0.id == "x64-metalsharp17.0-r1" })
+        var custom = manifest("x64-metalsharp17.0-r999")
+        custom.displayName = "My Wine + Custom Translator"
+        let menu = EngineMenu(catalog: catalog, visible: [single], installed: installed(custom),
+                              currentID: custom.id, macOS: "27.0")
+        XCTAssertEqual(menu.options.map(\.label.name), ["MetalSharp Wine + Rosetta", custom.displayName])
+        XCTAssertEqual(menu.buildLabel, custom.displayName)
+        XCTAssertEqual(custom.engineLabel.short, custom.displayName)
     }
 
     func testCreationIncludesSameArchitectureCustomAndEveryInstalledRevision() {

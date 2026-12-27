@@ -228,7 +228,7 @@ private struct EngineManifestItem: View {
                 ForEach(renderer.wineSHA256, id: \.self) { hash in
                     let names = Set(profiles.filter {
                         $0.family == .wine && $0.arch == renderer.arch && $0.components["wine"]?.sha256 == hash
-                    }.map(\.displayName)).sorted()
+                    }.map(\.engineLabel.name)).sorted()
                     Text(names.isEmpty ? L("Unknown Wine build") : names.formatted(.list(type: .and)))
                     Text(verbatim: hash).font(.caption.monospaced()).foregroundStyle(.secondary).textSelection(.enabled)
                 }

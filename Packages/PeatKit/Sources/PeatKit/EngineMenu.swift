@@ -22,6 +22,41 @@ public struct EngineFamily: Decodable, Identifiable, Sendable {
     }
 }
 
+/// Catalog names describe a Wine distribution. The translator belongs to an
+/// individual build, including when a family offers both architectures.
+public struct EngineLabel: Equatable, Sendable {
+    public let name: String
+    public let revision: String?
+    public let version: String?
+
+    init(_ name: String) {
+        self.name = name
+        revision = nil
+        version = nil
+    }
+
+    init(_ manifest: EngineManifest, family: EngineFamily) {
+        let translator = manifest.requiresRosetta ? "Rosetta" : "FEX"
+        name = "\(family.name) + \(translator)"
+        // The MoltenVK and KosmicKrisp lines reuse revision numbers.
+        revision = EngineManifest.revision(of: manifest.id).map {
+            manifest.components["kosmickrisp"] == nil ? "r\($0)" : "KosmicKrisp r\($0)"
+        }
+        version = family.profiles.contains(manifest.id) ? family.version : nil
+    }
+
+    public var short: String { [name, revision].compactMap { $0 }.joined(separator: " · ") }
+    public var full: String { [name, version, revision].compactMap { $0 }.joined(separator: " · ") }
+}
+
+extension EngineManifest {
+    /// Old installs keep their original manifest. Only catalog IDs receive a
+    /// catalog label, so custom builds retain the name their author supplied.
+    public var engineLabel: EngineLabel {
+        (try? BundledData.shared.engineLabels[id]) ?? EngineLabel(displayName)
+    }
+}
+
 extension BundledData {
     /// Also used by explicit CLI assignments, where a hidden profile may already be installed.
     public func isHistoricalEngine(_ id: String) -> Bool {
@@ -45,6 +80,7 @@ public struct EngineMenu: Sendable {
     }
 
     public let groups: [Group]
+    public var options: [EngineChoice] { groups.flatMap(\.variants) }
     /// The actual assignment, including an older or missing build. Looking at the
     /// menu must never upgrade an environment or silently change its architecture.
     public let current: EngineChoice?
@@ -65,7 +101,8 @@ public struct EngineMenu: Sendable {
             known.append(assigned)
         }
         let inventory = EngineStore.engineChoices(installed: installed, known: known,
-            bundledIDs: Set(catalog.engines.map(\.id)), currentID: currentID, allRevisions: true, macOS: macOS)
+            bundledIDs: Set(catalog.engines.map(\.id)), labels: catalog.engineLabels,
+            currentID: currentID, allRevisions: true, macOS: macOS)
         current = inventory.first { $0.id == currentID }
         let available = Dictionary(uniqueKeysWithValues: inventory.filter(\.selectable).map { ($0.id, $0) })
         var versions = [String: [EngineChoice]]()
@@ -144,21 +181,8 @@ public struct EngineMenu: Sendable {
         return group.preferred(arch: current?.arch)
     }
 
-    public var currentName: String? {
-        guard let current else { return nil }
-        if current.custom { return current.displayName }
-        return families.first { $0.contains(current.id) }?.name ?? current.displayName
-    }
-}
-
-extension EngineChoice {
-    public var revisionLabel: String? {
-        guard !custom, let revision = EngineManifest.revision(of: id) else { return nil }
-        // The FEX and KosmicKrisp lines reuse revision numbers.
-        if let line = EngineManifest.line(of: id),
-           (try? BundledData.shared.engineFamilies.contains { $0.legacyLines?.contains(line) == true }) == true {
-            return displayName
-        }
-        return "r\(revision)"
-    }
+    public var currentLabel: EngineLabel? { current?.label }
+    public var currentName: String? { currentLabel?.name }
+    public var versionLabel: String? { currentLabel?.short }
+    public var buildLabel: String? { currentLabel?.full }
 }

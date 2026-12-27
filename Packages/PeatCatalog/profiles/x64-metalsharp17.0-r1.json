@@ -1,6 +1,6 @@
 {
   "id": "x64-metalsharp17.0-r1",
-  "displayName": "MetalSharp Wine 17.0 (Rosetta)",
+  "displayName": "MetalSharp Wine + Rosetta · Wine 17.0",
   "arch": "x86_64",
   "minMacOS": "27.0",
   "requires": [

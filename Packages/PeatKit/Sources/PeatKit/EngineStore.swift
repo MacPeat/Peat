@@ -319,12 +319,12 @@ public struct EngineStore: PackageStore {
         // The engine picker and the updates filtered on it, but Play's engine ask could still install one: the arm64
         // line on macOS 26.4, where it cannot start (2026-10-19).
         guard manifest.runs(onMacOS: EngineManifest.currentMacOS) else {
-            throw PeatError.failed("The \(manifest.displayName) engine needs macOS \(manifest.minMacOS) or later, and this Mac runs macOS \(EngineManifest.currentMacOS).")
+            throw PeatError.failed("The \(manifest.engineLabel.short) engine needs macOS \(manifest.minMacOS) or later, and this Mac runs macOS \(EngineManifest.currentMacOS).")
         }
         // Traditional ARM builds need Peat's provisioned helper. MetalSharp
         // ships its own signed launcher on both architectures.
         if manifest.adapter.needsPeatLoader, WineLoaderHelper.locate() == nil {
-            throw PeatError.failed("The \(manifest.displayName) engine runs through Peat's signed Wine loader, which comes with Peat.app. Install Peat in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
+            throw PeatError.failed("The \(manifest.engineLabel.short) engine runs through Peat's signed Wine loader, which comes with Peat.app. Install Peat in Applications (or point \(WineLoaderHelper.environmentKey) at its WineLoader.app) and try again.")
         }
         // Imports never share a staging directory with another install of the same ID.
         let stagingName = existingEnginePolicy != .replace ? ".\(manifest.id).\(UUID().uuidString).partial" : ".\(manifest.id).partial"
@@ -494,10 +494,7 @@ public struct InstalledEngine: Sendable {
     /// Direct3D 9 stays with Wine's own Direct3D in the automatic modes on this engine (see
     /// `EngineManifest.direct3D9`).
     public var direct3D9UsesWined3d: Bool { manifest.direct3D9 == "wined3d" }
-    /// Short human name for UI ("Wine 10.0 (Sikarugir)" beats a manifest id).
-    public var displayName: String {
-        manifest.components["wine"]?.version ?? manifest.displayName
-    }
+    public var displayName: String { manifest.engineLabel.short }
     public var engineDir: URL { root.appending(path: manifest.adapter.wineRoot, directoryHint: .isDirectory) }
     public var frameworksDir: URL { root.appending(path: "frameworks", directoryHint: .isDirectory) }
     /// Where GStreamer looks for its plugins (GST_PLUGIN_PATH in baseEnvironment).

@@ -17,10 +17,23 @@ struct VersionMenuLabel: View {
     let value: String
     var note: String?
     var kept = false
+    var engine: EngineLabel?
 
     var body: some View {
         HStack(spacing: 9) {
-            Text(verbatim: value).lineLimit(1).truncationMode(.middle).layoutPriority(1)
+            if let engine, let revision = engine.revision {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: value).fixedSize()
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: engine.name).lineLimit(1).minimumScaleFactor(0.8)
+                        Text(verbatim: revision).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+                .layoutPriority(1)
+            } else {
+                Text(verbatim: value).lineLimit(1).truncationMode(.middle).layoutPriority(1)
+            }
             Spacer(minLength: 0)
             if let note {
                 let icon = kept ? "checkmark" : "arrow.up.circle"
@@ -113,7 +126,7 @@ struct EnvironmentEnginePicker: View {
         return Menu {
             Section(scope) {
                 if let offer {
-                    ReviewUpdateButton(version: offer.revisionLabel ?? offer.displayName) {
+                    ReviewUpdateButton(version: offer.displayName) {
                         transition = .init(bottleName: bottle.name, targetID: offer.id, updateFromID: id)
                     }
                     Divider()
@@ -124,7 +137,7 @@ struct EnvironmentEnginePicker: View {
                 if versions.count > 1 {
                     Menu(L("Choose Version")) {
                         ForEach(versions) { choice in
-                            let label = state.engineMenu(currentID: choice.id)?.versionLabel ?? choice.displayName
+                            let label = choice.displayName
                             RendererMenuOption(title: choice.installed ? label : "\(label) · \(choice.statusLabel)",
                                                selected: choice.id == id) {
                                 if choice.id != id {
@@ -144,7 +157,8 @@ struct EnvironmentEnginePicker: View {
                 }
             }
         } label: {
-            VersionMenuLabel(value: value, note: note, kept: kept)
+            VersionMenuLabel(value: value, note: note, kept: kept,
+                             engine: menu.current?.missing == true ? nil : menu.currentLabel)
         }
         .versionMenu(scope, value: value, note: note)
     }

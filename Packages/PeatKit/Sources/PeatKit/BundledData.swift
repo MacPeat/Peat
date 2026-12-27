@@ -15,6 +15,7 @@ public struct BundledData: Sendable {
     public let defaultEngine: EngineManifest
     public let engines: [EngineManifest]
     public let engineFamilies: [EngineFamily]
+    public let engineLabels: [String: EngineLabel]
     public let rendererPackages: [RendererPackage]
     public let recipes: [String: Recipe]
     /// Keep old IDs for recipes, installed engines and exact version pins.
@@ -130,6 +131,13 @@ public struct BundledData: Sendable {
             throw PeatError.invalid("Missing default profile \(index.defaultProfile)")
         }
         engineFamilies = index.engineFamilies ?? []
+        var labels = [String: EngineLabel]()
+        for engine in engines {
+            if let family = engineFamilies.first(where: { $0.contains(engine.id) }) {
+                labels[engine.id] = EngineLabel(engine, family: family)
+            }
+        }
+        engineLabels = labels
         var offered = Set<String>()
         for family in engineFamilies {
             var architectures = Set<String>()

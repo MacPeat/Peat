@@ -1,16 +1,19 @@
 import Foundation
 
-/// Which bundled engine manifests an install may see. Manifests ship inside the app, so an engine
-/// line that is still being proven (the native arm64 line, first for Microsoft Flight Simulator 2024)
+/// Which bundled engine manifests an install may see. A build still being tested
 /// ships with a `channel`: "preview" shows it only where the preview key is set, "beta" also to
 /// installs that get beta builds, and no channel shows it to everyone. Opening a line to players is
 /// then a data change. An unknown channel stays hidden, so a typo cannot hand an engine to everyone.
 public enum EngineChannels {
-    public static func visibleManifests(in catalog: BundledData, defaults: UserDefaults = .standard) -> [EngineManifest] {
+    public static func visibleManifests(in catalog: BundledData, defaults: UserDefaults = .standard,
+                                        forRecipes: Bool = false) -> [EngineManifest] {
         let beta = defaults.bool(forKey: UpdateChannels.betaDefaultsKey)
         let preview = defaults.bool(forKey: previewDefaultsKey)
         let optedIn = Set(defaults.stringArray(forKey: optInDefaultsKey) ?? [])
-        return catalog.engines.filter { visible($0, beta: beta, preview: preview, optedIn: optedIn) }
+        return catalog.engines.filter {
+            visible($0, beta: beta, preview: preview, optedIn: optedIn)
+                || (forRecipes && hasStableSuccessor($0, in: catalog.engines))
+        }
     }
 
     public static let preview = "preview"
@@ -38,6 +41,17 @@ public enum EngineChannels {
             || (manifest.channel == Self.preview && optedIn.contains { EngineManifest.isAtOrAfter(current: manifest.id, wanted: $0) })
     }
 
+    /// Keep a recipe's verified revision available for comparison when a standard build
+    /// can provide it. engineToOffer selects the newer build. The historical preview
+    /// stays out of the picker and playing the game grants no preview opt-in.
+    private static func hasStableSuccessor(_ pin: EngineManifest, in bundled: [EngineManifest]) -> Bool {
+        guard pin.channel == preview else { return false }
+        return bundled.contains {
+            $0.channel == nil && $0.arch == pin.arch && EngineManifest.satisfies(current: $0, wanted: pin)
+                && $0.runs(onMacOS: EngineManifest.currentMacOS)
+        }
+    }
+
     /// Whether a recipe's engine pin names a bundled engine this install may not see. Such a recipe
     /// is not offered at all: without this, Play would find the pin missing from the visible engines
     /// and tell the player to update Peat, though no update would show it either. A pin no
@@ -46,6 +60,7 @@ public enum EngineChannels {
                                 optedIn: Set<String> = []) -> Bool {
         guard let pin, let manifest = bundled.first(where: { $0.id == pin }) else { return false }
         return !visible(manifest, beta: beta, preview: preview, optedIn: optedIn)
+            && !hasStableSuccessor(manifest, in: bundled)
     }
 
     /// The preview engine a recipe pins while this install does not see it: Play offers it instead of
@@ -55,7 +70,7 @@ public enum EngineChannels {
     public static func previewToOffer(pin: String?, bundled: [EngineManifest], beta: Bool, preview: Bool,
                                       optedIn: Set<String>) -> EngineManifest? {
         guard let pin, let manifest = bundled.first(where: { $0.id == pin }), manifest.channel == Self.preview,
-              !visible(manifest, beta: beta, preview: preview, optedIn: optedIn) else { return nil }
+              hidesPin(pin, bundled: bundled, beta: beta, preview: preview, optedIn: optedIn) else { return nil }
         return manifest
     }
 

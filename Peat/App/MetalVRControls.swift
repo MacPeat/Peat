@@ -100,7 +100,7 @@ struct MetalVRSetup: View {
                 Text(L("Tests OpenXR without a physical headset. No video is sent to another device."))
                     .font(.callout).foregroundStyle(.secondary)
             } else if driver == .lighthouse {
-                Text(L("MetalSharp Wine 17 tracks rotation only on Vive and Index headsets. See the headset setup guide for details."))
+                Text(L("The included MetalVR server tracks only rotation on Vive and Index headsets. See the headset setup guide for details."))
                     .font(.callout).foregroundStyle(.secondary)
             } else {
                 Text(L("Connect the headset to your Mac and follow the hardware setup guide before starting the server."))

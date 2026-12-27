@@ -10,6 +10,15 @@ extension BundledData {
 }
 
 final class RuntimeGraphicsTests: XCTestCase {
+    func testWineHQWithFEXGraphicsAndLegacyWineD3DLabels() throws {
+        let data = try BundledData.shared
+        let profile = try XCTUnwrap(data.engines.first { $0.id == "arm64-wine11.18-r7" })
+        XCTAssertEqual(profile.graphicsName(.dxvk), "DXVK 1cad6cd")
+        XCTAssertEqual(profile.graphicsName(.vkd3d), "VKD3D-Proton 3.0.1")
+        XCTAssertEqual(profile.graphicsName(.wined3d), "WineD3D 11.18")
+        XCTAssertEqual(try BundledData.highballOverlayFixture().graphicsName(.wined3d), "WineD3D 10.0")
+    }
+
     func testStandaloneDXVKAndRetiredPins() async throws {
         let data = try BundledData.shared
         let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))

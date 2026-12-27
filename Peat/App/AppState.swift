@@ -751,7 +751,7 @@ final class AppState {
         // per environment and revision; the environment's Engine setting can move it any time after.
         if !bottle.settings.engineVersionPinned, let recipe = applicableRecipe(for: item), !recipe.isOptIn,
            bottle.settings.recipes.contains(recipe.id), let engine = engine(for: bottle),
-           let wanted = recipe.previewRevisionToOffer(current: engine.manifest, known: Self.knownManifests),
+           let wanted = recipe.previewRevisionToOffer(current: engine.manifest, known: Self.recipeManifests),
            Self.firstPreviewMoveAsk(bottle: bottle.name, engine: wanted.id) {
             pendingPreviewMove = (recipe, bottle, engine.manifest, wanted, item, renderer)
             return
@@ -786,11 +786,11 @@ final class AppState {
             // The engine comes first, whatever the steps: a recipe of plain notes that names r7
             // used to auto-apply on r5 and launch there, so nobody was ever offered the engine
             // the game was verified on (Red Dead's and CS:GO's case).
-            if let wanted = recipe.engineToOffer(current: engine.manifest, known: Self.knownManifests) {
+            if let wanted = recipe.engineToOffer(current: engine.manifest, known: Self.recipeManifests) {
                 pendingEngine = (recipe, bottle, wanted, item, environmentFit(for: recipe, besides: bottle, item: item))
                 return
             }
-            if let missing = recipe.engineUnknown(current: engine.manifest, known: Self.knownManifests) {
+            if let missing = recipe.engineUnknown(current: engine.manifest, known: Self.recipeManifests) {
                 pendingUpdate = (recipe, missing, (item, bottle, renderer))
                 return
             }
@@ -1497,7 +1497,7 @@ final class AppState {
             if !installed.isComplete { reinstallEngine(manifest.id) }
             return
         }
-        runBusy(String(format: L("Downloading %@"), manifest.displayName), expected: L("usually a few minutes"),
+        runBusy(String(format: L("Downloading %@"), manifest.engineLabel.short), expected: L("usually a few minutes"),
                 done: DoneState(title: L("Engine ready"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
             _ = try await engineStore.install(manifest) { name, received, total in
@@ -1543,7 +1543,7 @@ final class AppState {
     /// per-bottle setup that boot resets. Switching back is the same call the other way.
     func moveBottle(_ bottle: Bottle, to target: InstalledEngine, review: EngineReview? = nil, done: DoneState? = nil) {
         guard bottle.settings.engineID != target.id, !busy else { return }
-        let title = String(format: L("Moving '%@' to %@"), bottle.name, target.id)
+        let title = String(format: L("Moving '%@' to %@"), bottle.name, target.manifest.engineLabel.short)
         runBusy(title, expected: L("a minute or two when the Windows setup re-runs"),
                 done: done ?? DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil)) { [self] in
             try await performMove(bottle, to: target, review: review)
@@ -1817,7 +1817,7 @@ final class AppState {
         try await withTaskCancellationHandler { try await check.value } onCancel: { check.cancel() }
         for manifest in library.downloads where (try? engineStore.engine(manifest.id)) == nil {
             try checkStopped()
-            stage = String(format: L("Downloading %@"), manifest.displayName)
+            stage = String(format: L("Downloading %@"), manifest.engineLabel.short)
             _ = try await engineStore.install(manifest, existingEnginePolicy: .addFromCatalog) { name, received, total in
                 Task { @MainActor in self.reportDownload(name, received: received, total: total) }
             }
@@ -2161,7 +2161,7 @@ final class AppState {
         guard let item else { return nil }
         let candidates = bottles.filter { b in
             b.name != bottle.name && !deletingBottles.contains(b.name)
-                && engine(for: b).map { recipe.engineToOffer(current: $0.manifest, known: Self.knownManifests) == nil } == true
+                && engine(for: b).map { recipe.engineToOffer(current: $0.manifest, known: Self.recipeManifests) == nil } == true
                 && (item.otherBottles.contains(b.name) || item.source == .steam)
         }.map { b in
             EnvironmentFit.Candidate(name: b.name, holdsGame: item.otherBottles.contains(b.name),
@@ -2348,7 +2348,7 @@ final class AppState {
                 stop: .cancelTask(label: L("Stop")), afterSuccess: completed) { [self] in
             var fresh: InstalledEngine?
             if let download {
-                await MainActor.run { self.stage = String(format: L("Downloading engine %@"), download.id) }
+                await MainActor.run { self.stage = String(format: L("Downloading engine %@"), download.engineLabel.short) }
                 let installed = try await engineStore.install(download, accepted: accepted) { name, received, total in
                     Task { @MainActor in self.reportDownload(name, received: received, total: total) }
                 }
@@ -2393,10 +2393,10 @@ final class AppState {
     func applyRecipe(_ id: String, to bottle: Bottle, then done: DoneState? = nil) {
         guard let engine = engine(for: bottle),
               let recipe = Self.recipe(id)?.routed(onEngine: bottle.settings.engineID) else { return }
-        if let wanted = recipe.engineToOffer(current: engine.manifest, known: Self.knownManifests) {
+        if let wanted = recipe.engineToOffer(current: engine.manifest, known: Self.recipeManifests) {
             pendingEngine = (recipe, bottle, wanted, nil, nil); return
         }
-        if let missing = recipe.engineUnknown(current: engine.manifest, known: Self.knownManifests) {
+        if let missing = recipe.engineUnknown(current: engine.manifest, known: Self.recipeManifests) {
             pendingUpdate = (recipe, missing, nil); return
         }
         runRecipe(recipe, in: bottle, engine: engine, done: done)
@@ -3611,10 +3611,11 @@ final class AppState {
     /// was drawn keeps it.
     func removeEngine(_ id: String) {
         guard let engine = removableEngines.first(where: { $0.id == id }) else { return }
-        runBusy(String(format: L("Removing engine %@"), id)) { [self] in
+        let name = engine.manifest.engineLabel.short
+        runBusy(String(format: L("Removing engine %@"), name)) { [self] in
             let referenced = Set(try bottleStore.list().map(\.settings.engineID))
             guard !referenced.contains(id) else {
-                throw PeatError.failed(String(format: L("Engine %@ is used by an environment again, so it stays."), String(describing: id)))
+                throw PeatError.failed(String(format: L("Engine %@ is used by an environment again, so it stays."), name))
             }
             let root = engine.root
             try await Task.detached { try FileManager.default.removeItem(at: root) }.value
@@ -4075,7 +4076,7 @@ final class AppState {
             fail(PeatError.failed(String(format: L("Peat cannot tell what engine %@ was made of: its manifest is gone too. Quit Peat, move the engines folder inside %@ to the Trash, then open Peat again and it installs its engine fresh."), id, paths.home.path))); return
         }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
-        runBusy(String(format: L("Installing engine %@ again"), id), expected: L("usually a few minutes"),
+        runBusy(String(format: L("Installing engine %@ again"), manifest.engineLabel.short), expected: L("usually a few minutes"),
                 done: DoneState(title: L("Engine installed again"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in
             // The install swaps the engine directory under whatever runs on it. Nothing should
@@ -6488,6 +6489,11 @@ final class AppState {
         (try? EngineChannels.visibleManifests(in: BundledData.shared)) ?? []
     }
 
+    /// For recipe comparisons only. Picker and download permissions use knownManifests.
+    private static var recipeManifests: [EngineManifest] {
+        (try? EngineChannels.visibleManifests(in: BundledData.shared, forRecipes: true)) ?? []
+    }
+
     /// Preview engines the player took from Play for a game (EngineChannels.optInDefaultsKey).
     static var previewOptIns: Set<String> {
         Set(UserDefaults.standard.stringArray(forKey: EngineChannels.optInDefaultsKey) ?? [])
@@ -6630,7 +6636,7 @@ final class AppState {
         }
         guard let manifest = Self.knownManifests.first(where: { $0.id == id }) else { return }
         let accepted = Set(engines.flatMap { $0.manifest.acceptedLicenses ?? [] })
-        let title = String(format: L("Downloading engine %@"), manifest.id)
+        let title = String(format: L("Downloading engine %@"), manifest.engineLabel.short)
         runBusy(title, expected: L("usually a few minutes"),
                 done: done ?? DoneState(title: L("Engine switched"), ctaTitle: nil, cta: nil),
                 stop: .cancelTask(label: L("Stop"))) { [self] in

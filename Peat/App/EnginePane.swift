@@ -63,7 +63,7 @@ private struct EngineDownloadsPane: View {
                 }
             }
         }
-        .confirmationDialog(String(format: L("Remove %@?"), removing?.manifest.settingsTitle ?? ""),
+        .confirmationDialog(String(format: L("Remove %@?"), removing?.manifest.engineLabel.short ?? ""),
                             isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
                             titleVisibility: .visible, presenting: removing) { target in
             Button(L("Remove"), role: .destructive) { state.removeEngine(target.id) }.disabled(state.busy)
@@ -72,7 +72,7 @@ private struct EngineDownloadsPane: View {
             if !AppState.bundledManifests.contains(where: { $0.id == target.id }) {
                 Text(L("Keep the original manifest and archives if you want to install this custom engine again."))
             } else {
-                Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.id))
+                Text(String(format: L("No environment uses %@. Peat can download it again if a game needs it."), target.manifest.engineLabel.short))
             }
         }
     }
@@ -81,19 +81,9 @@ private struct EngineDownloadsPane: View {
     /// Older downloads remain accessible from the corresponding current build.
     private func wineBuilds(menu: EngineMenu?) -> [EngineManifest] {
         let catalog = Dictionary(uniqueKeysWithValues: AppState.knownManifests.map { ($0.id, $0) })
-        let offered = menu?.groups.flatMap(\.variants).compactMap { catalog[$0.id] } ?? []
+        let offered = menu?.options.compactMap { catalog[$0.id] } ?? []
         let offeredIDs = Set(offered.map(\.id))
         return offered + state.engines.map(\.manifest).filter { !offeredIDs.contains($0.id) }
-    }
-}
-
-private extension EngineManifest {
-    // Older manifests list their components after the name and omit the revision.
-    // Keep revisions distinct in the list and the complete name in Details.
-    var settingsTitle: String {
-        guard let separator = displayName.range(of: " + "),
-              let revision = EngineManifest.revision(of: id) else { return displayName }
-        return "\(displayName[..<separator.lowerBound]) r\(revision)"
     }
 }
 
@@ -124,11 +114,12 @@ private struct WineEngineRow: View {
     }
 
     var body: some View {
-        let title = state.engineMenu(currentID: manifest.id)?.buildLabel ?? manifest.settingsTitle
+        let label = manifest.engineLabel
+        let title = label.short
         let isDefault = manifest.id == menu?.defaultID
         let custom = !AppState.bundledManifests.contains { $0.id == manifest.id }
         let needsRepair = engine?.isComplete == false
-        DownloadRow(title: title, detail: detail, symbol: "shippingbox",
+        DownloadRow(title: title, detail: [label.version, detail].compactMap { $0 }.joined(separator: " · "), symbol: "shippingbox",
                     badge: isDefault ? L("Default") : (custom ? L("Custom") : nil)) {
             if let menu, menu.group(for: manifest.id) != nil, menu.versions(for: manifest.id).count > 1 {
                 EngineVersionMenu(menu: menu, id: manifest.id)
@@ -185,12 +176,6 @@ private struct EngineDetails: View {
                 Text(L("Engine ID")).foregroundStyle(.secondary)
                 Text(engine.id).monospaced()
             }
-            if engine.manifest.settingsTitle != engine.manifest.displayName {
-                GridRow {
-                    Text(L("Full name")).foregroundStyle(.secondary)
-                    Text(engine.manifest.displayName)
-                }
-            }
             if users.count > 1 {
                 GridRow {
                     Text(L("Environments")).foregroundStyle(.secondary)
@@ -199,7 +184,7 @@ private struct EngineDetails: View {
             }
             GridRow {
                 Text(L("Wine build")).foregroundStyle(.secondary)
-                Text(engine.displayName)
+                Text(verbatim: engine.manifest.engineLabel.full)
             }
             if !layers.isEmpty {
                 GridRow {

@@ -2,12 +2,6 @@ import PeatKit
 import SwiftUI
 
 extension EngineChoice {
-    var cpuName: String {
-        if requiresRosetta { return "Rosetta" }
-        if arch == "arm64", !custom { return "FEX" }
-        return arch == "arm64" ? L("Native Apple silicon") : "x86_64"
-    }
-
     var statusLabel: String {
         if missing { return L("Missing") }
         if installed { return L("Installed") }
@@ -17,75 +11,51 @@ extension EngineChoice {
     }
 }
 
-struct EngineCPUChooser: View {
-    let group: EngineMenu.Group
-    let selected: EngineChoice
-    let select: @MainActor @Sendable (String) -> Void
-
-    var body: some View {
-        if group.variants.count > 1 {
-            Picker(L("CPU translation"), selection: Binding(get: { group.preferred(arch: selected.arch)?.id ?? selected.id }, set: select)) {
-                ForEach(group.variants) { variant in
-                    Text(verbatim: variant.cpuName).tag(variant.id)
-                }
-            }
-            .pickerStyle(.segmented)
-        }
-    }
-}
-
-/// One row per product. The concrete profile is resolved only after choosing
-/// the CPU variant, independently of any graphics package.
+/// One choice per Wine distribution and translator. Changing the revision
+/// stays within that combination.
 struct EngineChooser: View {
     let menu: EngineMenu
     let selected: EngineChoice
     let select: @MainActor @Sendable (String) -> Void
 
     var body: some View {
-        if let group = menu.familyGroup(for: selected.id) {
+        let versions = menu.versions(for: selected.id)
+        if let recommended = versions.first {
+            let label = selected.label
             VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Text(L("Engine"))
-                    Menu {
-                        ForEach(menu.groups) { option in
-                            Button {
-                                if option.id != group.id, let next = option.preferred(arch: menu.current?.arch) {
-                                    select(next.id)
-                                }
-                            } label: {
-                                if option.id == group.id { Label(option.name, systemImage: "checkmark") }
-                                else { Text(verbatim: option.name) }
-                            }
-                        }
-                    } label: {
-                        Text(verbatim: group.name)
-                    }
-                    .accessibilityLabel(L("Engine"))
-                    .accessibilityValue(group.name)
-                    if menu.versions(for: selected.id).count > 1 {
-                        Text(L("Version")).padding(.leading, 8)
-                        EngineVersionMenu(menu: menu, id: selected.id, select: select)
-                            .accessibilityLabel(L("Version"))
-                            .accessibilityValue(selected.revisionLabel ?? selected.id)
+                Picker(L("Engine"), selection: Binding(get: { recommended.id }, set: { id in
+                    if id != recommended.id { select(id) }
+                })) {
+                    ForEach(menu.options) { option in
+                        Text(verbatim: option.label.name).tag(option.id)
                     }
                 }
-                EngineCPUChooser(group: group, selected: selected, select: select)
-                Text(verbatim: details(group))
+                .pickerStyle(.menu)
+                .accessibilityValue(label.name)
+                if versions.count > 1 {
+                    HStack(spacing: 8) {
+                        Text(L("Version"))
+                        EngineVersionMenu(menu: menu, id: selected.id, select: select)
+                            .accessibilityLabel(L("Version"))
+                            .accessibilityValue(label.revision ?? selected.id)
+                    }
+                }
+                Text(verbatim: details(label, hasVersions: versions.count > 1))
                     .font(.callout).foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
     }
 
-    private func details(_ group: EngineMenu.Group) -> String {
+    private func details(_ label: EngineLabel, hasVersions: Bool) -> String {
         var labels = [String]()
-        if let version = group.version, menu.group(for: selected.id) != nil { labels.append(version) }
-        if menu.versions(for: selected.id).count == 1, let revision = selected.revisionLabel { labels.append(revision) }
-        if menu.isHistorical(selected.id) {
-            labels.append(L("Previous build"))
+        if let version = label.version { labels.append(version) }
+        if !hasVersions, let revision = label.revision { labels.append(revision) }
+        if menu.isHistorical(selected.id) { labels.append(L("Previous build")) }
+        if selected.custom {
+            labels.append(selected.requiresRosetta ? "Rosetta" : selected.arch == "arm64" ? L("Native Apple silicon") : "x86_64")
+            labels.append(L("Custom"))
         }
-        if group.variants.count == 1, group.name != selected.cpuName { labels.append(selected.cpuName) }
-        if selected.custom { labels.append(L("Custom")) }
         if selected.channel == EngineChannels.preview { labels.append(L("Preview")) }
         if selected.channel == EngineChannels.beta { labels.append(L("Beta")) }
         if selected.id == menu.defaultID { labels.append(L("Default")) }
@@ -95,30 +65,9 @@ struct EngineChooser: View {
 }
 
 extension EngineMenu {
-    /// Use the same family and revision for current and previous builds.
-    /// CPU variants still need a distinguishing label.
-    var versionLabel: String? {
-        guard let current, let currentName else { return nil }
-        if current.custom { return current.displayName }
-        let family = familyGroup(for: current.id)
-        return [currentName, (family?.variants.count ?? 0) > 1 ? current.cpuName : nil, current.revisionLabel]
-            .compactMap { $0 }.joined(separator: " · ")
-    }
-
     var assignmentLabel: String? {
         guard let buildLabel else { return nil }
         return current?.missing == true ? "\(buildLabel) · \(L("Missing"))" : buildLabel
-    }
-
-    var buildLabel: String? {
-        guard let current, let currentName else { return nil }
-        var labels = [currentName]
-        if let group = group(for: current.id) {
-            if let version = group.version { labels.append(version) }
-            if group.variants.count > 1 { labels.append(current.cpuName) }
-        }
-        if let revision = current.revisionLabel { labels.append(revision) }
-        return labels.joined(separator: " · ")
     }
 }
 
@@ -133,7 +82,7 @@ struct ChangeEngineSheet: View {
     var body: some View {
         if let pending {
             if pending.requiresNewEnvironment {
-                let name = menu.familyGroup(for: pending.id)?.name ?? pending.displayName
+                let name = pending.label.name
                 CreateBottleSheet(engineID: pending.id, suggestedName: state.availableEnvironmentName(bottleName + " - " + name),
                                   sourceEnvironment: bottleName)
             } else {
@@ -150,7 +99,7 @@ struct ChangeEngineSheet: View {
                 if let selected {
                     EngineChooser(menu: menu, selected: selected) { draftID = $0 }
                     if selected.requiresNewEnvironment {
-                        Text(L("Moving between FEX and Rosetta requires a separate environment."))
+                        Text(L("This engine uses a different CPU architecture and needs a separate environment."))
                             .font(.callout).foregroundStyle(.secondary)
                     }
                 }

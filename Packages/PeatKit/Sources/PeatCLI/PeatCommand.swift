@@ -58,7 +58,7 @@ struct Engine: AsyncParsableCommand {
                     }
                 }.joined(separator: ",")
                 let health = e.isComplete ? "" : "\tINCOMPLETE, missing: \(e.missingFiles.joined(separator: ", "))"
-                print("\(e.id)\t\(v)\trenderers: \(renderers)\(health)")
+                print("\(e.id)\t\(e.displayName) · \(v)\trenderers: \(renderers)\(health)")
             }
         }
     }
@@ -162,7 +162,7 @@ struct Engine: AsyncParsableCommand {
             guard m.runs(onMacOS: EngineManifest.currentMacOS) else {
                 throw PeatError.invalid("\(m.id) needs macOS \(m.minMacOS) or newer; this Mac runs \(EngineManifest.currentMacOS)")
             }
-            print("installing \(m.id): \(m.displayName)")
+            print("installing \(m.id): \(m.engineLabel.full)")
             let engine = try await EngineStore().install(m, accepted: accepted) { name, got, total in
                 let t = total ?? 0
                 let mb = { (b: Int64) in String(format: "%.0f", Double(b) / 1_048_576) }
@@ -192,9 +192,10 @@ struct RendererCommand: AsyncParsableCommand {
                 guard let profile = local?.manifest ?? data.engines.first(where: { $0.id == engine }) else {
                     fail("unknown engine '\(engine)'")
                 }
-                if profile.family == .metalSharp {
+                if profile.family == .metalSharp ||
+                    (profile.family == .highball && data.engineFamilies.contains { $0.profiles.contains(profile.id) }) {
                     for option in profile.graphicsChoices(in: store, installed: local) {
-                        print("\(option.mode.rawValue)\t\(option.name)\tbuilt into \(profile.displayName)")
+                        print("\(option.mode.rawValue)\t\(option.name)\tbuilt into \(profile.engineLabel.short)")
                     }
                     return
                 }

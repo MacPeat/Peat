@@ -1,6 +1,6 @@
 {
   "id": "x64-sikarugir10.0_6-r33",
-  "displayName": "Wine 10.0 (Sikarugir)",
+  "displayName": "Sikarugir Wine + Rosetta · Wine 10.0",
   "arch": "x86_64",
   "minMacOS": "27.0",
   "requires": [

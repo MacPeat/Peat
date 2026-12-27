@@ -1,10 +1,12 @@
 import Foundation
 
 /// Presentation data shared by creation and switching. Installed engines keep their own
-/// manifest metadata; a bundled manifest describes a download only when it is not installed.
+/// files and requirements. The catalog can rename or promote a build after installation.
 public struct EngineChoice: Identifiable, Equatable, Sendable {
     public let id: String
-    public let displayName: String
+    public let label: EngineLabel
+    public var displayName: String { label.short }
+    public var revisionLabel: String? { label.revision }
     public let arch: String?
     public let requiresRosetta: Bool
     public let installed: Bool
@@ -23,6 +25,7 @@ extension EngineStore {
     /// both architectures and every installed custom engine are represented. Current and
     /// draft choices survive revision filtering, including a missing current engine.
     public static func engineChoices(installed: [InstalledEngine], known: [EngineManifest], bundledIDs: Set<String>? = nil,
+                                     labels: [String: EngineLabel] = [:],
                                      currentID: String? = nil, selectedID: String? = nil,
                                      allRevisions: Bool = false, macOS: String = EngineManifest.currentMacOS) -> [EngineChoice] {
         let manifests = installed.map(\.manifest) + known
@@ -50,10 +53,11 @@ extension EngineStore {
         }
         return rows.map { row in
             let m = manifests.first { $0.id == row.id }
-            return EngineChoice(id: row.id, displayName: m?.displayName ?? row.id,
+            let channel = (known.first { $0.id == row.id } ?? m)?.channel
+            return EngineChoice(id: row.id, label: labels[row.id] ?? EngineLabel(m?.displayName ?? row.id),
                                 arch: m?.arch, requiresRosetta: m?.requiresRosetta ?? false,
                                 installed: row.installed, custom: customIDs.contains(row.id),
-                                channel: m?.channel, minMacOS: m?.minMacOS, downloadBytes: m?.downloadBytes ?? 0,
+                                channel: channel, minMacOS: m?.minMacOS, downloadBytes: m?.downloadBytes ?? 0,
                                 supported: m?.runs(onMacOS: macOS) ?? false,
                                 requiresNewEnvironment: m.map { !sameArch(current: currentArch, target: $0.arch) } ?? false,
                                 missing: row.missing || (row.id == currentID && !row.installed))

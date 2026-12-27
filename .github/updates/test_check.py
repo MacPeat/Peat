@@ -165,7 +165,8 @@ class CatalogTests(unittest.TestCase):
         for arch in ("arm64", "x64"):
             profile = check.read(f"profiles/{arch}-metalsharp99.0-r1.json")
             self.assertEqual(profile["runtimeFamily"], "metalSharp")
-            self.assertIn("99.0", profile["displayName"])
+            translator = "FEX" if arch == "arm64" else "Rosetta"
+            self.assertEqual(profile["displayName"], f"MetalSharp Wine + {translator} · Wine 99.0")
 
     def test_peats_shared_runtime_stages_two_profiles(self):
         release = self.release("runtime", "shared-runtime-x86_64-v99", {
@@ -182,7 +183,9 @@ class CatalogTests(unittest.TestCase):
         meta = {"wine": {"url": "https://media.codeweavers.com/pub/crossover/source/crossover-sources-99.0.0.tar.gz"}}
         with patch.object(check, "metadata", return_value=meta):
             index = self.apply("crossover", release)
-        key = check.read("profiles/x64-crossover99.0-r1.json")["packages"]["wine"]
+        profile = check.read("profiles/x64-crossover99.0-r1.json")
+        self.assertEqual(profile["displayName"], "CrossOver Wine + Rosetta · CrossOver 99.0 · Wine 11.0")
+        key = profile["packages"]["wine"]
         self.assertEqual(sorted(entry["renderer"] for entry in index["rendererPackages"].values()
                                 if entry["standard"] and key in entry["wine"]), ["d3dmetal", "dxmt", "dxvk"])
 
@@ -202,7 +205,9 @@ class CatalogTests(unittest.TestCase):
                 self.apply("sikarugir", release)
             pins["sha256"] = "a" * 64
             self.apply("sikarugir", release)
-        refs = check.read("profiles/x64-sikarugir10.0_90-r1.json")["packages"]
+        profile = check.read("profiles/x64-sikarugir10.0_90-r1.json")
+        self.assertEqual(profile["displayName"], "Sikarugir Wine + Rosetta · Wine 10.0_90")
+        refs = profile["packages"]
         self.assertEqual(refs["wineserver"], refs["ntdll-unix"])
 
     def test_native_preview_does_not_inherit_test_results(self):
@@ -210,6 +215,7 @@ class CatalogTests(unittest.TestCase):
         release = self.release("wine-arm64", tag, {tag + ".tar.gz": ["engine/bin/wine", "frameworks/test"]})
         self.apply("wine-arm64", release)
         new = check.read("profiles/arm64-wine99.0-r1.json")
+        self.assertEqual(new["displayName"], "WineHQ Wine + FEX · Wine 99.0")
         self.assertNotIn("verified", new)
         self.assertEqual(new["channel"], "preview")
         self.assertEqual(new["packages"]["wine"], new["packages"]["frameworks"])
@@ -220,7 +226,13 @@ class CatalogTests(unittest.TestCase):
             ("renderers-arm64", "renderers-arm64-20990101T115530Z-manual", ".tar.gz", ["renderers/dxvk", "renderers/vkd3d"]),
             ("moltenvk-arm64", "moltenvk-arm64-9.9.9-20990101T115530Z-manual", ".tar.gz", ["lib/libMoltenVK.dylib"]),
         ):
+            before = self.snapshot()
             self.apply(key, self.release(key, tag, {tag + extension: paths}))
+            if key.endswith("-arm64"):
+                new, = [check.read(p) for p in set(self.snapshot()) - set(before) if p.parts[0] == "profiles"]
+                self.assertEqual(new["channel"], "preview")
+                self.assertTrue(new["displayName"].startswith("WineHQ Wine + FEX · "))
+                self.assertNotRegex(new["displayName"], r"\br\d+\b")
 
     def test_schedule_handles_partial_outages(self):
         def offline(repo):

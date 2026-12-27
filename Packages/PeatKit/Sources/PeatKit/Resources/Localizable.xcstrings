@@ -2065,38 +2065,38 @@
         }
       }
     },
-    "MetalVR needs a MetalSharp Wine installation with Mullion, the OpenXR runtime and the headset server." : {
+    "MetalVR needs MetalSharp Wine + FEX or MetalSharp Wine + Rosetta with Mullion, the OpenXR runtime and the headset server." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MetalVR nécessite une installation de MetalSharp Wine avec Mullion, le moteur d’exécution OpenXR et le serveur du casque."
+            "value" : "MetalVR nécessite MetalSharp Wine + FEX ou MetalSharp Wine + Rosetta avec Mullion, le moteur d’exécution OpenXR et le serveur du casque."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "MetalVR 需要安装包含 Mullion、OpenXR 运行时和头显服务器的 MetalSharp Wine。"
+            "value" : "MetalVR 需要安装包含 Mullion、OpenXR 运行时和头显服务器的 MetalSharp Wine + FEX 或 MetalSharp Wine + Rosetta。"
           }
         }
       }
     },
-    "MetalSharp Wine 17 tracks rotation only on Vive and Index headsets. See the headset setup guide for details." : {
+    "The included MetalVR server tracks only rotation on Vive and Index headsets. See the headset setup guide for details." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sur les casques Vive et Index, MetalSharp Wine 17 ne suit que les rotations. Consultez le guide de configuration du casque pour en savoir plus."
+            "value" : "Sur les casques Vive et Index, le serveur MetalVR fourni ne suit que les rotations. Consultez le guide de configuration du casque pour en savoir plus."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "对于 Vive 和 Index 头显，MetalSharp Wine 17 仅支持旋转追踪。详情请参阅头显设置指南。"
+            "value" : "对于 Vive 和 Index 头显，随附的 MetalVR 服务器仅支持旋转追踪。详情请参阅头显设置指南。"
           }
         }
       }
@@ -7105,20 +7105,20 @@
         }
       }
     },
-    "%@ is now verified on %@ of its preview engine, and this environment still runs %@. Moving the environment switches it there%@ and keeps the game and everything else installed. The Windows setup re-runs, which takes a minute or two. Peat asks this once, and the environment's Engine setting can move it later." : {
+    "%@ is now verified on the preview build %@. This environment still uses %@. Switching%@ keeps all installed games and programs. Windows setup runs again and takes a minute or two. Peat asks once. You can switch later in the environment’s Engine setting." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ est désormais vérifié sur la révision %@ de son moteur en préversion, et cet environnement utilise encore la %@. Déplacer l'environnement le fait passer sur cette révision%@ et garde le jeu et tout le reste installés. La configuration de Windows se relance, ce qui prend une minute ou deux. Peat ne pose la question qu'une fois, et le réglage Moteur de l'environnement permet de le déplacer plus tard."
+            "value" : "%@ a été vérifié sur la préversion %@. Cet environnement utilise encore %@. Le changement de moteur%@ conserve tous les jeux et programmes installés. La configuration de Windows se relance et prend une ou deux minutes. Peat ne pose la question qu’une fois. Vous pourrez changer de moteur plus tard dans le réglage Moteur de l’environnement."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 现已在预览版引擎的 %@ 版本上通过验证，而此环境仍使用 %@。迁移环境会将其切换到该版本%@，并保留游戏及其他已安装内容。Windows 初始化配置会重新运行，约需一两分钟。Peat 只询问一次，之后可在环境的“引擎”设置中迁移。"
+            "value" : "%@ 现已在预览版 %@ 上通过验证。此环境仍在使用 %@。切换引擎%@，已安装的所有游戏和程序都会保留。Windows 初始化设置会重新运行，约需一两分钟。Peat 只询问一次。你也可以稍后在环境的“引擎”设置中切换。"
           }
         }
       }
@@ -16021,20 +16021,20 @@
         }
       }
     },
-    "Moving between FEX and Rosetta requires a separate environment." : {
+    "This engine uses a different CPU architecture and needs a separate environment." : {
       "extractionState" : "manual",
       "generatesSymbol" : false,
       "localizations" : {
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Le passage de FEX à Rosetta ou inversement nécessite un environnement distinct."
+            "value" : "Ce moteur utilise une architecture de processeur différente et nécessite un environnement distinct."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 FEX 和 Rosetta 之间切换需要单独的环境。"
+            "value" : "此引擎使用不同的处理器架构，需要单独的环境。"
           }
         }
       }

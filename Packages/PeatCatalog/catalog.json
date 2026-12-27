@@ -8,8 +8,8 @@
   "engineFamilies": [
     {
       "id": "crossover",
-      "name": "CrossOver",
-      "version": "26.3 · Wine 11.0",
+      "name": "CrossOver Wine",
+      "version": "CrossOver 26.3 · Wine 11.0",
       "profiles": [
         "x64-crossover26.3-r40"
       ],
@@ -19,7 +19,7 @@
     },
     {
       "id": "sikarugir",
-      "name": "Sikarugir",
+      "name": "Sikarugir Wine",
       "version": "Wine 10.0",
       "profiles": [
         "x64-sikarugir10.0_6-r33"
@@ -30,7 +30,7 @@
     },
     {
       "id": "metalsharp",
-      "name": "MetalSharp",
+      "name": "MetalSharp Wine",
       "version": "Wine 17.0",
       "profiles": [
         "arm64-metalsharp17.0-r1",
@@ -46,8 +46,8 @@
     },
     {
       "id": "fex",
-      "name": "FEX",
-      "version": "2610 · Wine 11.18",
+      "name": "WineHQ Wine",
+      "version": "Wine 11.18 · FEX 2610",
       "profiles": [
         "arm64-wine11.18-r7"
       ],
@@ -55,8 +55,8 @@
         "arm64-kk-wine11.18"
       ],
       "builtInGraphics": {
-        "dxvk": "DXVK 3.1",
-        "vkd3d": "VKD3D-Proton 3.1",
+        "dxvk": "DXVK 1cad6cd",
+        "vkd3d": "VKD3D-Proton 3.0.1",
         "wined3d": "WineD3D 11.18"
       }
     }

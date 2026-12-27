@@ -168,7 +168,9 @@ private struct LibraryEnvironmentRow: View {
         let version = item.windows == .win81 ? "Windows 8.1" : item.windows.rawValue.replacingOccurrences(of: "win", with: "Windows ")
         let summary = ([version] + item.launchers).joined(separator: " · ")
         let name = item.id == item.name ? item.name : "\(item.id) → \(item.name)"
-        let engine = item.originalEngineID == item.engine.id ? item.engine.displayName : "\(item.originalEngineID) → \(item.engine.displayName)"
+        let target = item.engine.engineLabel.short
+        let original = (try? BundledData.shared.engineLabels[item.originalEngineID]?.short) ?? item.originalEngineID
+        let engine = item.originalEngineID == item.engine.id ? target : "\(original) → \(target)"
         Toggle(isOn: $selected) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -192,7 +194,7 @@ private struct LibraryCopyReview: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            let downloads = library.downloads.map(\.displayName) + library.rendererDownloads.map(\.displayName)
+            let downloads = library.downloads.map(\.engineLabel.short) + library.rendererDownloads.map(\.displayName)
             if !downloads.isEmpty {
                 let locale = Locale(identifier: L10n.currentLanguage.rawValue)
                 let summary = String(format: L("Peat will download %@ from its catalog."), downloads.formatted(.list(type: .and).locale(locale)))

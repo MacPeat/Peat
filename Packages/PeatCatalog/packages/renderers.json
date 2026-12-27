@@ -22,7 +22,7 @@
       "subpath": "renderers"
     },
     "license": "mixed (LGPL-2.1 vkd3d-proton, zlib DXVK)",
-    "version": "vkd3d-proton 3.1 and DXVK 3.1 for MoltenVK, ARM64EC builds with highball-engine's renderers-arm64 patches",
+    "version": "VKD3D-Proton 3.0.1 and DXVK 1cad6cd for MoltenVK, with highball-engine's renderers-arm64 patches",
     "note": "renderers/vkd3d/wine (d3d12, d3d12core, dxgi, d3d11, d3d10core as native DLLs) and renderers/dxvk/wine, loaded through WINEDLLPATH when the environment's graphics mode is vkd3d or dxvk. Built by build-renderers-arm64 (run 38783123603)."
   }
 }

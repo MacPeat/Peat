@@ -43,12 +43,12 @@ struct EngineVersionMenu: View {
 
     var body: some View {
         let versions = menu.versions(for: id)
-        if versions.count > 1, let family = menu.familyGroup(for: id) {
+        if versions.count > 1, let selected = menu.exactChoice(for: id) {
             Menu {
                 Section(select == nil ? L("Download only") : L("This environment")) {
                     ForEach(versions) { choice in
                         let installed = state.engines.contains { $0.id == choice.id && $0.isComplete }
-                        VersionRow(title: "\(family.name) \(choice.revisionLabel ?? choice.id)",
+                        VersionRow(title: choice.displayName,
                                    recommended: choice.id == versions.first?.id,
                                    selected: select != nil && id == choice.id,
                                    installed: installed, bytes: choice.downloadBytes) {
@@ -62,7 +62,7 @@ struct EngineVersionMenu: View {
                     }
                 }
             } label: {
-                Text(verbatim: select == nil ? L("Other versions…") : (menu.exactChoice(for: id)?.revisionLabel ?? id))
+                Text(verbatim: select == nil ? L("Other versions…") : (selected.revisionLabel ?? id))
                     .lineLimit(1)
                     .truncationMode(.middle)
             }

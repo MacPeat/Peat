@@ -307,6 +307,9 @@ def metadata(tag, path):
 def engines(c, component, v, tag, get, origin):
     def stage(family, updates, line=None, label=None):
         base, = c.current(family)
+        # Keep new WineHQ Wine + FEX candidates in preview until promotion.
+        if family == "fex":
+            base["channel"] = "preview"
         c.profile(base, line or base["id"].rsplit("-r", 1)[0], label or base["displayName"], updates, origin)
 
     if component == "metalsharp":
@@ -314,7 +317,7 @@ def engines(c, component, v, tag, get, origin):
             arm = base["arch"] == "arm64"
             arch = "arm64" if arm else "x86_64"
             line = "arm64" if arm else "x64"
-            label = f"MetalSharp Wine {v} ({'FEX' if arm else 'Rosetta'})"
+            label = f"MetalSharp Wine + {'FEX' if arm else 'Rosetta'} · Wine {v}"
             app = "MetalSharp-Wine.app" if arm else "MetalSharp-Wine-x86_64.app"
             pin = c.add("wine", get(f"MetalSharp-Wine-{v}-{arch}.zip"), "engine",
                         kind="engine", version=label, required=[app + "/Contents/MacOS"])
@@ -329,8 +332,9 @@ def engines(c, component, v, tag, get, origin):
         engine = asset("Sikarugir-App/Engines", release, name)
         if pins["version"] != number or any(pins[k] != engine[k] for k in ("url", "sha256")):
             raise ValueError("Sikarugir Wine does not match the reviewed patch base")
+        label = f"Sikarugir Wine + Rosetta · Wine {number}"
         updates = {"wine": c.add("wine", engine, "engine", "wswine.bundle", kind="engine",
-                                  version=f"Sikarugir {number}", license="LGPL-2.1+")}
+                                  version=label, license="LGPL-2.1+")}
         for role, file, subpath, dest in (
             ("winemac", "winemac-focus", "winemac.so", "lib/wine/x86_64-unix/winemac.so"),
             ("wineserver", "wine10-msync", "wineserver", "bin/wineserver"),
@@ -338,20 +342,20 @@ def engines(c, component, v, tag, get, origin):
         ):
             updates[role] = c.add(role, get(f"{file}-{v}.tar.xz"), "engine/" + dest, subpath,
                                   kind="patch", version=v, license="LGPL-2.1+", order=1)
-        stage("sikarugir", updates, f"x64-sikarugir{number}", f"Wine {number} (Sikarugir)")
+        stage("sikarugir", updates, f"x64-sikarugir{number}", label)
     elif component in ("crossover", "wine-arm64"):
         arm = component == "wine-arm64"
         number = v.split("-")[0]
         binary = get(tag + ".tar.gz")
         if arm:
-            line, label = f"arm64-wine{number}", f"Wine {number} native arm64 (preview)"
+            line, label = f"arm64-wine{number}", f"WineHQ Wine + FEX · Wine {number}"
         else:
             url = metadata(tag, "inputs.json")["wine"]["url"]
             m = re.fullmatch(r"https://media\.codeweavers\.com/pub/crossover/source/crossover-sources-(\d+\.\d+\.\d+)\.tar\.gz", url)
             if not m:
                 raise ValueError("Review CrossOver source version")
             cx = m[1].removesuffix(".0")
-            line, label = f"x64-crossover{cx}", f"Wine {number} (CrossOver {cx})"
+            line, label = f"x64-crossover{cx}", f"CrossOver Wine + Rosetta · CrossOver {cx} · Wine {number}"
         updates = {"wine": c.add("wine", binary, "engine", "engine", kind="engine",
                                   version=label, license="LGPL-2.1+", required=["engine/bin/wine"])}
         if arm:

@@ -12,7 +12,7 @@ extension InstalledEngine {
 
 public struct MetalVRRuntime: Sendable {
     static var requirement: String {
-        L10n.translate("MetalVR needs a MetalSharp Wine installation with Mullion, the OpenXR runtime and the headset server.")
+        L10n.translate("MetalVR needs MetalSharp Wine + FEX or MetalSharp Wine + Rosetta with Mullion, the OpenXR runtime and the headset server.")
     }
 
     let server: URL

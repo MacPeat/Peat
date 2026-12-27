@@ -33,7 +33,7 @@ struct EngineReview {
                                 downloadsRenderers: projected.packages.contains { !installed.contains($0.id) })
         let from = state.engineMenu(currentID: settings.engineID)
         let to = state.engineMenu(currentID: manifest.id)
-        targetName = to?.versionLabel ?? manifest.displayName
+        targetName = to?.versionLabel ?? manifest.engineLabel.short
         var rows = VersionChanges()
         if let name = from?.currentName, name == to?.currentName,
            let previous = from?.current?.revisionLabel, let next = to?.current?.revisionLabel,

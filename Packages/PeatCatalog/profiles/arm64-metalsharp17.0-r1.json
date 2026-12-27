@@ -1,6 +1,6 @@
 {
   "id": "arm64-metalsharp17.0-r1",
-  "displayName": "MetalSharp Wine 17.0 (FEX)",
+  "displayName": "MetalSharp Wine + FEX · Wine 17.0",
   "arch": "arm64",
   "minMacOS": "27.0",
   "requires": [],

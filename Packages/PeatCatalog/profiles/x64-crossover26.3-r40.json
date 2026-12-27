@@ -7,7 +7,7 @@
     "WINEDEBUG": "fixme-all",
     "DXMT_ALLOW_CROSS_PROCESS_SWAPCHAIN": "1"
   },
-  "displayName": "Wine 11.0 (CrossOver 26.3)",
+  "displayName": "CrossOver Wine + Rosetta · CrossOver 26.3 · Wine 11.0",
   "id": "x64-crossover26.3-r40",
   "minMacOS": "27.0",
   "notes": [

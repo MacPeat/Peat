@@ -34,7 +34,7 @@ extension EngineManifest {
             guard wine.url.pathExtension == "zip", wine.extract?.subpath == nil, wine.extract?.strip == nil,
                   requiresRosetta == (arch == "x86_64"),
                   components.allSatisfy({ $0.key == "wine" || ($0.value.kind == "tool" && $0.value.extract == nil) }) else {
-                throw PeatError.invalid("MetalSharp requires the original Wine app archive and matching CPU architecture.")
+                throw PeatError.invalid("Use the original signed Wine app archive for the selected CPU architecture.")
             }
         }
         let kinds: Set<String> = ["engine", "frameworks", "runtime", "renderer", "patch", "tool"]

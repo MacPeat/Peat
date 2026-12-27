@@ -80,6 +80,42 @@ final class EngineChannelsTests: XCTestCase {
         XCTAssertNil(EngineChannels.previewToOffer(pin: nil, bundled: bundled, beta: false, preview: false, optedIn: []))
     }
 
+    func testStandardWineHQWithFEXResolvesPreviewPinWithoutOptingIn() throws {
+        let catalog = try BundledData.shared
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: UUID().uuidString))
+        let old = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-wine11.18-r6" })
+        let standard = try XCTUnwrap(catalog.engines.first { $0.id == "arm64-wine11.18-r7" })
+        let game = try recipe(engine: old.id)
+        let known = EngineChannels.visibleManifests(in: catalog, defaults: defaults, forRecipes: true)
+        XCTAssertFalse(EngineChannels.hidesPin(game.engine, bundled: catalog.engines, beta: false, preview: false))
+        XCTAssertNil(EngineChannels.previewToOffer(pin: game.engine, bundled: catalog.engines,
+                                                   beta: false, preview: false, optedIn: []))
+        XCTAssertNil(game.engineUnknown(current: catalog.defaultEngine, known: known))
+        XCTAssertEqual(game.engineToOffer(current: catalog.defaultEngine, known: known)?.id, standard.id)
+        XCTAssertNil(game.engineToOffer(current: old, known: known))
+        XCTAssertNil(game.engineToOffer(current: standard, known: known))
+        XCTAssertFalse(known.contains { $0.id == "arm64-kk-wine11.18-r6" })
+        XCTAssertNil(defaults.stringArray(forKey: EngineChannels.optInDefaultsKey))
+        let visible = EngineChannels.visibleManifests(in: catalog, defaults: defaults)
+        XCTAssertFalse(visible.contains { $0.id == old.id })
+    }
+
+    func testPreviewStillRequiresConsentWithoutCompatibleStandardSuccessor() throws {
+        let pin = try manifest(id: "arm64-line-r2", channel: "preview")
+        var incomplete = try manifest(id: "arm64-line-r3", channel: nil)
+        var needsWine = pin
+        needsWine.components["wine"] = .init(kind: "wine", url: URL(fileURLWithPath: "/unused"), sha256: "a", size: 1)
+        func offered(_ pin: EngineManifest, _ candidate: EngineManifest) -> String? {
+            EngineChannels.previewToOffer(pin: pin.id, bundled: [pin, candidate], beta: false,
+                                          preview: false, optedIn: [])?.id
+        }
+        XCTAssertEqual(offered(needsWine, incomplete), pin.id)
+        XCTAssertEqual(offered(pin, try manifest(id: "arm64-line-r1", channel: nil)), pin.id)
+        XCTAssertEqual(offered(pin, try manifest(id: "arm64-line-r3", channel: nil, minMacOS: "99.0")), pin.id)
+        incomplete.arch = "x86_64"
+        XCTAssertEqual(offered(pin, incomplete), pin.id)
+    }
+
     private func recipe(engine: String) throws -> Recipe {
         let json = "{\"id\": \"game\", \"kind\": \"game\", \"title\": \"Game\", \"steps\": [], \"engine\": \"\(engine)\"}"
         return try JSONDecoder().decode(Recipe.self, from: Data(json.utf8))
