@@ -221,12 +221,12 @@ also checks parsed URL semantics and that version components fit `Int`.
 
 ## Installation checks and their limits
 
-For MetalSharp, Peat verifies the signed application with `codesign` and checks
+For **MetalSharp Wine + FEX** and **MetalSharp Wine + Rosetta**, Peat verifies the signed application with `codesign` and checks
 for `Contents/Info.plist`, the Wine launcher, wineserver and `Contents/lib/wine`.
 The supplied app keeps its loader and signature on both architectures.
 
 The optional [Mullion + MetalVR](metalvr.md) mode requires the installed
-MetalSharp bundle’s own `Contents/MacOS/metalvrd`, 64-bit Windows OpenXR
+application bundle’s own `Contents/MacOS/metalvrd`, 64-bit Windows OpenXR
 manifest and DLL under `Contents/lib/metalvr/x86_64-windows`, and matching
 Mullion libraries. Peat uses the same `dxmt` backend as Mullion with
 `MULLION_METALVR=1` for texture sharing. The shared renderer manifest

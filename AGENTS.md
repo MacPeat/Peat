@@ -5,10 +5,12 @@
 - Keep changes focused and independently reviewable. Preserve unrelated work.
 - When asked for a proposal, explain the trade-offs and recommend a direction. Show UI alternatives early with screenshots or a clickable preview so the maintainer can try them before extensive testing.
 - Reproduce bugs and compare with a working setup. Keep game-specific adjustments in recipes. Change shared behavior when the evidence points to a broader problem.
+- When revising documentation, describe how Peat works today. Include historical context only when it changes what the reader needs to do.
 
 ## Design principles
 
 - Make common tasks straightforward and advanced options easy to find. Reuse native macOS controls, [PeatTheme](Peat/App/PeatTheme.swift) and [localized strings](docs/Localization.md). Keep terminology consistent across the app, CLI and guides.
+- Name each bundled engine by Wine distribution and CPU translator together, such as **CrossOver Wine + Rosetta** or **WineHQ Wine + FEX**. Keep the profile ID separate.
 - Keep Wine engines and graphics renderers independently selectable. Share compatible components across engines and respect explicit choices and version pins during updates.
 - Show whether a setting affects one game or a whole environment. Preserve existing libraries and settings during migrations. Require explicit review before installing code from custom sources.
 
@@ -32,3 +34,4 @@ Use the native Xcode project, SwiftPM and xcconfigs. Keep Python and project gen
 - If the local test suite passes for the changes you’re pushing, you may push directly to `main` and include `[skip ci]` in the commit message to skip the duplicate CI run.
 - Base independent PRs on current `main`. Use descriptive branches without a `codex/` prefix. Explain the benefit, list checks run and include screenshots for visible changes.
 - Keep release notes brief and lead with what matters most to players. Follow the [release guide](CONTRIBUTING.md#publish-a-notarized-release) and publish only when requested.
+- If GitHub Actions can’t get a runner for a requested release, cancel any queued release for that version. Then [publish locally](CONTRIBUTING.md#local-backup) with `Scripts/release.sh publish` from an up-to-date `main` checkout.

@@ -8,6 +8,8 @@ Swift targets build in Swift 6 language mode with complete concurrency checking.
 
 ## Where to make changes
 
+For an introduction to how Wine, renderers, the catalog and Windows environments fit together, read [How Peat’s runtime system works today](docs/runtime-architecture.md).
+
 - `Peat/App` contains the SwiftUI views. The Loch palette, typography and shared controls live in `Peat/App/PeatTheme.swift`. The Highland backdrop and adaptive accent colors live in `Peat/Resources/Assets.xcassets`.
 - Edit `Peat/Resources/PeatIcon.icon` in Icon Composer. Xcode compiles it as the system icon for Peat and Peat Dev. Onboarding uses that same icon. Check the peat texture and the P in Default, Dark, Clear and Tinted appearances. Refresh the standalone `AppIcon.icns` and the PNGs in `Peat/Resources`, `.github/assets` and `docs` when the artwork changes. The READMEs and launcher shortcuts use `AppIcon.png`.
 - [`Packages/PeatCatalog`](Packages/PeatCatalog) holds installer sources, checksums, renderer releases and engine profiles. Edit it directly in Peat.
