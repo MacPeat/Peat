@@ -133,9 +133,10 @@ final class RecipeEngineTests: XCTestCase {
         let known = try BundledData.shared.engines
         // The default argument runs sw_vers. Read it once for the whole catalog.
         let macOS = Machine.macOSVersion()
-        for current in known {
-            for wanted in known where wanted.id != current.id {
-                guard let offered = try recipe(engine: wanted.id).engineToOffer(current: current, known: known, macOS: macOS),
+        for wanted in known {
+            let pinnedRecipe = try recipe(engine: wanted.id)
+            for current in known where current.id != wanted.id {
+                guard let offered = pinnedRecipe.engineToOffer(current: current, known: known, macOS: macOS),
                       EngineManifest.line(of: offered.id) == EngineManifest.line(of: current.id),
                       Set(offered.components.keys).isSubset(of: current.components.keys) else { continue }
                 XCTAssertGreaterThan(EngineManifest.revision(of: offered.id) ?? 0, EngineManifest.revision(of: current.id) ?? 0,

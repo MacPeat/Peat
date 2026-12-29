@@ -170,11 +170,13 @@ final class PackageResourcesTests: XCTestCase {
         XCTAssertFalse(strings.isEmpty)
         for (key, entry) in strings {
             let translations = try XCTUnwrap(entry["localizations"] as? [String: Object], key)
+            let sourceSignature = signature(key)
+            let sourceNewlines = key.filter(\.isNewline)
             for (locale, data) in translations {
                 let translated = try XCTUnwrap((data["stringUnit"] as? Object)?["value"] as? String, key)
                 let context = "\(locale) \(key)"
-                XCTAssertEqual(signature(key), signature(translated), context)
-                XCTAssertEqual(key.filter(\.isNewline), translated.filter(\.isNewline), context)
+                XCTAssertEqual(sourceSignature, signature(translated), context)
+                XCTAssertEqual(sourceNewlines, translated.filter(\.isNewline), context)
                 let language = try XCTUnwrap(L10n.Language(rawValue: locale))
                 XCTAssertEqual(L10n.translate(key, language: language), translated, context)
             }
