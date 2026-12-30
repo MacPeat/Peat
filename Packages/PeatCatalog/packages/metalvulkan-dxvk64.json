@@ -9,5 +9,16 @@
       "subpath": "dxvk-v14.0-x86_64",
       "into": "sources/dxvk64"
     }
+  },
+  "5307d6c188cf": {
+    "kind": "renderer",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.1/dxvk-v14.1-x86_64.tar.zst",
+    "sha256": "5307d6c188cf681c4f70593c89604cee6d6c6ef7dea6cad4ab29c7ff80ddb02f",
+    "size": 6139309,
+    "version": "14.1",
+    "extract": {
+      "into": "sources/dxvk64",
+      "subpath": "dxvk-v14.1-x86_64"
+    }
   }
 }

@@ -9,5 +9,16 @@
       "subpath": "metalvulkan-wine-v14.0",
       "into": "sources/module"
     }
+  },
+  "7942e08320ad": {
+    "kind": "renderer",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.1/metalvulkan-wine-v14.1.tar.zst",
+    "sha256": "7942e08320adddbf5518368b5fb3fdec3ea456420e4f0805a94a61969ffa46bb",
+    "size": 70620,
+    "version": "14.1",
+    "extract": {
+      "into": "sources/module",
+      "subpath": "metalvulkan-wine-v14.1"
+    }
   }
 }

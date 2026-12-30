@@ -9,5 +9,16 @@
       "subpath": "dxvk-v14.0-i386",
       "into": "sources/dxvk32"
     }
+  },
+  "d40be8c7bba3": {
+    "kind": "renderer",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.1/dxvk-v14.1-i386.tar.zst",
+    "sha256": "d40be8c7bba38e53d138dc1a1c86016df8eebb210062767952eb67f163d7f73a",
+    "size": 6767674,
+    "version": "14.1",
+    "extract": {
+      "into": "sources/dxvk32",
+      "subpath": "dxvk-v14.1-i386"
+    }
   }
 }
