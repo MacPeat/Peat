@@ -1,0 +1,24 @@
+{
+  "id": "arm64-metalsharp18.0.1-r1",
+  "displayName": "MetalSharp Wine + FEX · Wine 18.0.1",
+  "arch": "arm64",
+  "minMacOS": "27.0",
+  "requires": [],
+  "licenses": {
+    "apple-gptk-license-2023-08-17": {
+      "applies": [
+        "D3DMetal in MetalSharp Wine 18.0.1"
+      ],
+      "summary": "Apple Game Porting Toolkit license: non-commercial use/distribution only; no modification; use scoped to developing, testing or evaluating games on Apple hardware.",
+      "text": "spike/d3dmetal-license.txt"
+    }
+  },
+  "packages": {
+    "wine": "debcdafb7d8a",
+    "winetricks": "f35c29737ca0"
+  },
+  "notes": [
+    "Release files from https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1"
+  ],
+  "runtimeFamily": "metalSharp"
+}
