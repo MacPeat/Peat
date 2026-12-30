@@ -368,5 +368,25 @@
       "into": "engine",
       "subpath": "engine"
     }
+  },
+  "694def5efa7f": {
+    "kind": "engine",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-arm64.zip",
+    "sha256": "694def5efa7fad3af066ab53256fec407fe60ba1b2e389b65492dc1faf98f8c5",
+    "size": 1604688305,
+    "version": "MetalSharp Wine + FEX · Wine 18.0",
+    "extract": {
+      "into": "engine"
+    }
+  },
+  "45d47231fedc": {
+    "kind": "engine",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-x86_64.zip",
+    "sha256": "45d47231fedcd7d306bf4415249a571a57c15c7b9e15d153ed351fb02243b55b",
+    "size": 1646053288,
+    "version": "MetalSharp Wine + Rosetta · Wine 18.0",
+    "extract": {
+      "into": "engine"
+    }
   }
 }
