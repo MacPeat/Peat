@@ -93,16 +93,26 @@ final class RuntimeGraphicsTests: XCTestCase {
             XCTAssertFalse(engine.canRun(.vkd3d))
         }
         try stage(metal, role: "vkd3d")
+        let update = try XCTUnwrap(data.rendererPackages.first { $0.id == "metalvulkan-14.1" })
+        XCTAssertFalse(update.isStandard)
+        try stage(update, role: "vkd3d")
         for manifest in hosts {
             let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
             let bottle = Bottle(url: paths.home, settings: BottleSettings(name: "Graphics", engineID: engine.id))
             XCTAssertEqual(Renderer.defaultMode(for: engine), .dxmt)
             let env = try bottle.environment(engine: engine, renderer: .vkd3d)
-            let wine = store.directory(metal).appending(path: "vkd3d/wine")
-            XCTAssertEqual(env["WINEDLLPATH_PREPEND"], wine.path)
-            XCTAssertEqual(env["DYLD_LIBRARY_PATH"], wine.appending(path: "x86_64-unix/metalvulkan").path)
-            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).contains("\\x86_64-windows;Z:\\"))
-            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).hasSuffix("\\i386-windows"))
+            XCTAssertEqual(manifest.rendererVersions(for: .vkd3d).map(\.id), [update.id, metal.id])
+            var settings = bottle.settings
+            settings.rendererPackages["vkd3d"] = update.id
+            let pinned = Bottle(url: paths.home, settings: settings)
+            let updated = try pinned.environment(engine: engine, renderer: .vkd3d)
+            for (environment, package) in [(env, metal), (updated, update)] {
+                let wine = store.directory(package).appending(path: "vkd3d/wine")
+                let windows = "Z:" + wine.path.replacingOccurrences(of: "/", with: "\\")
+                XCTAssertEqual(environment["WINEDLLPATH_PREPEND"], wine.path)
+                XCTAssertEqual(environment["DYLD_LIBRARY_PATH"], wine.appending(path: "x86_64-unix/metalvulkan").path)
+                XCTAssertEqual(environment["WINEPATH"], "\(windows)\\x86_64-windows;\(windows)\\i386-windows")
+            }
             for mode in [Renderer.dxmt, .dxvk, .wined3d] {
                 let other = try bottle.environment(engine: engine, renderer: mode)
                 XCTAssertNil(other["DYLD_LIBRARY_PATH"])

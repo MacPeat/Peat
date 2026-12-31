@@ -10,5 +10,17 @@
       "into": "renderers/vkd3d/wine/x86_64-unix/metalvulkan"
     },
     "order": 1
+  },
+  "d4522dcc9364": {
+    "kind": "renderer",
+    "url": "https://github.com/metalsharp/MetalVulkan/releases/download/v14.1/moltenvk-v14.1-universal.tar.zst",
+    "sha256": "d4522dcc93647e10fe5d46f9b52db9a87301ca54f63ce2aed584500650020ecf",
+    "size": 18763716,
+    "version": "14.1",
+    "order": 1,
+    "extract": {
+      "into": "renderers/vkd3d/wine/x86_64-unix/metalvulkan",
+      "subpath": "moltenvk-v14.1-universal"
+    }
   }
 }
