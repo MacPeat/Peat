@@ -92,7 +92,11 @@ public struct BundledData: Sendable {
         installerCatalog = try Self.json(installers)
         let retired = index.installedOnlyArchives ?? []
         installedOnlyArchives = retired
-        rendererPackages = try (index.rendererPackages ?? [:]).sorted { $0.key < $1.key }.map { id, record in
+        // The resolver takes the first available optional release. Keep 4.9 ahead of 4.10
+        // for existing environments even though the version picker lists newer builds first.
+        rendererPackages = try (index.rendererPackages ?? [:]).sorted {
+            $0.key.compare($1.key, options: .numeric) == .orderedAscending
+        }.map { id, record in
             try RendererPackage(id: id, record: record, packages: records, installedOnlyArchives: retired)
         }
         var engines = [EngineManifest]()

@@ -9,5 +9,16 @@
       "subpath": "winemetalgl-4.9.1-x86_64",
       "into": "renderers/winemetalgl"
     }
+  },
+  "db4edd0f6ae8": {
+    "kind": "renderer",
+    "url": "https://github.com/metalsharp/WineMetalGL/releases/download/winemetalgl-4.10.0/winemetalgl-4.10.0-x86_64.tar.gz",
+    "sha256": "db4edd0f6ae8cb338c1f7f7e10e82820bf1597cd1e29b8c4847e38242bef16ad",
+    "size": 10445354,
+    "version": "4.10.0",
+    "extract": {
+      "into": "renderers/winemetalgl",
+      "subpath": "winemetalgl-4.10.0-x86_64"
+    }
   }
 }

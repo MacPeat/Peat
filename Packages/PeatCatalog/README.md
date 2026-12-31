@@ -72,7 +72,7 @@ Sikarugir Wine + Rosetta and CrossOver Wine + Rosetta use **D3DMetal 4.0 beta 4*
 
 [MetalVulkan 14.0](https://github.com/metalsharp/MetalVulkan/releases/tag/v14.0) is an optional renderer for CrossOver Wine + Rosetta and Sikarugir Wine + Rosetta. Its five archives include [MetalSharp’s DXVK](https://github.com/metalsharp/MetalVulkan/tree/v14.0/dxvk), VKD3D-Proton, the Wine module and matching MoltenVK driver. Peat uses them together only when MetalVulkan is selected. Standard setup keeps DXMT as the default and offers standalone DXVK independently.
 
-Peat can also install [Mullion 0.5.1](https://github.com/dttdrv/mullion/releases/tag/v0.5.1) and [WineMetalGL 4.9.1](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) independently. These three overlays are experimental. A package entry declares compatibility for selection and does not imply a verified game result.
+Peat can install [Mullion 0.5.1](https://github.com/dttdrv/mullion/releases/tag/v0.5.1) and either [WineMetalGL 4.10.0](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.10.0) or [4.9.1](https://github.com/metalsharp/WineMetalGL/releases/tag/winemetalgl-4.9.1) independently. WineMetalGL launches expose the selected release’s 32-bit and 64-bit modules through Wine’s search path. Switching renderers leaves the bottle’s system DLLs untouched. These overlays are experimental. A package entry declares compatibility for selection and does not imply a verified game result.
 
 For a new renderer build, add checksummed components and a new renderer package ID. Change the standard flag for the compatible Wine builds. Keep older version IDs addressable for pinned environments. No Wine revision is required.
 
