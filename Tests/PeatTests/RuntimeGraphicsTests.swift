@@ -137,6 +137,20 @@ final class RuntimeGraphicsTests: XCTestCase {
                        sikarugir.rendererVersions(for: .d3dmetal).map(\.id))
     }
 
+    func testWineMetalGLKeepsExistingSelectionAndHonorsExplicitVersion() throws {
+        let data = try BundledData.shared
+        for manifest in data.engines where manifest.family == .wine {
+            let versions = manifest.rendererVersions(for: .winemetalgl)
+            XCTAssertEqual(versions.map(\.id), ["winemetalgl-4.10.0", "winemetalgl-4.9.1"])
+            XCTAssertTrue(versions.allSatisfy { !$0.isStandard })
+            let resolver = manifest.resolver(packages: data.rendererPackages)
+            XCTAssertEqual(resolver.select(.winemetalgl, installed: { _ in true })?.id, "winemetalgl-4.9.1")
+            let pin = "winemetalgl-4.10.0"
+            XCTAssertEqual(resolver.select(.winemetalgl, pin: pin, installed: { _ in true })?.id, pin)
+            XCTAssertNil(resolver.select(.winemetalgl, pin: pin, installed: { $0 != pin }))
+        }
+    }
+
     func testExistingCrossOverDXMTKeepsWorkingUntilUpdated() throws {
         let data = try BundledData.shared
         let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))

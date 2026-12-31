@@ -198,6 +198,20 @@
         "mullion": "7837bc7ce978"
       }
     },
+    "winemetalgl-4.10.0": {
+      "renderer": "winemetalgl",
+      "version": "4.10.0",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555",
+        "489dad889343"
+      ],
+      "standard": false,
+      "packages": {
+        "winemetalgl": "db4edd0f6ae8"
+      }
+    },
     "winemetalgl-4.9.1": {
       "renderer": "winemetalgl",
       "version": "4.9.1",
@@ -211,19 +225,6 @@
       "packages": {
         "winemetalgl": "76560ba61518"
       }
-    },
-    "winemetalgl-4.10.0": {
-      "renderer": "winemetalgl",
-      "version": "4.10.0",
-      "arch": "x86_64",
-      "wine": [
-        "489dad889343",
-        "9da7ee0cbf38"
-      ],
-      "packages": {
-        "winemetalgl": "db4edd0f6ae8"
-      },
-      "standard": false
     }
   }
 }
