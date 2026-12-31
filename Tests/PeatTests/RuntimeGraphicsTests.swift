@@ -258,6 +258,18 @@ final class RuntimeGraphicsTests: XCTestCase {
         XCTAssertFalse(InstalledEngine(manifest: legacy, root: paths.engine(legacy.id)).ships("d3dmetal"))
     }
 
+    func testMetalSharp18ProfilesUseMatchingSignedApplicationArchives() throws {
+        let data = try BundledData.shared
+        for (prefix, arch) in [("arm64", "arm64"), ("x64", "x86_64")] {
+            let id = "\(prefix)-metalsharp18.0.1-r1"
+            let profile = try XCTUnwrap(data.engines.first { $0.id == id })
+            XCTAssertEqual(profile.family, .metalSharp)
+            XCTAssertEqual(profile.arch, arch)
+            let wine = try XCTUnwrap(profile.components["wine"])
+            XCTAssertEqual(wine.url.lastPathComponent, "MetalSharp-Wine-18.0.1-\(arch).zip")
+        }
+    }
+
     func testMetalSharpUsesItsOwnLauncherAndGraphics() throws {
         let data = try BundledData.shared
         let profiles = data.engines.filter { $0.family == .metalSharp }
