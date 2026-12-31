@@ -259,7 +259,10 @@ final class RuntimeGraphicsTests: XCTestCase {
     }
 
     func testMetalSharpUsesItsOwnLauncherAndGraphics() throws {
-        let profiles = try BundledData.shared.engines.filter { $0.family == .metalSharp }
+        let data = try BundledData.shared
+        let profiles = data.engines.filter { $0.family == .metalSharp }
+        let current = try XCTUnwrap(data.engineFamilies.first { $0.id == "metalsharp" })
+        XCTAssertEqual(Set(current.profiles), ["arm64-metalsharp17.0-r1", "x64-metalsharp17.0-r1"])
         XCTAssertEqual(Set(profiles.map(\.arch)), ["arm64", "x86_64"])
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         for manifest in profiles {
@@ -272,8 +275,11 @@ final class RuntimeGraphicsTests: XCTestCase {
             XCTAssertNil(engine.rendererDir("dxvk"))
             XCTAssertTrue(engine.graphicsChoices.allSatisfy { $0.download == nil })
             XCTAssertEqual(manifest.graphicsChoices(in: engine.rendererStore).map(\.name), engine.graphicsChoices.map(\.name))
-            XCTAssertEqual(engine.graphicsChoices.map(\.name), ["Mullion aaa41972", "DXVK 3.2.1",
-                "MetalVulkan 14.0", "D3DMetal 4.0 beta 4", "WineD3D · WineMetalGL 4.9.1"])
+            // Staged and historical profiles must not inherit the current build's versions.
+            let expected = current.profiles.contains(manifest.id)
+                ? ["Mullion aaa41972", "DXVK 3.2.1", "MetalVulkan 14.0", "D3DMetal 4.0 beta 4", "WineD3D · WineMetalGL 4.9.1"]
+                : ["Mullion", "DXVK", "vkd3d-proton", "D3DMetal", "WineD3D"]
+            XCTAssertEqual(engine.graphicsChoices.map(\.name), expected)
             XCTAssertThrowsError(try Renderer.d3dmetal.environment(engine: engine))
             let bottle = Bottle(url: home, settings: BottleSettings(name: "test", engineID: engine.id))
             for (mode, backend) in [(Renderer.mullion, "dxmt"), (.dxvk, "dxvk"), (.vkd3d, "vkd3d"), (.wined3d, "wine")] {
