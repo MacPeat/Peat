@@ -27,7 +27,10 @@ extension Renderer {
             }
             let wine = dir.appending(path: "wine").path
             env["WINEDLLPATH_PREPEND"] = self == .mullion ? Self.withD9VK(wine, engine: engine) : wine
-            if self == .winemetalgl { env["WINEDLLOVERRIDES+"] = "opengl32,winemetalgl=b,n" }
+            if self == .winemetalgl {
+                env["WINEDLLOVERRIDES+"] = "opengl32,winemetalgl=b,n"
+                env["WINEPATH+"] = Self.overlaySearchPath(wine)
+            }
         case .wined3d:
             return env
         case .vkd3d:
@@ -40,8 +43,7 @@ extension Renderer {
                     // This module has no placeholder in system32. Expose both
                     // architectures to Wine and prefer its matching MoltenVK
                     // over the engine's driver for this renderer alone.
-                    let windows = "Z:" + wine.path.replacingOccurrences(of: "/", with: "\\")
-                    env["WINEPATH+"] = "\(windows)\\x86_64-windows;\(windows)\\i386-windows"
+                    env["WINEPATH+"] = Self.overlaySearchPath(wine.path)
                     env["DYLD_LIBRARY_PATH+"] = wine.appending(path: "x86_64-unix/metalvulkan").path
                     modules += ",metalvulkan"
                 }
@@ -112,6 +114,13 @@ extension Renderer {
             }
         }
         return env
+    }
+
+    /// Wine can load the builtin forwarder from the overlay, but it also needs
+    /// a Windows search path for modules absent from system32 and syswow64.
+    private static func overlaySearchPath(_ wine: String) -> String {
+        let windows = "Z:" + wine.replacingOccurrences(of: "/", with: "\\")
+        return "\(windows)\\x86_64-windows;\(windows)\\i386-windows"
     }
 
     /// Appends the d9vk overlay (DXVK's D3D9) to a Metal backend's DLL search path.

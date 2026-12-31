@@ -137,6 +137,33 @@ final class RuntimeGraphicsTests: XCTestCase {
                        sikarugir.rendererVersions(for: .d3dmetal).map(\.id))
     }
 
+    func testWineMetalGLExposesBothModuleDirectoriesOnlyForSelectedVersion() throws {
+        let data = try BundledData.shared
+        let paths = PeatPaths(home: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: paths.home) }
+        let store = RendererStore(paths: paths)
+        let manifest = try XCTUnwrap(data.engines.first { $0.id == "x64-crossover26.3-r40" })
+        let engine = InstalledEngine(manifest: manifest, root: paths.engine(manifest.id))
+        let packages = manifest.rendererVersions(for: .winemetalgl)
+        XCTAssertEqual(packages.count, 2)
+        for package in packages {
+            let wine = store.directory(package).appending(path: "winemetalgl/wine")
+            try FileManager.default.createDirectory(at: wine, withIntermediateDirectories: true)
+        }
+        for package in packages {
+            var settings = BottleSettings(name: "Graphics", engineID: engine.id)
+            settings.rendererPackages["winemetalgl"] = package.id
+            let bottle = Bottle(url: paths.home, settings: settings)
+            let env = try bottle.environment(engine: engine, renderer: .winemetalgl)
+            let wine = store.directory(package).appending(path: "winemetalgl/wine").path
+            let windows = "Z:" + wine.replacingOccurrences(of: "/", with: "\\")
+            XCTAssertEqual(env["WINEDLLPATH_PREPEND"], wine)
+            XCTAssertEqual(env["WINEPATH"], "\(windows)\\x86_64-windows;\(windows)\\i386-windows")
+            XCTAssertNil(env["DYLD_LIBRARY_PATH"])
+            XCTAssertNil(try bottle.environment(engine: engine, renderer: .wined3d)["WINEPATH"])
+        }
+    }
+
     func testWineMetalGLKeepsExistingSelectionAndHonorsExplicitVersion() throws {
         let data = try BundledData.shared
         for manifest in data.engines where manifest.family == .wine {
