@@ -166,6 +166,26 @@
     "url": "https://github.com/gauthierpiarrette/highball-engine/releases/download/engine-wine-11.0-20261002T152214Z-0016-lasterror-callback-trial/engine-wine-11.0-20261002T152214Z-0016-lasterror-callback-trial.tar.gz",
     "version": "wine-11.0 (CrossOver 26.3 tree) Highball build 2026-10-02, patches 0001-0012, 0014, 0015 and 0016 (0016: the user-mode callback return writes LastError back once)"
   },
+  "694def5efa7f": {
+    "kind": "engine",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-arm64.zip",
+    "sha256": "694def5efa7fad3af066ab53256fec407fe60ba1b2e389b65492dc1faf98f8c5",
+    "size": 1604688305,
+    "version": "MetalSharp Wine + FEX · Wine 18.0",
+    "extract": {
+      "into": "engine"
+    }
+  },
+  "45d47231fedc": {
+    "kind": "engine",
+    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-x86_64.zip",
+    "sha256": "45d47231fedcd7d306bf4415249a571a57c15c7b9e15d153ed351fb02243b55b",
+    "size": 1646053288,
+    "version": "MetalSharp Wine + Rosetta · Wine 18.0",
+    "extract": {
+      "into": "engine"
+    }
+  },
   "90d4d326346b": {
     "kind": "engine",
     "version": "MetalSharp Wine + Rosetta · Wine 17.0",
@@ -367,26 +387,6 @@
     "extract": {
       "into": "engine",
       "subpath": "engine"
-    }
-  },
-  "694def5efa7f": {
-    "kind": "engine",
-    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-arm64.zip",
-    "sha256": "694def5efa7fad3af066ab53256fec407fe60ba1b2e389b65492dc1faf98f8c5",
-    "size": 1604688305,
-    "version": "MetalSharp Wine + FEX · Wine 18.0",
-    "extract": {
-      "into": "engine"
-    }
-  },
-  "45d47231fedc": {
-    "kind": "engine",
-    "url": "https://github.com/metalsharp/MetalSharp-Wine/releases/download/v18.0/MetalSharp-Wine-18.0-x86_64.zip",
-    "sha256": "45d47231fedcd7d306bf4415249a571a57c15c7b9e15d153ed351fb02243b55b",
-    "size": 1646053288,
-    "version": "MetalSharp Wine + Rosetta · Wine 18.0",
-    "extract": {
-      "into": "engine"
     }
   }
 }
