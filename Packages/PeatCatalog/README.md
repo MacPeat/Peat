@@ -56,6 +56,8 @@ For a new Wine build, update the family's `profiles`, `version` and `builtInGrap
 
 Built-in graphics names describe the referenced profiles only. MetalSharp Wine + FEX and MetalSharp Wine + Rosetta 17.0 use [its pinned Mullion commit](https://github.com/metalsharp/MetalSharp-Wine/tree/v17.0/src), [MetalVulkan and DXVK](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/FEATURES.md), [D3DMetal 4.0 beta 4 on macOS 27 and WineMetalGL 4.9.1](https://github.com/metalsharp/MetalSharp-Wine/blob/v17.0/docs/CHANGES.md). A short commit identifies builds without a numbered release.
 
+The catalog also includes [MetalSharp Wine 18.0.1](https://github.com/metalsharp/MetalSharp-Wine/releases/tag/v18.0.1) for explicit installation with [FEX](profiles/arm64-metalsharp18.0.1-r1.json) or [Rosetta](profiles/x64-metalsharp18.0.1-r1.json). Both profiles use their own signed applications. The MetalSharp family still selects 17.0.
+
 ## Wine and graphics
 
 In catalog format 2, profiles select Wine, support libraries, patches and tools. Graphics packages in [the index](catalog.json) name the Wine archives and architecture they support. Each package can be downloaded independently and shared across environments. A standard package is the preferred version of its mode. A game or environment chooses the mode separately.
