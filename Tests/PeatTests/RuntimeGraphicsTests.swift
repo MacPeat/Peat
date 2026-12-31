@@ -106,12 +106,13 @@ final class RuntimeGraphicsTests: XCTestCase {
             settings.rendererPackages["vkd3d"] = update.id
             let pinned = Bottle(url: paths.home, settings: settings)
             let updated = try pinned.environment(engine: engine, renderer: .vkd3d)
-            XCTAssertEqual(updated["WINEDLLPATH_PREPEND"], store.directory(update).appending(path: "vkd3d/wine").path)
-            let wine = store.directory(metal).appending(path: "vkd3d/wine")
-            XCTAssertEqual(env["WINEDLLPATH_PREPEND"], wine.path)
-            XCTAssertEqual(env["DYLD_LIBRARY_PATH"], wine.appending(path: "x86_64-unix/metalvulkan").path)
-            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).contains("\\x86_64-windows;Z:\\"))
-            XCTAssertTrue(try XCTUnwrap(env["WINEPATH"]).hasSuffix("\\i386-windows"))
+            for (environment, package) in [(env, metal), (updated, update)] {
+                let wine = store.directory(package).appending(path: "vkd3d/wine")
+                let windows = "Z:" + wine.path.replacingOccurrences(of: "/", with: "\\")
+                XCTAssertEqual(environment["WINEDLLPATH_PREPEND"], wine.path)
+                XCTAssertEqual(environment["DYLD_LIBRARY_PATH"], wine.appending(path: "x86_64-unix/metalvulkan").path)
+                XCTAssertEqual(environment["WINEPATH"], "\(windows)\\x86_64-windows;\(windows)\\i386-windows")
+            }
             for mode in [Renderer.dxmt, .dxvk, .wined3d] {
                 let other = try bottle.environment(engine: engine, renderer: mode)
                 XCTAssertNil(other["DYLD_LIBRARY_PATH"])
