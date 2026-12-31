@@ -166,6 +166,24 @@
         "d9vk-modern": "0fabdffde07e-2"
       }
     },
+    "metalvulkan-14.1": {
+      "renderer": "vkd3d",
+      "version": "14.1",
+      "arch": "x86_64",
+      "wine": [
+        "9da7ee0cbf38",
+        "7ba27a50b555",
+        "489dad889343"
+      ],
+      "standard": false,
+      "packages": {
+        "metalvulkan-wine": "7942e08320ad",
+        "metalvulkan-dxvk32": "d40be8c7bba3",
+        "metalvulkan-dxvk64": "5307d6c188cf",
+        "metalvulkan-vkd3d": "9d73dea3c6b1",
+        "metalvulkan-driver": "d4522dcc9364"
+      }
+    },
     "metalvulkan-14.0": {
       "renderer": "vkd3d",
       "version": "14.0",
@@ -211,23 +229,6 @@
       "packages": {
         "winemetalgl": "76560ba61518"
       }
-    },
-    "metalvulkan-14.1": {
-      "renderer": "vkd3d",
-      "version": "14.1",
-      "arch": "x86_64",
-      "wine": [
-        "489dad889343",
-        "9da7ee0cbf38"
-      ],
-      "packages": {
-        "metalvulkan-wine": "7942e08320ad",
-        "metalvulkan-dxvk32": "d40be8c7bba3",
-        "metalvulkan-dxvk64": "5307d6c188cf",
-        "metalvulkan-vkd3d": "9d73dea3c6b1",
-        "metalvulkan-driver": "d4522dcc9364"
-      },
-      "standard": false
     }
   }
 }
